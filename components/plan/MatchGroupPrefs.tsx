@@ -11,7 +11,7 @@ import {
   type GroupPrefBudgetBand,
   type MatePreference,
 } from "@/lib/groupPrefs";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PlanStopDTO } from "@/lib/plan";
 import { planCurrency } from "@/lib/planRouteView";
 import { discardBody } from "@/lib/responseBody";
@@ -166,7 +166,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       writingRef.current = false;
       await refresh();
     } catch {
-      setStatus("Couldn't save your picks. Try again.");
+      setStatus(offlineOrMessage("Couldn't save your picks. Try again."));
     } finally {
       writingRef.current = false;
       setPending(false);
@@ -194,7 +194,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       writingRef.current = false;
       await refresh();
     } catch {
-      setStatus("Couldn't clear your picks. Try again.");
+      setStatus(offlineOrMessage("Couldn't clear your picks. Try again."));
     } finally {
       writingRef.current = false;
       setPending(false);

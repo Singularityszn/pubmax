@@ -102,9 +102,9 @@ describe("the day book on Tonight", () => {
     await show({ ...QUIET, tabs: { ready: false, failed: false }, stock: { ready: false, failed: false }, nights: BUSY.nights });
     expect(host.textContent).toBe("TodayMore about todayOn todayQuiz night8pm");
 
-    // No answer yet is no section. A first read that failed says so in one line.
+    // A slow first read keeps its place and shows no figure. One that failed says so in one line.
     await show(null);
-    expect(host.innerHTML).toBe("");
+    expect(host.textContent).toBe("TodayChecking today…");
     await show(null, true);
     expect(host.textContent).toBe("TodayWe couldn't load today.Try again");
     // A later read that fails keeps the figures.

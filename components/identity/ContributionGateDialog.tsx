@@ -22,6 +22,7 @@ import {
   CONTRIBUTION_HANDLE_REFUSAL,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
+import { followLinkFromDialog, useDialogEntry } from "@/lib/useDialogEntry";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { trackEvent } from "@/lib/analytics";
@@ -83,7 +84,8 @@ export function ContributionGateDialog({
   // A blocking dialog owes a keyboard way out. This one had a close button and
   // nothing else, so a reader who reached it with the keyboard had to tab to
   // the end of the dialog to leave.
-  useDismissOnEscape(true, onClose, undefined, false, false, true);
+  const leave = useDialogEntry(true, onClose);
+  useDismissOnEscape(true, leave, undefined, false, false, true);
   // It declares itself modal, so it has to BE one (review finding CMP-5): the
   // page behind goes inert, Tab cycles inside, focus lands in the dialog
   // rather than staying on the control that opened it, and goes back there
@@ -138,6 +140,7 @@ export function ContributionGateDialog({
               // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
               href={claimHref}
               onClick={onClose}
+              onNavigate={followLinkFromDialog}
             >
               Choose a handle
             </Link>
@@ -151,7 +154,7 @@ export function ContributionGateDialog({
         <button
           type="button"
           className="contributionGateClose"
-          onClick={onClose}
+          onClick={leave}
         >
           Not now
         </button>
@@ -298,6 +301,8 @@ export function useContributionGate(purpose: ContributionGatePurpose = "contribu
     invalidateContributionAuth,
   } = useAuth();
   const userId = user?.id ?? null;
+  // A reload can land on the entry of a prompt that is gone. This takes the entry away on any page with a prompt.
+  useDialogEntry(false, () => {});
   const [gate, dispatch] = useReducer(contributionGateReducer, {
     userId,
     mode: null,

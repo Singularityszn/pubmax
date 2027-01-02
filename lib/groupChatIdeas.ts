@@ -1,7 +1,7 @@
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { visibleShare } from "@/lib/groupPicks";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
-import { cleanPollOptions, POLL_MAX_OPTIONS, POLL_OPTION_MAX } from "@/lib/messagePoll";
+import { cleanPollOptions, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, POLL_OPTION_MAX, type MessagePollWrite } from "@/lib/messagePoll";
 import type { MessageDTO } from "@/lib/messages";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { isPlannablePubId } from "@/lib/repeatNight";
@@ -52,4 +52,15 @@ export function wherePoll(cards: readonly MessageVenueCard[]) {
   const clear = labels.filter(label => label.length <= POLL_OPTION_MAX && counts.get(label.toLowerCase()) === 1);
   const options = cleanPollOptions(clear.slice(0, POLL_MAX_OPTIONS));
   return options ? { question: "Where shall we meet?", options } : null;
+}
+
+/** `pubs` are the choices the chat filled in. The person wrote everything else. */
+export type PollDraft = { poll: MessagePollWrite; pubs: readonly string[] };
+
+/** A withdrawn pub leaves the unsent poll. A choice the person wrote or changed stays. */
+export function currentPoll({ poll, pubs }: PollDraft, cards: readonly MessageVenueCard[]): MessagePollWrite {
+  const shared = new Set(cards.map(pubChoice));
+  const options = poll.options.filter(option => !pubs.includes(option) || shared.has(option));
+  while (options.length < POLL_MIN_OPTIONS) options.push("");
+  return { ...poll, options };
 }

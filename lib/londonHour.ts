@@ -61,6 +61,14 @@ export function londonDayKey(at: Date | number): string {
   return dayKeyFormatter.format(at);
 }
 
+/** "9 Nov" in London, or "9 Nov 2026" once that is not the current year. */
+export function recordedDayLabel(at: Date | number, now: Date | number = Date.now()): string {
+  const sameYear = londonDayKey(at).slice(0, 4) === londonDayKey(now).slice(0, 4);
+  return new Date(at).toLocaleDateString("en-GB", {
+    timeZone: "Europe/London", day: "numeric", month: "short", year: sameYear ? undefined : "numeric",
+  });
+}
+
 /** The hour-of-day, 0 to 23, in the Europe/London wall clock. */
 export function londonHour(date: Date): number {
   return Math.floor(londonMsSinceMidnight(date) / (60 * 60 * 1000));

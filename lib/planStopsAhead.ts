@@ -11,6 +11,7 @@ export type PlanNight = {
   plan: Pick<PlanDTO, "startTime" | "status">;
   actions?: readonly Pick<PlanActionDTO, "type" | "stopPosition">[] | null;
   ending?: unknown;
+  stops?: readonly unknown[];
 };
 
 type StopAhead = {
@@ -20,9 +21,13 @@ type StopAhead = {
   shut: string | null;
 };
 
-/** A night is over when it was ended, or when its scheduled end has passed. */
-function isNightOver({ plan, actions, ending }: PlanNight): boolean {
+/**
+ * A night is over when it was ended, or when its scheduled end has passed. A plan with no stops is a
+ * pub vote that the host has not confirmed, and its start is only the moment it was made.
+ */
+export function isNightOver({ plan, actions, ending, stops }: PlanNight): boolean {
   if (isPlanTerminal(plan.status) || ending) return true;
+  if (stops?.length === 0) return false;
   const end = planScheduledEndMs(plan.startTime);
   return end === null ? Boolean(actions?.some((action) => action.type === "arrived")) : end <= Date.now();
 }

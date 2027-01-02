@@ -10,6 +10,8 @@ import MapDoorLink from "@/components/nav/MapDoorLink";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { closeHeldMapRoute, heldMapRoute, holdMapRoute, leaveMapRoute, NEW_PLAN } from "@/lib/mapRouteDoor";
+import { dialogEntryDepth } from "@/lib/mapSurfaceHistory";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { initialFilters } from "@/lib/venues";
 
 const [crawl] = curatedCrawls;
@@ -124,4 +126,30 @@ it("keeps the route while the map is open, and after it closes until the account
   act(() => signIn("second"));
   expect(heldMapRoute()).toBeNull();
   expect(doors()).toEqual(["/map", "/map?log=1"]);
+});
+
+it("closes the newest dialog on Back, and leaves no entry behind a dialog that closes itself", async () => {
+  const closed: string[] = [];
+  const under = vi.fn();
+  window.addEventListener("popstate", under);
+  onTestFinished(() => window.removeEventListener("popstate", under));
+  function Dialog({ name }: { name: string }) {
+    useDialogEntry(true, () => closed.push(name));
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  onTestFinished(() => act(() => root.unmount()));
+  const show = (...names: string[]) => act(async () => root.render(names.map((name) => <Dialog key={name} name={name} />)));
+  const depth = (held: number) => vi.waitFor(() => expect(dialogEntryDepth(window.history.state)).toBe(held));
+  await show("invite");
+  await show("invite", "sign in");
+  await depth(2);
+  window.history.back();
+  await vi.waitFor(() => expect(closed).toEqual(["sign in"]));
+  await show("invite");
+  await depth(1);
+  await show();
+  await depth(0);
+  expect(closed).toEqual(["sign in"]);
+  expect(under).not.toHaveBeenCalled();
 });

@@ -114,6 +114,24 @@ export async function messageMatesRefusal(
 }
 
 /**
+ * Whom the viewer can message now, by the rule `messageNewPairMatesRefusal`
+ * applies: a friend, or somebody they already have a chat with. A read that
+ * fails keeps everybody, and the send then gives its own answer.
+ */
+export async function messageableHandles(viewer: string, others: readonly string[]): Promise<Set<string>> {
+  const people = [...new Set(others)];
+  if (people.length === 0) return new Set();
+  try {
+    const edges = await followStore().edgesWith(viewer, people);
+    const open = await Promise.all(people.map(async (other) =>
+      (edges.following.has(other) && edges.followers.has(other)) || await messagesStore().findConversation(viewer, other) !== null));
+    return new Set(people.filter((_, index) => open[index]));
+  } catch {
+    return new Set(people);
+  }
+}
+
+/**
  * The mates-only refusal for a direct pair. Only a NEW conversation needs
  * mates: a pair that already has one keeps reaching it (the profile Message
  * button and the recipient dialog open it by pair), as sending into it by id

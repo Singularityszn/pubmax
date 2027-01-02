@@ -32,6 +32,8 @@ import {
   demoPintDropsForCity,
 } from "@/lib/pintDropSeeds";
 import {
+  PINT_DROP_MAX_PRICE,
+  PINT_DROP_MIN_PRICE,
   ANON_HANDLE_LABEL,
   cleanVisibility,
   DEFAULT_VISIBILITY,
@@ -127,9 +129,6 @@ export function cleanVibeTags(value: unknown): VibeTag[] {
 const MAX_NOTE = PINT_DROP_MAX_NOTE;
 const MAX_DRINK = 60;
 const MAX_ERA = 40;
-// The database check in migration 0040 applies the same limits in the venue's currency.
-const MAX_PRICE = 20;
-const MIN_PRICE = 1;
 
 /**
  * Validate + normalise an untrusted submission into a persistable Pint Drop.
@@ -155,9 +154,9 @@ export function validatePintDrop(input: unknown): ValidationResult {
   if (raw.priceGbp !== undefined && raw.priceGbp !== null && raw.priceGbp !== "") {
     const parsed = Number(raw.priceGbp);
     if (!Number.isFinite(parsed)) return { ok: false, error: "Price must be a number." };
-    if (parsed < MIN_PRICE || parsed > MAX_PRICE) {
+    if (parsed < PINT_DROP_MIN_PRICE || parsed > PINT_DROP_MAX_PRICE) {
       const symbol = currencySymbol(currencyForVenueId(venueId));
-      return { ok: false, error: `Price must be between ${symbol}${MIN_PRICE} and ${symbol}${MAX_PRICE}.` };
+      return { ok: false, error: `Price must be between ${symbol}${PINT_DROP_MIN_PRICE} and ${symbol}${PINT_DROP_MAX_PRICE}.` };
     }
     priceGbp = Math.round(parsed * 100) / 100;
   }

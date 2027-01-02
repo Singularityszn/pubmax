@@ -47,6 +47,8 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 import { heldPostRefusal, heldPriceHasMark, HELD_POST_REFUSED, HELD_PRICE_BLOCKED_LINE, holdPrice, markHeldPriceInTab } from "@/lib/heldPrice";
 import { pintComposerReturn, pintDoorPrice } from "@/lib/heldPriceDoor";
 import { validateCommunityPrice } from "@/lib/communityPrice";
+import { currencyForVenueId, currencySymbol } from "@/lib/formatGbp";
+import { PINT_DROP_MAX_PRICE } from "@/lib/pintDropShared";
 import { DEFAULT_DRINK_MEASURE } from "@/lib/drinkMeasure";
 import HeldPriceCard, { HeldPriceNote } from "@/components/map/HeldPriceCard";
 import { useHeldPrice } from "@/components/map/useHeldPrice";
@@ -338,9 +340,17 @@ function AccountPintDropComposer({
   // A story with no price has nothing to save on the device, so it still goes through sign-in first.
   const storyOnly = hasSubmissionEvidence && !isPricedWrite(dropForm.price);
 
+  /** The price as it will be posted, or why it cannot be. */
+  function checkedPrice() {
+    const symbol = currencySymbol(currencyForVenueId(venueId));
+    return Number(dropForm.price) > PINT_DROP_MAX_PRICE
+      ? { ok: false as const, error: `${symbol}${PINT_DROP_MAX_PRICE} is the most for one drink. Check the price.` }
+      : validateCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: dropForm.price });
+  }
+
   function savePriceOnDevice() {
-    const { price, drink, measure, measureLabel } = dropForm;
-    const typed = validateCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: price });
+    const { drink, measure, measureLabel } = dropForm;
+    const typed = checkedPrice();
     if (!typed.ok) return setDropMsg({ ok: false, text: typed.error });
     const kept = holdPrice(typed.value, { owner: null, serving: { drink, measure, measureLabel } });
     if (!kept) return setDropMsg({ ok: false, text: HELD_PRICE_BLOCKED_LINE, links: [{ href: `/login?mode=signup&from=${encodeURIComponent(signedOutReturnDoor)}`, label: "Sign in" }] });
@@ -367,6 +377,11 @@ function AccountPintDropComposer({
       className="dropComposer spillComposer"
       aria-label="Log a price"
       onSubmit={(event) => {
+        const typed = dropForm.price.trim() ? checkedPrice() : null;
+        if (typed && !typed.ok) {
+          event.preventDefault();
+          return setDropMsg({ ok: false, text: typed.error });
+        }
         if (holdsSubmit(event)) return;
         if (signedOutGate) {
           event.preventDefault();
@@ -407,21 +422,6 @@ function AccountPintDropComposer({
         lastKnownPrice={lastKnownPrice}
         priceInputRef={priceInputRef}
       />
-
-      {needsAccount ? null : ratingField}
-
-      {/* THE BILL, under the price and never behind the disclosure, because it
-          is evidence about this figure and nothing else. OPTIONAL since
-          captain decision 9 (1 Nov 2026): Log it never waits for it, and its
-          one line says what it buys rather than asking twice. */}
-      {canAttachPhotos && isPricedWrite(dropForm.price) ? (
-        <SpillReceiptStep
-          receiptPhoto={receiptPhoto}
-          pickPhoto={pickPhoto}
-          removePhoto={removePhoto}
-          setDropMsg={setDropMsg}
-        />
-      ) : null}
 
       {/* Author identity, compact. An account handle is the authority-bearing
           value (spec 3.3) and is shown, never edited. The typed handle input
@@ -479,6 +479,21 @@ function AccountPintDropComposer({
           <PintDropMessage msg={dropMsg} />
         ) : null}
       </div>
+
+      {needsAccount ? null : ratingField}
+
+      {/* THE BILL, under the price and never behind the disclosure, because it
+          is evidence about this figure and nothing else. OPTIONAL since
+          captain decision 9 (1 Nov 2026): Log it never waits for it, and its
+          one line says what it buys rather than asking twice. */}
+      {canAttachPhotos && isPricedWrite(dropForm.price) ? (
+        <SpillReceiptStep
+          receiptPhoto={receiptPhoto}
+          pickPhoto={pickPhoto}
+          removePhoto={removePhoto}
+          setDropMsg={setDropMsg}
+        />
+      ) : null}
 
       {needsAccount ? (
         <>

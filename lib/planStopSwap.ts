@@ -19,6 +19,10 @@ export type SwappableStop = SwapAlternative & {
 /** What the plan asked for. A confirmation names the one dearer pub the person agreed to. */
 export type SwapAsk = { priceLed: boolean; confirmedVenueId?: string | null };
 
+/** True for a pub whose card shows its area's price, which a swap never compares but never denies. */
+type AreaPriced = (venueId: string) => boolean;
+const NONE_AREA_PRICED: AreaPriced = () => false;
+
 type PricedRow = {
   selectedDrinkPriceEvidence?: { category: string; pence: number } | null;
   estimatedPintPricePence?: number | null;
@@ -126,11 +130,15 @@ export function heldSwapLine(
   stop: SwappableStop,
   excludedVenueIds: ReadonlySet<string>,
   ask: SwapAsk,
+  areaPriced: AreaPriced = NONE_AREA_PRICED,
 ): { venueId: string; line: string } | null {
   const choice = chooseSwap(stop, excludedVenueIds, ask);
   const next = choice?.held ? stop.alternatives[choice.index] : undefined;
   if (!next) return null;
   const pair = comparablePence(stop, next);
+  if (pair === null && swapPricePence(next) === null && areaPriced(next.venueId)) {
+    return { venueId: next.venueId, line: `We can't tell if ${next.venueName} is cheaper. Swap again to take it.` };
+  }
   const cost = pair === null
     ? `${next.venueName} has no ${swapPricePence(next) === null ? "price" : "price to compare"} yet.`
     : `${next.venueName} is ${formatPence(pair.now)}, ${formatPence(pair.now - pair.was)} more.`;
@@ -138,10 +146,10 @@ export function heldSwapLine(
 }
 
 /** What a done swap did to the price, said after the pub's name. Empty when nothing to say. */
-export function swapPriceNote(before: SwappableStop, after: SwappableStop): string {
+export function swapPriceNote(before: SwappableStop, after: SwappableStop, areaPriced: AreaPriced = NONE_AREA_PRICED): string {
   if (swapPricePence(before) === null) return "";
   const pair = comparablePence(before, after);
-  if (pair === null) return swapPricePence(after) === null ? ", which has no price yet" : "";
+  if (pair === null) return swapPricePence(after) === null && !areaPriced(after.venueId) ? ", which has no price yet" : "";
   const { was, now } = pair;
   if (now === was) return "";
   return `, ${formatPence(Math.abs(now - was))} ${now > was ? "more" : "less"}${swapPriceUnit(before, after, pair.drink)}`;

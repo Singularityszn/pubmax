@@ -4,7 +4,7 @@ import { ChartNoAxesColumn, ChevronDown, Images, MessagesSquare, Route, type Luc
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll } from "@/lib/groupChatIdeas";
+import { currentPoll, groupMemories, groupStopCity, pubChoice, sharedRoute, wherePoll, type PollDraft } from "@/lib/groupChatIdeas";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
 import type { MessagePollWrite } from "@/lib/messagePoll";
@@ -70,16 +70,18 @@ const preferences: MessagePollWrite = {
   options: ["Pub quiz", "Live music", "Walk and a coffee", "Dinner", "Alcohol-free evening"],
 };
 
-function GroupPoll({ cards, attach }: { cards: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
-  const [draft, edit] = useState<MessagePollWrite | null>(null);
+function GroupPoll({ cards, shared, attach }: { cards: MessageVenueCard[]; shared: MessageVenueCard[]; attach: (poll: MessagePollWrite) => void }) {
+  const [draft, edit] = useState<PollDraft | null>(null);
   const where = wherePoll(cards);
+  const start = (poll: MessagePollWrite, pubs: readonly string[] = []) => edit({ poll, pubs });
   return <details name="chat-ideas" className="groupChatIdea">
     <IdeaTitle icon={MessagesSquare}>Ask the group</IdeaTitle>
-    {draft ? <MessagePollComposer initial={draft} onPick={attach} onCancel={() => edit(null)} />
+    {draft ? <MessagePollComposer draft={currentPoll(draft, shared)} onDraft={poll => start(poll, draft.pubs)}
+      onPick={attach} onCancel={() => edit(null)} />
       : <div className="groupChatOptions">
-        {where && <Button variant="secondary" onClick={() => edit(where)}>Vote on a pub</Button>}
-        <Button variant="secondary" onClick={() => edit(preferences)}>Choose an activity</Button>
-        <Button variant="ghost" onClick={() => edit({ question: "", options: ["", ""] })}>Write a poll</Button>
+        {where && <Button variant="secondary" onClick={() => start(where, where.options)}>Vote on a pub</Button>}
+        <Button variant="secondary" onClick={() => start(preferences)}>Choose an activity</Button>
+        <Button variant="ghost" onClick={() => start({ question: "", options: ["", ""] })}>Write a poll</Button>
       </div>}
   </details>;
 }
@@ -97,15 +99,15 @@ function SharedMedia({ title, rows, render }: { title: string; rows: MessageDTO[
   </details>;
 }
 
-export default function GroupChatIdeas({ conversationId, messages, cards, controls, close }: {
-  conversationId: string; messages: readonly MessageDTO[]; cards: MessageVenueCard[]; controls: GroupControls; close: () => void;
+export default function GroupChatIdeas({ conversationId, messages, cards, shared, controls, close }: {
+  conversationId: string; messages: readonly MessageDTO[]; cards: MessageVenueCard[]; shared: MessageVenueCard[]; controls: GroupControls; close: () => void;
 }) {
   const { photos, polls } = groupMemories(conversationId, messages);
   const eligible = cards.filter(card => groupStopCity(card));
   const attach = controls.attachPoll;
   return <div className="groupChatIdeas">
     {eligible.length > 1 && <ChoosePubs cards={eligible} close={close} />}
-    {attach && <GroupPoll cards={eligible} attach={poll => { close(); attach(poll); }} />}
+    {attach && <GroupPoll cards={eligible} shared={shared} attach={poll => { close(); attach(poll); }} />}
     <SharedMedia title="Recent polls" rows={polls} render={controls.render} />
     <SharedMedia title="Recent photos" rows={photos} render={controls.render} />
   </div>;

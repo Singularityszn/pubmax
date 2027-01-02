@@ -21,8 +21,7 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { invalidatePlanMember } from "@/lib/planMemberRead";
-import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { announcePlanRouteChanged, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { eventTimings } from "@/lib/planEventSchedule";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
@@ -40,8 +39,9 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import PlanEditModal from "@/components/plan/PlanEditModal";
-import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
+import { routeRequestContext } from "@/lib/nightPlanning";
 import {
   canBeginPlanRouteEdit,
   livePendingRoute,
@@ -125,7 +125,7 @@ export function planSummaryGenerationBody(state: PlanState): Record<string, unkn
     : null;
   const cityId = planCityId(state);
   return {
-    context: state.context,
+    context: state.context ? routeRequestContext(state.context) : state.context,
     ...(cityId ? { cityId } : {}),
     ...(anchor ? { anchor } : {}),
   };
@@ -237,7 +237,6 @@ export default function PlanSummary({
 
 function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; onAdoptCanonical: (state: PlanState) => void }) {
   const { user, accountRevision } = useAuth();
-  const requireAccount = usePlanActionAccount();
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
   const view = planViewModel(state);
   const finished = isFinished(state);
@@ -255,6 +254,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     () => "|0|",
   );
   const { token: memberToken, collaborationAuthorized, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+  const isHost = Boolean(memberToken && role === "host");
+  const requireAccount = usePlanActionAccount(undefined, undefined, false, isHost);
   const pendingRaw = useSyncExternalStore(
     (onChange) => {
       window.addEventListener("storage", onChange);
@@ -379,7 +380,6 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const pendingAuthority = pendingRouteAuthority(pending);
   const routeAuthority = pendingAuthority ?? localAuthority;
   const anchoredPlan = Boolean(state.plan.anchorVenueId && state.plan.anchorSource);
-  const isHost = Boolean(memberToken && role === "host");
   const canEditByHand = isHost;
   const canCollaborate = Boolean(memberToken && collaborationAuthorized);
   const canBeginEditing = !finished && canBeginPlanRouteEdit({
@@ -413,6 +413,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }));
   const listedPints = new Map(state.stops.flatMap((stop) => stop.listedPint ? [[stop.venueId, stop.listedPint] as const] : []));
   const currentPlanState: PlanState = { ...state, plan: { ...state.plan, routeRevision: Number(routeRevision) }, stops: canonicalRouteStops };
+  const comparedPlanState: PlanState = { ...currentPlanState, stops: canonicalRouteStops.map((stop) => ({ ...stop, listedPint: listedPints.get(stop.venueId) })) };
 
   function adoptCanonical(canonical: PlanState): void {
     const savedStops = orderedRouteStops(cleanStops(canonical.stops));
@@ -480,7 +481,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       announce(`Swap a stop, then ${isHost ? "save" : "send it to the host"}.`);
     } catch (caught) {
       if (!canEditByHand) setEditing(false);
-      refuse(`${caught instanceof Error ? caught.message : "Couldn't find another route."} Your route is the same.`);
+      refuse(`${caughtErrorMessage(caught, "Couldn't find another route.")} Your route is the same.`);
     } finally {
       previewInFlight.current = false;
       setLoadingPreview(false);
@@ -613,11 +614,11 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         return;
       }
       adoptCanonical(canonical);
-      invalidatePlanMember(planId);
+      announcePlanRouteChanged(planId);
       closeEditor();
       announce(ROUTE_SAVED_LINE);
     } catch (caught) {
-      refuse(caught instanceof Error ? caught.message : "Couldn't save the route. Try again.");
+      refuse(caughtErrorMessage(caught, "Couldn't save the route. Try again."));
     } finally {
       saveInFlight.current = false;
       setSaving(false);
@@ -723,7 +724,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
-          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={(next) => { adoptCanonical(next); invalidatePlanMember(planId); }} /> : null}
+          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={(next) => { adoptCanonical(next); announcePlanRouteChanged(planId); }} /> : null}
           {canSkipFirst && !editing && !pending ? (
             <button type="button" className="planSummary__edit" onClick={skipFirstStop} disabled={loadingPreview || saving || refreshingRoute}>
               Skip to stop 2
@@ -773,7 +774,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       ) : null}
       {memberToken && canCollaborate ? (
         <AccountTools planId={planId}><PlanCollaborationPanel
-          planState={currentPlanState}
+          planState={comparedPlanState}
           ownerKey={ownerKey}
           planId={planId}
           memberToken={memberToken}

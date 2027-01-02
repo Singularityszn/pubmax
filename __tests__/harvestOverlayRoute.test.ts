@@ -164,6 +164,12 @@ describe("GET /api/harvest-overlay pint", () => {
     });
   });
 
+  it("calls a pint with no printed size a pint, with no label about the size", async () => {
+    bundleRows.rows = [row("venue-site", "listed", { drinkLabel: "Guinness", servingSize: "Pint", assumedPint: true, observedAt: new Date().toISOString() })];
+    const body = await (await get("venueId=venue-uk-n1720298837")).json();
+    expect(body.listedPrice).toMatchObject({ drinkLabel: "Guinness", servingSize: "Pint" });
+  });
+
   it("never carries a modelled figure as a pint price", async () => {
     bundleRows.rows = [row("estimate", "estimate")];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();

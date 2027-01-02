@@ -15,6 +15,7 @@ import type {
 } from "@/lib/mapPriceLegend";
 import { Button } from "@/components/ui/button";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
+import { requestMobileSheetDismiss } from "@/lib/mobileSheetDismiss";
 import { mapPriceTrustBeats } from "@/lib/mapPriceTrust";
 import { priceBandClass } from "@/lib/priceBand";
 
@@ -69,18 +70,17 @@ function EntryList({
 
 export default function MapKey({
   legend,
-  onTips,
+  tips = false,
 }: {
   legend: MapPriceLegendModel;
-  /** Leaves the open sheet before the map tips open over the map. */
-  onTips?: () => void;
+  /** The phone sheet offers the map tips, and closes before they open over the map. */
+  tips?: boolean;
 }) {
   return (
     <div className="mapKey" aria-label="Map key">
-      {onTips ? (
+      {tips ? (
         <Button type="button" variant="secondary" onClick={() => {
-          onTips();
-          requestFirstRunTour();
+          if (!requestMobileSheetDismiss(requestFirstRunTour)) requestFirstRunTour();
         }}>
           Map tips
         </Button>

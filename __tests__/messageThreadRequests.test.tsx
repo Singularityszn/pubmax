@@ -43,6 +43,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({ phase: "signed-in", signedIn: true, signedOut: false, unresolved: false }),
 }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => createElement("button", { type: "button" }, "Sign in") }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children?: React.ReactNode }) =>
     createElement("a", { href, ...props }, children),
@@ -939,5 +940,45 @@ describe("terminal conversation photo cleanup", () => {
       expect(readMessagePhotoRecovery("user-ken:1:c1")).toBeNull();
       expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
     }
+  });
+});
+
+describe("a pub for a shared list", () => {
+  const tap = (selector: string) => act(async () => document.querySelector<HTMLButtonElement>(selector)!.click());
+  const tapText = (text: string) => act(async () =>
+    [...document.querySelectorAll("button")].find(button => button.textContent === text)!.click());
+  const addToList = async () => {
+    await act(async () => {
+      const list = document.querySelector<HTMLSelectElement>(".groupCollection select")!;
+      list.value = "birthday";
+      list.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await tapText("Add a pub to the list");
+  };
+  it("sends the list name only with its pub, and never clears typed words", async () => {
+    fetchLog.threadConversation = { id: "c1", kind: "group", title: "After work", members: ["ken", "tom", "sam"] };
+    fetchLog.threadRows = [{ ...ONE_ROW[0], body: "List · Birthday", attachment: { kind: "venue", venueId: "v1", card: {
+      venueId: "v1", name: "The Blackfriar", area: "City of London", mapUrl: "/map", planUrl: null, priceGbp: null } } }];
+    await import("@/components/messages/GroupChatPicks");
+    await mount();
+    await tap(".groupChatHome");
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await addToList();
+    expect(composerValue()).toBe("");
+    await tap(".composerSend");
+    expect(posts()).toHaveLength(0);
+
+    await tap("[data-pick]");
+    await type("List · Friday ideas");
+    await tap(".composerPendingRemove");
+    expect(composerValue()).toBe("List · Friday ideas");
+
+    await type("");
+    await tap(".groupChatHome");
+    await addToList();
+    await tap("[data-pick]");
+    await type("See you at 8");
+    await tap(".composerSend");
+    expect(JSON.parse(posts()[0]!.body)).toMatchObject({ venueId: "first", body: "List · Birthday · See you at 8" });
   });
 });

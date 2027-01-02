@@ -107,3 +107,16 @@ export function lazyPanel<P extends object>(
   LazyPanel.displayName = "LazyPanel";
   return Object.assign(LazyPanel, { preload: loadPanel });
 }
+
+/** The failure for a panel that floats over the map, which has no place of its own to hold one. */
+export function floatingFailure(copy: string) {
+  return function failed({ onClose }: { onClose: () => void }, retry: () => void): ReactNode {
+    return (
+    <div className="lazyPanelFailed lazyPanelFailed--floating" role="alert">
+      <span className="lazyPanelFailedCopy">{copy}</span>
+      <Button type="button" variant="secondary" onClick={retry}>Try again</Button>
+      <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
+    </div>
+    );
+  };
+}
