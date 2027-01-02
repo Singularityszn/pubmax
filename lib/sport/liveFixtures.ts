@@ -4,11 +4,11 @@ import { POINT_ROW_GRACE_MS } from "@/lib/whatsOn";
 import { normaliseFixtureTitle } from "@/lib/sport/fixtureIdentity";
 
 /**
- * How far ahead sport refresh keeps fixtures. Eight days covers the furthest
- * served window (this weekend, read from any weekday) without fanning weeks of
- * fixtures out across every sport pub.
+ * How far ahead the refresh keeps fixtures and weekly nights. Nine days covers
+ * today and the next seven whole nights until the following run, without
+ * fanning weeks of fixtures out across every sport pub.
  */
-export const SPORT_FIXTURE_HORIZON_MS = 8 * 24 * 60 * 60 * 1000;
+export const NIGHTS_AHEAD_MS = 9 * 24 * 60 * 60 * 1000;
 
 /** One deadline per provider lane, so a slow upstream cannot eat the cron budget. */
 const SPORT_LANE_TIMEOUT_MS = 8_000;

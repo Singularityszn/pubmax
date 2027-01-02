@@ -355,6 +355,43 @@ describe("refreshOfficialWhatsOnListings", () => {
 });
 
 describe("live sport for a London reader", () => {
+  it("fills Saturday to Saturday from weekly nights and a fixture file the league has dated", async () => {
+    const now = Date.parse("2027-01-02T00:10:00Z");
+    vi.stubEnv("FOOTBALL_DATA_API_KEY", "");
+    vi.stubEnv("THESPORTSDB_API_KEY", "");
+    let matches: unknown[] = [
+      { round: "Matchday 20", date: "2027-01-05", time: "19:30", team1: "Arsenal", team2: "Chelsea" },
+      { round: "Matchday 20", date: "2027-01-06", time: "20:15", team1: "Everton", team2: "Fulham" },
+      { round: "Matchday 21", date: "2027-01-09", time: "20:00", team1: "Leeds", team2: "Burnley" },
+      { round: "Matchday 21", date: "2027-01-09", time: "20:00", team1: "Brentford", team2: "Wolves" },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(
+      String(input).includes("/commits?")
+        ? [{ sha: "a".repeat(40), commit: { committer: { date: "2026-09-22T10:00:00Z" } } }]
+        : { matches },
+    ))));
+    try {
+      const store = memoryStore();
+      const refresh = () => refreshWhatsOnListings({ now, store, providers: [], refreshers: { quiz: async () => [] } });
+      const first = await refresh();
+      expect(first.failed).toEqual([]);
+      const { rows } = await store.readAll();
+      expect(rows.filter((row) => row.id === "music-skehans-saturday-gig").map((row) => row.startsAt)).toEqual([
+        "2027-01-02T21:00:00+00:00", "2027-01-09T21:00:00+00:00",
+      ]);
+      const titles = new Set(rows.filter((row) => row.kind === "sport").map((row) => row.title));
+      expect(titles).toEqual(new Set(["Arsenal v Chelsea - Premier League", "Everton v Fulham - Premier League"]));
+
+      matches = matches.slice(2);
+      const second = await refresh();
+      expect(second.failed).toContain("OpenFootball: OpenFootball has no kickoff times for this week");
+      expect((await store.readAll()).rows.filter((row) => row.kind === "sport").length).toBeGreaterThan(0);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([
     { licensed: "ready", openFootball: "ready" },
     { licensed: "empty", openFootball: "ready" },
@@ -453,6 +490,7 @@ describe("live sport for a London reader", () => {
       const url = String(input);
       if (url.includes("api.github.com")) {
         if (openFootballFails) throw new Error("provider unavailable");
+        if (url.includes("/contents/")) return new Response(JSON.stringify({ matches: [] }));
         return new Response(JSON.stringify([
           { sha: "a".repeat(40), commit: { committer: { date: "2026-08-01T10:00:00Z" } } },
         ]));
@@ -490,6 +528,9 @@ describe("live sport for a London reader", () => {
       const report = result.kinds.find((kind) => kind.kind === "sport");
       if (licensedFailure !== "none" || openFootballFails) {
         expect(report?.error).toBe("Sport fixtures unavailable");
+        expect(result.failed).toEqual(expect.arrayContaining([
+          expect.stringMatching(openFootballFails ? /^OpenFootball: / : /^football-data\.org: /),
+        ]));
         expect((await store.readAll()).rows).toEqual([previous]);
       } else {
         expect(report?.error).toBeUndefined();

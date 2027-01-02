@@ -51,7 +51,7 @@ vi.mock("@/lib/supabase", () => ({
           const filters: Array<(row: Row) => boolean> = [];
           const query = {
             eq(field: string, value: string) {
-              filters.push((row) => row[field] === value);
+              filters.push((row) => (field.includes("->>") ? payloadText(row, field) : row[field]) === value);
               return query;
             },
             neq(field: string, value: string) {
@@ -200,6 +200,15 @@ describe("supabaseWhatsOnListingStore", () => {
     const snap = await supabaseWhatsOnListingStore.readAll();
     expect(snap.rows).toHaveLength(1);
     expect(defined(snap.rows[0]).id).toBe("tm-1");
+  });
+
+  it("stores both dates of a weekly night under one listing", async () => {
+    const dates = ["2026-08-29T20:00:00.000Z", "2026-09-05T20:00:00.000Z"];
+    await supabaseWhatsOnListingStore.replaceKind("music", dates.map((startsAt) =>
+      eventRow("music-saturday", { kind: "music", startsAt, endsAt: undefined })), GENERATED);
+    expect(new Set(db.rows.map((row) => row.id)).size).toBe(2);
+    const snap = await supabaseWhatsOnListingStore.readAll({ listingId: "music-saturday" });
+    expect(snap.rows.map((row) => [row.id, row.startsAt])).toEqual(dates.map((at) => ["music-saturday", at]));
   });
 
   it("uses the oldest durable kind generation for combined freshness", async () => {

@@ -343,7 +343,7 @@ export function tonightServiceWindow(now: number = Date.now()): TonightServiceWi
  * so this is the whole interval it may claim. Never derive a clock time from a
  * stated date: an invented start is a fact the listing does not carry.
  */
-function londonEveningWindowForDate(date: string): TonightServiceWindow | null {
+export function londonEveningWindowForDate(date: string): TonightServiceWindow | null {
   if (!isCalendarDate(date)) return null;
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
@@ -440,7 +440,9 @@ export function rowEffectiveEnd(row: WhatsOnRow): number {
 // of a weekly offer, so its window is always tonight-shaped. Only the source
 // read says whether anyone has checked that the offer still runs.
 const DEAL_SOURCE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-export const OPEN_FOOTBALL_SOURCE_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+// OpenFootball commits about once a quarter, so a shorter limit hides every
+// fixture. The loader drops rounds that have no broadcast times yet.
+export const OPEN_FOOTBALL_SOURCE_MAX_AGE_MS = 120 * 24 * 60 * 60 * 1000;
 
 function isLapsedDealListing(row: WhatsOnRow, now: number): boolean {
   if (row.kind !== "deal") return false;

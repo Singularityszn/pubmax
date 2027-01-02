@@ -124,7 +124,7 @@ describe("refreshLumaEvents", () => {
     const restrictedPage = publicPage.replace('"visibility": "public"', '"visibility": "private"');
     for (const path of ["/london", "/london/map"]) {
       for (const first of [true, false]) {
-        const malformedPage = restrictedPage.replace(/(<script id="__NEXT_DATA__" type="application\/json">)([\s\S]*?)(<\/script>)/, (_match, start, json, end) => {
+        const malformedPage = restrictedPage.replace(/(<script id="__NEXT_DATA__"[^>]*>)([\s\S]*?)(<\/script>)/, (_match, start, json, end) => {
           const data = JSON.parse(json);
           const events = data.props.pageProps.initialData.data.events;
           if (first) events.unshift({ event: {} });

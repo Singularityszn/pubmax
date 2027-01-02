@@ -133,7 +133,10 @@ candidate sweep and no review route.
   fixture attribution retained first.
 
   OpenFootball reads the latest file-change commit and fetches that exact revision.
-  Unverifiable, future-dated or expired source updates produce no fixtures.
+  Unverifiable, future-dated or expired source updates fail that loader.
+  The file changes about once a quarter. A round whose matches all share one
+  kickoff has no published times yet, so it is skipped. A week with only such
+  rounds fails that loader. A postponement after the last file change is not seen.
   Its rows retain the source-update date rather than the cron time.
   [`OPEN_FOOTBALL_SOURCE_MAX_AGE_MS`](../lib/whatsOn.ts) controls source expiry
   during loading and serving. Completed and Saturday blackout matches are excluded.
@@ -142,6 +145,11 @@ candidate sweep and no review route.
   If a fixture loader fails and the combined result is empty, stored sport rows remain unchanged.
   If both loaders succeed with no fixtures, the refresh clears stored sport rows.
   The [bounded-lane contract](#which-keys-enable-each-job) owns deal handling.
+
+Every lane covers today and the next seven nights. A weekly quiz or residency is
+stored once for each date in that range. The cron answer lists each source that
+failed in `failed`. The cron logs the reasons at error level and sends the source
+names through [`alertSink.ts`](../lib/alertSink.ts). A failed source keeps its old rows.
 
 The events vertical runs in this function too. Ticketmaster
 (`lib/events/ticketmasterUk.server.ts`) and Luma

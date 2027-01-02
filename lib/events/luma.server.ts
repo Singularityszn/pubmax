@@ -27,7 +27,7 @@ const UK_TIMEZONE = "Europe/London";
 const MAX_UK_PLACES = 20;
 const PAGE_PAUSE_MS = 1_000;
 const REQUEST_TIMEOUT_MS = 10_000;
-const NEXT_DATA = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
+const NEXT_DATA = /<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/;
 
 type LumaPlace = { slug: string; name: string };
 

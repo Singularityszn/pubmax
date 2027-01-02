@@ -2,9 +2,9 @@ import "server-only";
 
 // What's-On refresh for the Vercel cron. Ticketmaster (every map city,
 // lib/events/ticketmasterUk.server.ts) and Luma (the UK places Luma lists,
-// lib/events/luma.server.ts) are asked for the Out window
-// (today through the later of tomorrow and this weekend). Expired rows are
-// dropped, and each row is stored under the city whose box holds it.
+// lib/events/luma.server.ts) are asked for today and the next 14 days. Weekly
+// nights and fixtures reach NIGHTS_AHEAD_MS. Expired rows are dropped, and
+// each row is stored under the city whose box holds it.
 //
 // A provider that is not configured, or that throws, does not wipe its prior
 // rows. Each provider that answers replaces its own future rows.
@@ -20,7 +20,7 @@ import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import type { CityId } from "@/lib/cities";
 import { createLumaRefreshProvider, LumaRefreshError } from "@/lib/events/luma.server";
 import { createTicketmasterUkRefreshProvider } from "@/lib/events/ticketmasterUk.server";
-import { outDayWindow, type OutLiveProvider } from "@/lib/out/loadOut";
+import type { OutLiveProvider } from "@/lib/out/loadOut";
 import { attachOutVenues, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
@@ -40,10 +40,10 @@ import {
   buildMusicResidencyRows,
   MUSIC_RESIDENCIES,
 } from "../scripts/whatson/musicRefresh.mjs";
-import { dedupeFixtures, fetchLiveSportFixtures, SPORT_FIXTURE_HORIZON_MS } from "@/lib/sport/liveFixtures";
+import { dedupeFixtures, fetchLiveSportFixtures, NIGHTS_AHEAD_MS } from "@/lib/sport/liveFixtures";
 import { fetchOpenFootballFixtures } from "@/lib/sport/openFootballFixtures";
 import { buildSportFixtureRows } from "../scripts/whatson/sportFixtures.mjs";
-import { buildQuestionOneRows } from "../scripts/whatson/quizParsers.mjs";
+import { buildQuestionOneRows, DAY_NAMES, nextWeeklyOccurrence } from "../scripts/whatson/quizParsers.mjs";
 import {
   QUESTION_ONE_SOURCE_ID,
   readQuestionOneDirectory,
@@ -112,6 +112,10 @@ type WhatsOnKindRefreshReport = {
 export type RefreshWhatsOnListingsOpts = RefreshOfficialWhatsOnListingsOpts & {
   refreshers?: Partial<Record<WhatsOnKind, () => Promise<WhatsOnRow[]>>>;
 };
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 function providerKey(name: string): string {
   return name.trim().toLocaleLowerCase("en-GB");
@@ -212,12 +216,11 @@ async function matchProviderRowsForStore(
 }
 
 function officialRefreshWindow(now: number): RefreshWindow {
-  const today = outDayWindow("today", now);
-  const tomorrow = outDayWindow("tomorrow", now);
-  const weekend = outDayWindow("weekend", now);
+  const today = londonWallParts(new Date(now));
+  const afterHorizon = new Date(Date.UTC(today.year, today.month - 1, today.day + 15));
   return {
-    startMs: today.startMs,
-    endMs: Math.max(tomorrow.endMs, weekend.endMs),
+    startMs: londonWallTimeToUtcMs(today.year, today.month, today.day, 0),
+    endMs: londonWallTimeToUtcMs(afterHorizon.getUTCFullYear(), afterHorizon.getUTCMonth() + 1, afterHorizon.getUTCDate(), 0) - 1000,
   };
 }
 
@@ -338,16 +341,7 @@ export async function refreshOfficialWhatsOnListings(
   const store = opts.store ?? whatsOnListingStore();
   const providers = opts.providers ?? defaultProviders();
   const window = officialRefreshWindow(now);
-  const today = londonWallParts(new Date(now));
-  const afterHorizon = new Date(Date.UTC(today.year, today.month - 1, today.day + 15));
-  const ticketmasterWindow = {
-    startMs: londonWallTimeToUtcMs(today.year, today.month, today.day, 0),
-    endMs: londonWallTimeToUtcMs(afterHorizon.getUTCFullYear(), afterHorizon.getUTCMonth() + 1, afterHorizon.getUTCDate(), 0) - 1000,
-  };
-
-  const settled = await Promise.all(
-    providers.map((provider) => refreshProvider(provider, now, providerKey(provider.name) === "ticketmaster" ? ticketmasterWindow : window)),
-  );
+  const settled = await Promise.all(providers.map((provider) => refreshProvider(provider, now, window)));
   let reports = settled.map((entry) => entry.report);
   const failed = (): OfficialWhatsOnRefreshResult => ({
     ok: false,
@@ -389,7 +383,7 @@ export async function refreshOfficialWhatsOnListings(
   for (const row of previous.rows) {
     const source = providerKey(row.source.label);
     const start = row.startsAt ? Date.parse(row.startsAt) : NaN;
-    const inTicketmasterWindow = source !== "ticketmaster" || (start >= ticketmasterWindow.startMs && start <= ticketmasterWindow.endMs);
+    const inTicketmasterWindow = source !== "ticketmaster" || (start >= window.startMs && start <= window.endMs);
     const privateLuma = source === "luma" && row.sourceId !== undefined && privateLumaIds.has(row.sourceId);
     if (privateLuma || (refreshedKeys.has(source) && source !== "luma" && inTicketmasterWindow && !providerMatch.unavailable.has(whatsOnRowCity(row) as CityId))) {
       if (isWhatsOnKind(row.kind)) replacedKinds.add(row.kind);
@@ -454,32 +448,52 @@ export async function refreshQuestionOneQuiz(
   return buildQuestionOneRows({ cards, detailsByUrl, observedAt, venueIndex }).rows as WhatsOnRow[];
 }
 
-function defaultKindRefreshers(now: number): Record<WhatsOnKind, () => Promise<WhatsOnRow[]>> {
+/** The builders state a weekly slot's next date. This adds its later dates inside the horizon. */
+function weeklyDates(rows: WhatsOnRow[], now: number): WhatsOnRow[] {
+  return rows.flatMap((row) => {
+    const dates = [row];
+    if (!row.startsAt) return dates;
+    const first = londonWallParts(new Date(row.startsAt));
+    const day = DAY_NAMES[new Date(Date.UTC(first.year, first.month - 1, first.day)).getUTCDay()] ?? "";
+    const time = `${first.hour}:${String(first.minute).padStart(2, "0")}`;
+    let next = nextWeeklyOccurrence(day, time, row.startsAt);
+    while (next && Date.parse(next) <= now + NIGHTS_AHEAD_MS) {
+      dates.push({ ...row, startsAt: next });
+      next = nextWeeklyOccurrence(day, time, next);
+    }
+    return dates;
+  });
+}
+
+function defaultKindRefreshers(now: number, failed: string[]): Record<WhatsOnKind, () => Promise<WhatsOnRow[]>> {
   const observedAt = new Date(now).toISOString();
   const venueIndex = loadCanonicalVenueIndex();
   const attributes = Array.isArray(rawSportAttributes.rows) ? rawSportAttributes.rows : [];
 
   return {
     event: async () => [],
-    quiz: () => refreshQuestionOneQuiz(now),
+    quiz: async () => weeklyDates(await refreshQuestionOneQuiz(now), now),
     // No deal source is read here, so the refresh clears the kind. Deals come
     // back only from a fresh, permitted harvest.
     deal: async () => [],
     music: async () =>
-      buildMusicResidencyRows({
+      weeklyDates(buildMusicResidencyRows({
         residencies: MUSIC_RESIDENCIES,
         observedAt,
         venueIndex,
-      }) as WhatsOnRow[],
+      }) as WhatsOnRow[], now),
     sport: async () => {
       const options = {
         now,
-        endMs: now + SPORT_FIXTURE_HORIZON_MS,
+        endMs: now + NIGHTS_AHEAD_MS,
       };
       const lanes = await Promise.allSettled([
         fetchLiveSportFixtures(options),
         fetchOpenFootballFixtures(options),
       ]);
+      lanes.forEach((lane, index) => {
+        if (lane.status === "rejected") failed.push(`${["football-data.org", "OpenFootball"][index]}: ${errorText(lane.reason)}`);
+      });
       const fixtures = dedupeFixtures(lanes.flatMap((lane) => lane.status === "fulfilled" ? lane.value : []));
       if (fixtures.length === 0 && lanes.some((lane) => lane.status === "rejected")) throw new Error("Sport fixtures unavailable");
       return buildSportFixtureRows({
@@ -497,6 +511,8 @@ const PROVIDER_LISTED_KINDS: ReadonlySet<WhatsOnKind> = new Set(["music", "sport
 
 export type AllWhatsOnRefreshResult = OfficialWhatsOnRefreshResult & {
   kinds: WhatsOnKindRefreshReport[];
+  /** Each source that could not be read or stored, by name and reason. Its old rows stand. */
+  failed: string[];
 };
 
 export async function refreshWhatsOnListings(
@@ -511,7 +527,11 @@ export async function refreshWhatsOnListings(
     providers,
     loadVenueMatchIndex: opts.loadVenueMatchIndex,
   });
-  const defaults = defaultKindRefreshers(now);
+  const failed = official.providers.flatMap((report) =>
+    report.error !== undefined ? [`${report.name}: ${report.error}`]
+      : report.matchStatus === "unavailable" ? [`${report.name}: pub index unavailable`] : []);
+  if (official.mode === "providers" && !official.ok && failed.length === 0) failed.push("listings store: event write failed");
+  const defaults = defaultKindRefreshers(now, failed);
   const refreshers = { ...defaults, ...(opts.refreshers ?? {}) };
   const kinds: WhatsOnKindRefreshReport[] = [];
 
@@ -550,8 +570,9 @@ export async function refreshWhatsOnListings(
         name: kind,
         kind,
         rows: 0,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorText(err),
       });
+      failed.push(`${kind}: ${errorText(err)}`);
     }
   }
 
@@ -566,5 +587,6 @@ export async function refreshWhatsOnListings(
     observedAt: ok ? new Date(now).toISOString() : null,
     providers: official.providers,
     kinds,
+    failed,
   };
 }

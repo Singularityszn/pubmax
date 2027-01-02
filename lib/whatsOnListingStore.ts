@@ -183,9 +183,19 @@ type GenerationRow = {
   generated_at: string;
 };
 
-function toReplaceInput(row: WhatsOnRow): Json {
+/** A weekly night repeats one listing id, and the table holds each id once. */
+function storedIds(rows: readonly WhatsOnRow[]): string[] {
+  const used = new Set<string>();
+  return rows.map((row) => {
+    const id = used.has(row.id) ? `${row.id}@${row.startsAt ?? row.startsDate ?? ""}` : row.id;
+    used.add(id);
+    return id;
+  });
+}
+
+function toReplaceInput(row: WhatsOnRow, id: string): Json {
   return {
-    id: row.id,
+    id,
     kind: row.kind,
     payload: row,
     observed_at: row.observedAt,
@@ -205,9 +215,10 @@ export const supabaseWhatsOnListingStore: WhatsOnListingStore = {
       message: "replaceKind failed - flagging degraded write",
       onError: () => ({ written: 0, failed: true }),
       run: async () => {
+        const ids = storedIds(rows);
         const { data, error } = await requireSupabaseAdmin().rpc("replace_whats_on_listings", {
           p_kind: kind,
-          p_rows: rows.map(toReplaceInput),
+          p_rows: rows.map((row, index) => toReplaceInput(row, ids[index] ?? row.id)),
           p_generated_at: generatedAt,
         });
         if (error) throw new Error(error.message);
@@ -273,7 +284,7 @@ async function readDurableGeneratedAt(): Promise<string | null> {
 }
 
 async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]> {
-  if (query.listingId) return readListingPages(queryCity(query), (select) => select.eq("id", query.listingId!));
+  if (query.listingId) return readListingPages(queryCity(query), (select) => select.eq("payload->>id", query.listingId!));
   const city = queryCity(query);
   const lanes = query.lanes ?? (query.kind ? [{ kind: query.kind }] : undefined);
   const boundSport = (select: ListingSelect): ListingSelect => {

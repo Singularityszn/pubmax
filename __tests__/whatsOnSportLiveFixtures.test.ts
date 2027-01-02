@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   fetchLiveSportFixtures,
   liveSportFixtureInternals,
-  SPORT_FIXTURE_HORIZON_MS,
+  NIGHTS_AHEAD_MS,
 } from "@/lib/sport/liveFixtures";
 
 const FOOTBALL_MATCH = {
@@ -88,7 +88,7 @@ describe("live sport fixtures", () => {
 
     const fixtures = await fetchLiveSportFixtures({
       now: NOW,
-      endMs: NOW + SPORT_FIXTURE_HORIZON_MS,
+      endMs: NOW + NIGHTS_AHEAD_MS,
       fetchImpl,
     });
     expect(fixtures.map((fixture) => fixture.id)).toEqual(["fd-77"]);
