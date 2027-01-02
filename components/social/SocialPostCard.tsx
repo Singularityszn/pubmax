@@ -260,7 +260,7 @@ function PostTime({ post }: { post: SocialPostCardPost }) {
   return (
     <p className="socialPostTime">
       {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-      {post.visibility === "public" ? null : <span>{post.visibility === "friends" ? "Mates only" : "Only you"}</span>}
+      {post.visibility === "public" ? null : <span>{post.visibility === "friends" ? "Friends only" : "Only you"}</span>}
       {post.editedAt ? <span>Edited</span> : null}
     </p>
   );

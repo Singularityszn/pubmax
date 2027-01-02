@@ -44,6 +44,7 @@ import {
   type TableRequestField,
   type TableRequestFields,
 } from "@/lib/tableRequests";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import type { Venue } from "@/lib/venues";
@@ -137,7 +138,8 @@ export default function TableRequestDialog({
   // The control that opened a gate, so closing the gate lands back on it.
   const gateReturnRef = useRef<HTMLElement | null>(null);
 
-  useDismissOnEscape(gate === null, onClose, dialogRef, false, true, true);
+  const leave = useDialogEntry(true, onClose);
+  useDismissOnEscape(gate === null, leave, dialogRef, false, true, true);
   useFocusTrap(gate === null, dialogRef, "strict-modal", origin ?? originRef);
   useEffect(() => {
     if (gate) return;
@@ -396,7 +398,7 @@ export default function TableRequestDialog({
             </Button>
           </form>
         )}
-        <Button type="button" variant="ghost" className="tableRequestClose" onClick={onClose}>
+        <Button type="button" variant="ghost" className="tableRequestClose" onClick={leave}>
           {stage.kind === "sent" || stage.kind === "not_sent" ? "Done" : "Not now"}
         </Button>
       </section>
