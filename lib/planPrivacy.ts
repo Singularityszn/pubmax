@@ -10,7 +10,7 @@
 // venue-tied pint evidence, member/invite capability, or the user-entered title.
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
-import { planHasRoute, type PlanState } from "@/lib/plan";
+import { planHost, planHasRoute, type PlanState } from "@/lib/plan";
 import { vibeChipById } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
 
@@ -52,7 +52,7 @@ export type PlanVisibilityProjection = PlanPrivacyPreviewDTO | PlanMemberStateDT
  * (#1521), and a second copy of the discriminant is how one surface keeps
  * showing a revoked member what the server already withheld.
  */
-export function isPlanPreviewProjection(value: unknown): boolean {
+export function isPlanPreviewProjection(value: unknown): value is PlanPrivacyPreviewDTO {
   return Boolean(value) && typeof value === "object"
     && (value as { visibility?: unknown }).visibility === "preview";
 }
@@ -93,7 +93,7 @@ export function buildPlanPrivacyPreview(
   const topVibe = vibeTally?.top ?? null;
   return {
     visibility: "preview",
-    hostDisplayName: state.crew[0]?.name ?? "Your host",
+    hostDisplayName: planHost(state)?.name ?? "Your host",
     areaName: resolveAreaName(state.context?.nightArea),
     startLabel: formatStartLabel(state.plan.startTime),
     stopCount: state.stops.length,

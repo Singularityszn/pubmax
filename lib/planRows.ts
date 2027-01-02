@@ -1,3 +1,4 @@
+import { planDisplayTitle } from "@/lib/planTitles";
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import type { CrewMemberDTO, CrewPresenceStatus } from "@/lib/crew";
 import { cleanEndingSelection, type CrawlEnding, type PlanCompletionDTO, type PlanDTO, type PlannedNightStatus, type PlanStopDTO } from "@/lib/plan";
@@ -8,7 +9,7 @@ type Row = Record<string, unknown>;
 export function planFromRow(row: Row): PlanDTO {
   return {
     id: String(row.id),
-    title: String(row.title ?? ""),
+    title: planDisplayTitle(String(row.title ?? "")),
     startTime: String(row.start_time),
     createdAt: String(row.created_at),
     routeRevision: Number(row.route_revision ?? 1),

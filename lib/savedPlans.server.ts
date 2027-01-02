@@ -1,3 +1,4 @@
+import { planDisplayTitle } from "@/lib/planTitles";
 import "server-only";
 
 import { SAVED_PLAN_PAGE_SIZE, type SavedPlanPage } from "@/lib/authorCrawlList";
@@ -42,7 +43,7 @@ function pageOfAccountPlans(hosted: PlanListRow[], joined: PlanListRow[], offset
   const rows = [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
   return {
     plans: rows.slice(offset, offset + SAVED_PLAN_PAGE_SIZE).map(({ id, title, start_time }) => ({
-      id, title, startTime: start_time,
+      id, title: planDisplayTitle(title), startTime: start_time,
     })),
     total,
   };

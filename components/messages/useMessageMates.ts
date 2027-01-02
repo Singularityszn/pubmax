@@ -13,11 +13,11 @@ import { recipientRows, type MessageRecipient } from "./useMessageRecipientSearc
 type Answer = { key: string; mates: MessageRecipient[] | null };
 
 /** The mates this account may message: mutual follows with no block or mute either way. */
-export function useMessageMates(viewer: string, enabled = true) {
+export function useMessageMates(viewer: string, enabled = true, membership = "") {
   const { accountRevision } = useAuth();
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const key = `${accountRevision}:${viewer}:${attempt}`;
+  const key = `${accountRevision}:${viewer}:${attempt}:${membership}`;
 
   useEffect(() => {
     if (!viewer || !enabled) return;
@@ -59,7 +59,9 @@ export function useMatesWithoutChat(
     reads: boolean; shows: boolean; conversations: readonly ConversationDTO[]; search: string;
   },
 ): MessageRecipient[] {
-  const { mates } = useMessageMates(viewer, reads);
+  // Recheck who can be messaged when a conversation loses a member.
+  const membership = conversations.flatMap(row => row.memberHandles ?? [row.otherHandle]).sort().join(",");
+  const { mates } = useMessageMates(viewer, reads, membership);
   if (!reads || !shows) return [];
   const chatting = new Set(conversations.filter((row) => row.kind !== "group").map((row) => row.otherHandle));
   const text = search.trim().toLowerCase();

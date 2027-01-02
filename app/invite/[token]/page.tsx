@@ -1,3 +1,4 @@
+import { planHost } from "@/lib/plan";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
@@ -248,7 +249,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           token={token}
           initial={initial}
           meetingPhoto={meet ? { venueId: meet.venueId, photo: pubPlacePhoto(meet.venueId), url: meet.imageUrl } : null}
-          hostHandle={state.crew[0]?.name || "Your host"}
+          hostHandle={planHost(state)?.name || "Your host"}
           roomForFriend={state.crew.length + 1 < CREW_MAX_MEMBERS}
           hasCover={Boolean(cover.ok && cover.coverId)}
           rsvp={rsvp}

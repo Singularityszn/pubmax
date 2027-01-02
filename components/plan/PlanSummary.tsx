@@ -180,6 +180,7 @@ export default function PlanSummary({
   const scope = usePlanMapScope(planId);
   const accountKey = usePlanMapAccountKey();
   const [state, setState] = useAccountScopedState<PlanState>();
+  const [preview, setPreview] = useState(initialPreview);
   const [memberScope, setMemberScope] = useState("");
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
@@ -202,6 +203,7 @@ export default function PlanSummary({
         setMemberScope(scope);
         setMemberMount((current) => planMemberMountFor(current, accountKey));
       } else if (isPlanPreviewProjection(body)) {
+        setPreview(body);
         setState(null);
         setMemberScope("");
       } else {
@@ -229,7 +231,7 @@ export default function PlanSummary({
     <p role="status">Loading the route…</p>
   </section>;
   if (!state) return (
-    <InvitePrivacyPreview planId={planId} preview={toInvitePreview(initialPreview)} allowJoin={!closed && !scope} hasPageHeading={closed || Boolean(scope)} />
+    <InvitePrivacyPreview planId={planId} preview={toInvitePreview(preview)} allowJoin={!closed && !scope} hasPageHeading={closed || Boolean(scope)} />
   );
 
   return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={adoptFromEditor} />;
