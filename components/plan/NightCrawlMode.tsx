@@ -97,7 +97,7 @@ async function readLivePlan(planId: string): Promise<PlanState | null> {
 }
 
 function initial(name: string): string {
-  return (name.trim()[0] ?? "?").toUpperCase();
+  return (name.trim().replace(/^@/, "")[0] ?? "?").toUpperCase();
 }
 
 function useNightOwner(copy: PlanCopy | null) {
