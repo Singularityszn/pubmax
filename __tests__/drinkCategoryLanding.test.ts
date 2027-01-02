@@ -7,7 +7,9 @@ import { loadDrinkCategoryBoroughLandings, loadDrinkCategoryLanding, loadDrinkCa
 
 import { DRINK_CATEGORY_PAGES, buildDrinkCategoryBoroughLandings, buildDrinkCategoryLanding, drinkCategoryRoute, findDrinkCategoryPage } from "@/lib/drinkCategoryLanding";
 import { DRINK_BRAND_LANDING_CATALOG } from "@/lib/drinkBrandLanding";
+import { namedDrinkOffer } from "@/lib/namedDrink";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 const wine = findDrinkCategoryPage("wine")!;
 const offer = (pricePence: number, servingSize: string | null = "175ml") =>
@@ -51,6 +53,32 @@ describe("buildDrinkCategoryLanding", () => {
     ]);
   });
 
+  it("prices a named drink from the plain drink alone", () => {
+    const { named } = findDrinkCategoryPage("espresso-martini")!;
+    const now = Date.parse("2026-12-27T12:00:00Z");
+    const row = (drinkLabel: string, priceGbp: number, over: Partial<UkPriceBundleRow> = {}): UkPriceBundleRow => ({
+      venueId: "pub", name: "Pub", category: "cocktail", priceGbp, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://pub.example/menu", publisher: null, observedAt: "2026-12-15", basis: null, sampleSize: null, drinkLabel, ...over,
+    });
+    const other = [
+      row("0% Espresso Martini", 6), row("Salted Caramel Espresso Martini", 7), row("Espresso Martini Tree", 8),
+      row("Espresso Martini", 9, { servingSize: "Pitcher" }), row("Espresso Martini", 5, { category: "alcohol-free" }),
+      row("Espresso Martini", 4, { menuOnly: true }),
+    ];
+    expect(namedDrinkOffer(named!, other, now)).toBeNull();
+    expect(namedDrinkOffer(named!, [...other, row("ESPRESSO MARTINI (V)", 11.5, { servingSize: "Cocktail" })], now))
+      .toMatchObject({ pricePence: 1150, drink: "Espresso martini" });
+  });
+
+  it("publishes the named drinks, and their copy claims no glass size", async () => {
+    const landings = (await loadDrinkCategoryLandings(Date.parse("2026-12-27T12:00:00Z"))).filter((landing) => landing.page.named);
+    expect(landings.map((landing) => landing.page.slug)).toContain("espresso-martini");
+    for (const landing of landings) {
+      const copy = [drinkCategoryAnswer(landing).text, ...drinkCategoryFaq(landing).flatMap((entry) => [entry.question, entry.answer])].join(" ");
+      expect(copy).not.toMatch(/glass size|\ba (?:aperol|espresso)/i);
+    }
+  });
+
   it("gives a borough its own page only over the borough floor, and only beside a London page", () => {
     const floor = PRICED_LANDING_PUBLICATION_FLOORS["drink-category-place"];
     const inBorough = (id: string) => ({ venueName: `Pub ${id}`, borough: Number(id.slice(-2)) < floor ? "Camden" : Number(id.slice(-2)) < 2 * floor - 1 ? "Brent" : "Westminster" });
@@ -64,7 +92,7 @@ describe("buildDrinkCategoryLanding", () => {
   });
 
   it("answers a borough address with that borough's pubs and no other's", async () => {
-    const [first, second] = await loadDrinkCategoryBoroughLandings();
+    const [first, second] = (await loadDrinkCategoryBoroughLandings()).filter((landing) => landing.page.slug === "wine");
     expect(first!.place!.slug).not.toBe(second!.place!.slug);
     for (const expected of [first!, second!]) {
       const landing = await loadDrinkCategoryLanding("wine", expected.place!.slug);

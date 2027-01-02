@@ -74,7 +74,7 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 
 export default async function GuidesPage() {
   const now = new Date();
-  const [pubs, { drinks, regions }, swaps, trails, nights] = await Promise.all([
+  const [pubs, { drinks, otherDrinks, regions }, swaps, trails, nights] = await Promise.all([
     loadHistoricPubs(), loadGuideLinks(now.getTime()), pubSwaps(), signTrails(), getNights(),
   ]);
   const pick = pickPubOfTheWeek(pubs, now);
@@ -253,6 +253,16 @@ export default async function GuidesPage() {
                     <Link key={slug} prefetch={false} href={`/drink/${encodeURIComponent(slug)}`}>
                       {brandLabel}
                     </Link>
+                  ))}
+                </div>
+              </details>
+            ) : null}
+            {otherDrinks.length > 0 ? (
+              <details>
+                <summary>Compare wine, cocktail and coffee prices in London</summary>
+                <div className="guidesMore guidesLinks">
+                  {otherDrinks.map(({ slug, label }) => (
+                    <Link key={slug} prefetch={false} href={`/drink/${encodeURIComponent(slug)}`}>{label}</Link>
                   ))}
                 </div>
               </details>

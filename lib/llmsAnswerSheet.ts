@@ -39,6 +39,8 @@ export type AnswerSheetInput = {
   stations: ReadonlyArray<{ name: string; slug: string; zone: number; cheapest: SheetPint & { distanceMetres: number; walk: boolean } }>;
   areas: ReadonlyArray<{ name: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
   drinks: ReadonlyArray<{ label: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
+  /** A London page for a drink that is not a pint, from its own rows. */
+  otherDrinks: ReadonlyArray<{ label: string; path: string; pricedPubs: number; medianPence: number | null; cheapest: SheetPint }>;
   londonDrinks: readonly LondonDrinkExample[];
   /** UK cities outside London with a map page, each from its own listed pints. */
   cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string | null }>;
@@ -71,6 +73,7 @@ function newestRead(input: AnswerSheetInput): string | null {
     ...input.stations.map((row) => row.cheapest),
     ...input.areas.map((row) => row.cheapest),
     ...input.drinks.map((row) => row.cheapest),
+    ...input.otherDrinks.map((row) => row.cheapest),
     ...input.cities.map((row) => row.cheapest),
     ...input.towns.map((row) => row.cheapest),
     ...input.cityBeers.map((row) => row.cheapest),
@@ -159,6 +162,11 @@ export function answerSheetText(input: AnswerSheetInput): string {
     (row) => `- ${row.label}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} London pubs list it. ${url(`/drink/${encodeURIComponent(row.slug)}`)}`,
   );
 
+  const otherDrinks = input.otherDrinks.map((row) => {
+    const middle = row.medianPence === null ? "" : ` The middle price is ${formatPence(row.medianPence)}.`;
+    return `- ${row.label}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} London pubs list a price.${middle} ${url(row.path)}`;
+  });
+
   const examples = input.londonDrinks.map(({ label, drink, pub, borough, pricePence, servingSize, observedAt, href }) => {
     const serving = [drink === label ? null : drink, servingSize].filter(Boolean).join(", ");
     return `- ${label} at ${pub}, ${borough}: ${formatPence(pricePence)} (${serving}, checked ${day(observedAt)}). ${url(href)}`;
@@ -214,6 +222,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     ...section("Cheapest pint near major stations (within 1 km in a straight line)", stations),
     ...section("Cheapest pint in popular areas", areas),
     ...section("Cheapest pint of each beer in London", drinks),
+    ...section("Cheapest wine, cocktails and coffee in London pubs", otherDrinks),
     ...section("Cheapest pint in other UK cities (prices checked in the last 90 days)", cities),
     ...section("Cheapest pint in more towns (prices checked in the last 90 days)", towns),
     ...section("Cheapest pint of each beer in other UK and Irish cities and towns (prices checked in the last 90 days)", cityBeers),
