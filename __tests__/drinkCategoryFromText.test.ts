@@ -28,6 +28,7 @@ describe("drinkCategoryFromText", () => {
 
   it("classifies alcohol-free, soft drink, and coffee daytime lanes", () => {
     expect(drinkCategoryFromText("Heineken 0.0")).toBe("alcohol-free");
+    expect(drinkCategoryFromText("Peroni 0,0%")).toBe("alcohol-free");
     expect(drinkCategoryFromText("Alcohol-free pint")).toBe("alcohol-free");
     expect(drinkCategoryFromText("Coke")).toBe("soft-drink");
     expect(drinkCategoryFromText("Coke Zero")).toBe("soft-drink");

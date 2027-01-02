@@ -184,9 +184,9 @@ const CATEGORY_KEYWORDS: Array<[DrinkCategory, readonly string[]]> = [
 function hasKeyword(label: string, keyword: string): boolean {
   if (!label.includes(keyword)) return false;
   if (keyword.includes(" ")) return true;
-  // Word boundary either side (or string edge). Escape nothing — keywords are
-  // plain alphanumerics + a couple of accented letters, no regex metachars.
-  const re = new RegExp(`(^|[^a-z0-9])${keyword}([^a-z0-9]|$)`, "i");
+  // Word boundary either side (or string edge). The dot of "0.0" is the only
+  // regex metachar a keyword holds.
+  const re = new RegExp(`(^|[^a-z0-9])${keyword.replaceAll(".", "\\.")}([^a-z0-9]|$)`, "i");
   return re.test(label);
 }
 
@@ -225,7 +225,8 @@ function knownBeerLabel(text: string): boolean {
  * "", "the usual") yields null so the caller falls back honestly.
  */
 function categoryFromKeywords(drink: string): DrinkCategory | null {
-  const label = drink.trim().toLowerCase();
+  // Menus also write a 0.0 beer as "0,0" and "0-0".
+  const label = drink.trim().toLowerCase().replace(/(?<![a-z0-9])0[,-]0(?![a-z0-9])/g, "0.0");
   if (!label) return null;
   if (knownBeerLabel(label)) return "beer";
 
