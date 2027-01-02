@@ -476,8 +476,9 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     if (result.state === "refused" || isPlanPreviewProjection(body)) return setPlan(emptyState);
     if (!body || !("stops" in body) || !Array.isArray(body.stops)) return;
     takePlan(body);
-    requestNightModeEndingFromPlan(body);
-  }, [emptyState, setPlan, takePlan]);
+    // The ending opens under this surface, so this surface makes way.
+    if (requestNightModeEndingFromPlan(body)) collapse();
+  }, [collapse, emptyState, setPlan, takePlan]);
   // A refresh answers every watcher, so a stop the host changed shows here too.
   useEffect(() => activeNow && !copy ? watchPlanMember(planId, receivePlan) : undefined, [activeNow, copy, planId, receivePlan]);
   useEffect(() => {
