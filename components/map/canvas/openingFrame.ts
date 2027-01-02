@@ -43,11 +43,10 @@ function poseOf(map: maplibregl.Map): OpeningCameraPose {
 
 /** True when a move ends where the camera already is. A glide there draws the same map on every frame. */
 export function holdsCamera(map: maplibregl.Map, move: maplibregl.EaseToOptions): boolean {
-  if (!move.center || move.offset) return false;
+  if (!Array.isArray(move.center) || move.offset) return false;
   const now = poseOf(map);
-  const { lng, lat } = maplibregl.LngLat.convert(move.center);
   return sameCameraPose(now, {
-    center: [lng, lat], zoom: move.zoom ?? now.zoom, pitch: move.pitch ?? now.pitch, bearing: move.bearing ?? now.bearing,
+    center: move.center, zoom: move.zoom ?? now.zoom, pitch: move.pitch ?? now.pitch, bearing: move.bearing ?? now.bearing,
   });
 }
 
