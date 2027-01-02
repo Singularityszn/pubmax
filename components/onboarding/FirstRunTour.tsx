@@ -1,5 +1,5 @@
 "use client";
-import { mapFirstVisitPromptsSuppressed, subscribeMapFirstVisitArrival } from "@/lib/mapFirstVisitArrivalGate";
+import { mapFirstVisitPromptsSuppressed } from "@/lib/mapFirstVisitArrivalGate";
 
 import {
   useCallback,
@@ -34,6 +34,7 @@ import {
   ORIENTATION_LEGEND_TITLE,
   orientationLegendRows,
 } from "@/lib/mapPriceLegend";
+import { liveShareNoted } from "@/lib/liveLocationDeparture";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { readMobileMapSession } from "@/lib/mobileShell";
@@ -96,9 +97,10 @@ export default function FirstRunTour(): React.JSX.Element | null {
     getTourSeenServerSnapshot,
   );
   const requested = useSyncExternalStore(subscribeFirstRunTourRequest, firstRunTourRequested, () => false);
+  // The guide would cover Stop sharing. No subscription to the share: the end of one must not open the guide under the tap.
   const hasPromptBudget = useSyncExternalStore(
     subscribePromptBudget,
-    tourHasPromptBudget,
+    () => !liveShareNoted() && !mapFirstVisitPromptsSuppressed() && tourHasPromptBudget(),
     () => false,
   );
 
@@ -133,8 +135,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
   // Map-only, one-time gate (see lib/firstRunTour.ts) — AND the shared
   // one-prompt-per-session budget: don't open if a sibling surface (A2HS /
   // identity / push) already holds it. See docs/PROMPT_ORCHESTRATION.md.
-  const fairSuppressed = useSyncExternalStore(subscribeMapFirstVisitArrival, mapFirstVisitPromptsSuppressed, () => false);
-  const firstRun = !fairSuppressed &&
+  const firstRun =
     shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent, isNativeShell: isNativeApp() }) &&
     hasPromptBudget;
   // The phone welcome offers this guide. Only a reader action counts as seen.
@@ -184,7 +185,7 @@ function TourDialog({ requested, phone, legendRows }: {
       markTourSeen();
       clearFirstRunTourRequest();
     };
-    window.setTimeout(finalize, prefersReducedMotion() ? 0 : EXIT_MS);
+    setTimeout(finalize, prefersReducedMotion() ? 0 : EXIT_MS);
   }, []);
   // Tips the reader never asked for take no Back press.
   useDialogEntry(requested && !closing, dismiss);
