@@ -61,13 +61,13 @@ describe("loadServedWhatsOnListings", () => {
     ]);
   });
 
-  it("falls back to bundled rows when the durable read fails", async () => {
-    const bundled = [row({ title: "Bundled" })];
+  it("keeps the kinds it could read and falls back to bundled rows for the rest", async () => {
+    const bundled = [row({ id: "bundled", sourceId: "tm-2", title: "Bundled" })];
     const failedStore: WhatsOnListingStore = {
       replaceKind: async () => ({ written: 0 }),
       readGeneratedAt: async () => ({ generatedAt: null, failed: true }),
       readAll: async () => ({
-        rows: [row({ title: "Unproven durable row" })],
+        rows: [row({ title: "Stored" })],
         generatedAt: "2026-08-24T05:30:00.000Z",
         failed: true,
       }),
@@ -79,7 +79,7 @@ describe("loadServedWhatsOnListings", () => {
       now: NOW,
     });
 
-    expect(served.map((item) => item.title)).toEqual(["Bundled"]);
+    expect(served.map((item) => item.title).sort()).toEqual(["Bundled", "Stored"]);
   });
 });
 
