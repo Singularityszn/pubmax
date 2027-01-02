@@ -62,16 +62,9 @@ export function displayVenueAddress(address: string): string {
     .join(", ");
 }
 
-const TRAILING_UK_POSTCODE = /(?:^|\s)([a-z]{1,2}\d[a-z\d]?)\s*(\d[a-z]{2})$/i;
-// Some records go on after the postcode ("sutton sm1 1dj england"). "b1 2nd floor" holds no postcode.
-const INNER_UK_POSTCODE = /\b[a-z]{1,2}\d[a-z\d]? \d(?!(?:st|nd|rd|th)\b)[a-z]{2}\b/gi;
-const LOWER_JOINING_WORDS = new Set(["on", "upon", "le", "in", "the", "of", "and", "by"]);
-
-function capitalised(word: string, first: boolean): string {
-  if (word === "uk") return "UK";
-  if (!first && LOWER_JOINING_WORDS.has(word)) return word;
-  return word.replace(/^\p{L}/u, (letter) => letter.toUpperCase());
-}
+// "b1 2nd floor" holds no postcode.
+const UK_POSTCODE = /\b([a-z]{1,2}\d[a-z\d]?) *(\d(?!(?:st|nd|rd|th) )[a-z]{2})\b/gi;
+const JOINING_WORD = /^(?:on|upon|le|in|the|of|and|by)$/;
 
 /**
  * An address as a reader writes it. Some records hold only a lower-case search
@@ -83,17 +76,7 @@ export function readableVenueAddress(address: string): string {
   const shown = displayVenueAddress(address);
   if (shown !== shown.toLowerCase()) return shown;
   return shown
-    .split(", ")
-    .map((part) => {
-      const postcode = TRAILING_UK_POSTCODE.exec(part);
-      const words = (postcode ? part.slice(0, postcode.index) : part).trim();
-      const place = words
-        .split(" ")
-        .filter(Boolean)
-        .map((word, index) => word.split("-").map((piece, at) => capitalised(piece, index === 0 && at === 0)).join("-"))
-        .join(" ")
-        .replace(INNER_UK_POSTCODE, (code) => code.toUpperCase());
-      return postcode ? [place, `${postcode[1]} ${postcode[2]}`.toUpperCase()].filter(Boolean).join(" ") : place;
-    })
-    .join(", ");
+    .replace(/(^|, |[ -])([^ ,-]+)/g, (_, gap: string, word: string) =>
+      gap + (word === "uk" ? "UK" : /^[ -]/.test(gap) && JOINING_WORD.test(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .replace(UK_POSTCODE, (_, out: string, inner: string) => `${out} ${inner}`.toUpperCase());
 }
