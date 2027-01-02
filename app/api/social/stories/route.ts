@@ -2,6 +2,7 @@ import { publicApiError } from "@/lib/apiError";
 import { boundedFormData, boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
+import { messageableHandles } from "@/lib/messageSafety.server";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { SocialPhotoError } from "@/lib/socialPostMedia.server";
 import { isSocialPostId } from "@/lib/socialPostPermalink";
@@ -44,7 +45,11 @@ export async function GET(request: Request): Promise<Response> {
   const key = `social-story-read:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, 240, 60_000, { read: true })) return rateLimited();
   try {
-    if (id === null && asset === null) return Response.json({ stories: await readSocialStories(access.actor) }, { headers });
+    if (id === null && asset === null) {
+      const stories = await readSocialStories(access.actor);
+      const messageable = await messageableHandles(access.actor.handle, stories.flatMap((story) => story.owned ? [] : [story.authorHandle]));
+      return Response.json({ stories: stories.map((story) => story.owned ? story : { ...story, canReply: messageable.has(story.authorHandle) }) }, { headers });
+    }
     if (!isSocialPostId(id)) return missing();
     if (asset === "viewers") {
       const viewers = await readStoryViewers(access.actor, id);

@@ -439,7 +439,7 @@ function SummonMatesForm({ venue, initialTime, onClose, signedOut, accountRevisi
                   ? "Sending…"
                   : picked.size === 0
                     ? "Send"
-                    : `Send to ${picked.size} ${picked.size === 1 ? "mate" : "mates"}`}
+                    : `Send to ${picked.size} ${picked.size === 1 ? "friend" : "friends"}`}
               </Button>
             ) : null}
             {canInvite ? (

@@ -87,6 +87,8 @@ export type UkBasePub = {
   name: string;
   /** The mapped name when different, retained for search and identity joins. */
   sourceName?: string;
+  /** Keep the original shard address for price joins when a display correction applies. */
+  sourceAddress?: string;
   /**
    * Set only when OSM states a pub with no name. Absent on every named pub, so
    * a named pub's record and its map feature are byte-for-byte what they were.
@@ -181,11 +183,13 @@ export function parseUkBaseShard(
       : undefined;
     const flags = row.slice(6);
     const country = flags.includes("ie") ? "ie" as const : "uk" as const;
+    const address = currentUkPubAddress(row[0], row[2], row[1]);
     pubs.push({
       id: ukBaseIdFor(row[0], country),
       name,
       ...(unnamed ? { unnamed: true as const } : venueSourceNameField(row[1], name)),
-      address: currentUkPubAddress(row[0], row[2], row[1]),
+      address,
+      ...(address === row[2] ? {} : { sourceAddress: row[2] }),
       lat: row[3],
       lng: row[4],
       curatedVenueId: row[5],

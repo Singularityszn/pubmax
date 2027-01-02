@@ -200,6 +200,14 @@ export function normalizeDrinkHaystack(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+const needles = new Map<string, string>();
+/** Cached. Only for the fixed words of a module, never for a label. */
+export function normalizedNeedle(needle: string): string {
+  let n = needles.get(needle);
+  if (n === undefined) needles.set(needle, n = normalizeDrinkHaystack(needle));
+  return n;
+}
+
 /** True when a normalised haystack holds a normalised needle as whole words. */
 export function holdsWholeWords(hay: string, needle: string): boolean {
   return ` ${hay} `.includes(` ${needle} `);

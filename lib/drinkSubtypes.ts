@@ -23,6 +23,7 @@ import {
   haystackMatchesBrand,
   holdsWholeWords,
   normalizeDrinkHaystack,
+  normalizedNeedle,
 } from "@/lib/drinkBrands";
 
 type DrinkSubtypeId = `${DrinkCategory}-${string}`;
@@ -577,19 +578,13 @@ function haystackHasNeedle(hay: string, needle: string): boolean {
   return holdsWholeWords(hay, n);
 }
 
-// The needles are the fixed words of this module, and each one is read for every label.
-const needles = new Map<string, string>();
-function normalizedNeedle(needle: string): string {
-  let n = needles.get(needle);
-  if (n === undefined) needles.set(needle, n = normalizeDrinkHaystack(needle));
-  return n;
-}
-
 /** `hay` is the normalised `haystack`. */
 function haystackHasSubtypeNeedle(haystack: string, hay: string, needle: string): boolean {
   const n = normalizedNeedle(needle);
-  if (!n || !hay.includes(n)) return false;
-  if (!n.includes(" ")) return holdsWholeWords(hay, n);
+  // Bourbon names the cask for one single malt, Jura. Keep other pours in the list.
+  const maybeCask = n === "bourbon" || n === "single malt";
+  if (!n || !(hay.includes(n) || (maybeCask && hay.includes("bourbon cask")))) return false;
+  if (!maybeCask && !n.includes(" ")) return holdsWholeWords(hay, n);
   // A token deliberately containing a separator, such as
   // "still/sparkling water", keeps its existing behaviour. Other multi-word
   // subtype names cannot bridge separate menu-list items.
@@ -597,7 +592,9 @@ function haystackHasSubtypeNeedle(haystack: string, hay: string, needle: string)
   return haystack
     .split(/(?:[&,;+/]|\band\b)/i)
     .map(normalizeDrinkHaystack)
-    .some((segment) => segment.includes(n));
+    .some((segment) => maybeCask
+      ? haystackHasNeedle(segment.replace(/\bjura (?:american )?bourbon cask\b/g, "single malt"), n)
+      : segment.includes(n));
 }
 
 /** True when free text names this subtype. Strict: only the curated tokens. */

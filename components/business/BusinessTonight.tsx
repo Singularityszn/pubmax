@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import ComingTonight from "@/components/business/ComingTonight";
 import DayBook, { useDayBook } from "@/components/business/DayBook";
@@ -15,7 +15,7 @@ import TonightAreas from "@/components/business/TonightAreas";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import type { TableInbox } from "@/components/business/useTableInbox";
 import type { BusinessPub } from "@/lib/businessPubs";
-import { londonServiceDay } from "@/lib/businessTonight";
+import { londonServiceDay, type TonightRead } from "@/lib/businessTonight";
 import type { DayNeed } from "@/lib/dayBook";
 import { areaHolds } from "@/lib/tableHolds";
 import type { VenueAreasRead } from "@/lib/venueAreas";
@@ -23,9 +23,12 @@ import type { VenueAreasRead } from "@/lib/venueAreas";
 import "./businessTonight.css";
 
 const AREAS_REFRESH_MS = 20_000;
+const COMING_REFRESH_MS = 60_000;
+/** The sections under the tabs wait for each other this long, so they show together and do not push each other down. */
+const TOGETHER_MS = 3_000;
 
-/** What the bar needs during service: the day so far, a guest's code, who is coming, where there is room, and the open tabs. */
-export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, onPrices, onCosts, onStock }: {
+/** What the bar needs during service: the open tabs, the day so far, a guest's code, who is coming and where there is room. */
+export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes, codesAnswered, onPrices, onCosts, onStock }: {
   pub: BusinessPub;
   /** False while another section is open. */
   shown: boolean;
@@ -33,6 +36,8 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
   /** A code a phone camera opened this page with, or nothing. */
   scanned: string;
   takesCodes: boolean;
+  /** We know whether the pub takes codes, or could not find out. */
+  codesAnswered: boolean;
   /** Opens the Prices section. */
   onPrices: () => void;
   /** Opens the costs in the Prices section. */
@@ -50,6 +55,23 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
     else requestsHeading.current?.focus();
   };
   const areas = useBusinessRead<VenueAreasRead & { hosted?: OperatorOuting[] }>(`/api/business/areas?venueId=${encodeURIComponent(pub.venueId)}`, AREAS_REFRESH_MS);
+  const coming = useBusinessRead<TonightRead>(`/api/business/tonight?venueId=${encodeURIComponent(pub.venueId)}`, COMING_REFRESH_MS);
+  const [tabsAnswered, setTabsAnswered] = useState(false);
+  const onTabs = useCallback(() => setTabsAnswered(true), []);
+  // A read that failed has answered too. It never holds back the others.
+  const answered = tabsAnswered && codesAnswered && [day, inbox, areas, coming].every((read) => read.at > 0);
+  const [late, setLate] = useState(false);
+  /** Tabs that come after the rest get a tall place, so they move nothing. It goes when another section opens. */
+  const [tallTabs, setTallTabs] = useState(false);
+  useEffect(() => {
+    if (!shown || answered || late) return;
+    const timer = window.setTimeout(() => {
+      setLate(true);
+      setTallTabs(!tabsAnswered);
+    }, TOGETHER_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown, answered, late, tabsAnswered]);
+  useEffect(() => (shown ? () => setTallTabs(false) : undefined), [shown]);
   const ready = !inbox.failed && inbox.data?.status === "ready";
   const named = ready ? areas.data?.areas ?? [] : [];
   // A hold ends by the clock alone. Each read of the requests works it out again.
@@ -73,21 +95,28 @@ export default function BusinessTonight({ pub, shown, inbox, scanned, takesCodes
   const answers = useTableAnswers(pub, inbox, holds);
   return (
     <div className="businessTonight">
-      <DayBook read={day} onGo={go} />
-      <div>
-        {takesCodes ? <GuestCode scanned={scanned} /> : null}
-        <DidTheyCome pub={pub} inbox={inbox} answers={answers} areas={named} />
-        <ComingTonight venueId={pub.venueId} inbox={inbox} areas={named} />
+      {/* The tabs are used most, so they come first. Only a code a guest has just shown goes above them. */}
+      <div className="businessTonightFirst" data-tall={tallTabs || undefined}>
+        {takesCodes && scanned ? <GuestCode scanned={scanned} /> : null}
+        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={() => onStock(null)} handle={tabs} onChanged={day.soon} onAnswered={onTabs} />
       </div>
-      <div>
-        {ready ? <TonightAreas venueId={pub.venueId} read={areas} holds={holds.filter(row => row.from < end)} now={inbox.at} /> :
-          <p role="status">{inbox.failed || inbox.data ? "We couldn't check which areas are held. Try again." : "Checking area holds…"}</p>}
-        <TableService venueId={pub.venueId} inbox={inbox} areas={named} holds={holds} />
-        {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
-        <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
-        {/* The tabs come last: they show only once their own read answers, and nothing sits under them to move. */}
-        <PubTabs venueId={pub.venueId} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={() => onStock(null)} handle={tabs} onChanged={day.soon} />
-      </div>
+      {answered || late ? (
+        <>
+          <DayBook read={day} onGo={go} />
+          <div>
+            {takesCodes && !scanned ? <GuestCode scanned={scanned} /> : null}
+            <DidTheyCome pub={pub} inbox={inbox} answers={answers} areas={named} />
+            <ComingTonight read={coming} inbox={inbox} areas={named} />
+          </div>
+          <div>
+            {ready ? <TonightAreas venueId={pub.venueId} read={areas} holds={holds.filter(row => row.from < end)} now={inbox.at} /> :
+              <p role="status">{inbox.failed || inbox.data ? "We couldn't check which areas are held. Try again." : "Checking area holds…"}</p>}
+            <TableService venueId={pub.venueId} inbox={inbox} areas={named} holds={holds} />
+            {ready && areas.data?.hosted && <HostedTables venueId={pub.venueId} rows={hosted} refresh={areas.refresh} />}
+            <TableRequests pub={pub} inbox={inbox} answers={answers} areas={named} heading={requestsHeading} />
+          </div>
+        </>
+      ) : tabsAnswered ? <p role="status">Loading…</p> : null}
     </div>
   );
 }
