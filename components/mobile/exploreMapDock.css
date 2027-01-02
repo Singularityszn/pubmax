@@ -325,7 +325,7 @@
 
   html[data-text-scale="large"] .mapChipStrip {
     & .mapBudgetFull,
-    & .exploreFilter > svg { display: none; }
+    & .exploreFilter > span + .lucide-chevron-down { display: none; }
     & .mapBudgetShort { display: inline; }
   }
 
