@@ -16,7 +16,7 @@ import type { CrawlEnding, PlanMemberRole } from "@/lib/plan";
 import { isPlanId } from "@/lib/planId";
 import { DAY_MS } from "@/lib/dayMs";
 import { ACTIVE_PLAN_POST_MS, ACTIVE_PLAN_PRE_MS } from "@/lib/nightWindows";
-import { ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
+import { ACTIVE_PLAN_CHANGE_EVENT, ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
 
 export { ACTIVE_PLAN_KEY };
 const ACTIVE_PLAN_VERSION = 1 as const;
@@ -32,8 +32,6 @@ const ACTIVE_PLAN_VERSION = 1 as const;
 // shell for days. Measured from the completion instant, not the plan start.
 export const RECAP_GRACE_MS = DAY_MS; // 24h after the ending was confirmed
 
-/** Same-tab notify so the shell card re-reads after a write without a focus hop. */
-const CHANGE_EVENT = "pubmax:active-plan";
 const DISMISS_EVENT = "pubmax:night-mode-dismiss";
 const DISMISS_PREFIX = "pubmax:night-mode-dismissed:";
 
@@ -218,7 +216,7 @@ export function writeActivePlan(ref: ActivePlanRef): void {
   if (!isPlanId(ref.id) || Number.isNaN(Date.parse(ref.startTime))) return;
   try {
     window.localStorage.setItem(ACTIVE_PLAN_KEY, serializeActivePlan(ref));
-    notify(CHANGE_EVENT);
+    notify(ACTIVE_PLAN_CHANGE_EVENT);
   } catch {
     // Storage full / disabled / private mode — degrade silently.
   }
@@ -319,11 +317,11 @@ export function subscribeActivePlan(onChange: () => void): () => void {
   const storageHandler = (event: StorageEvent) => {
     if (event.storageArea === window.localStorage && event.key === ACTIVE_PLAN_KEY) onChange();
   };
-  window.addEventListener(CHANGE_EVENT, handler);
+  window.addEventListener(ACTIVE_PLAN_CHANGE_EVENT, handler);
   window.addEventListener("storage", storageHandler);
   window.addEventListener("focus", handler);
   return () => {
-    window.removeEventListener(CHANGE_EVENT, handler);
+    window.removeEventListener(ACTIVE_PLAN_CHANGE_EVENT, handler);
     window.removeEventListener("storage", storageHandler);
     window.removeEventListener("focus", handler);
   };
