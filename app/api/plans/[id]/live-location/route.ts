@@ -9,6 +9,7 @@ import {
   type PlanLiveLocationFailure,
   type PlanLiveLocationOperation,
 } from "@/lib/planLiveLocationStore";
+import { readLiveLocationSetting, withLiveLocationSetting } from "@/lib/planLiveLocationPals.server";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
@@ -73,9 +74,12 @@ async function handle(request: Request, context: Context, operation: PlanLiveLoc
   }
   const seat = await authority(request, id, operation);
   if (!seat.ok) return seat.response;
+  const setting = operation === "read" && seat.authority ? await readLiveLocationSetting(id) : null;
+  // The positions are the last read. Nothing may wait between this and the answer.
   const result = await operatePlanLiveLocation(id, seat.authority, operation, body);
   if (!result.ok) return refusal(result.error);
-  return jsonNoStore(result.view, { headers: PRIVATE });
+  // Only a read shows people. An upload asked for nobody's position.
+  return jsonNoStore(setting ? withLiveLocationSetting(result.view, setting) : { ...result.view, people: [] }, { headers: PRIVATE });
 }
 
 export async function GET(request: Request, context: Context): Promise<Response> { return handle(request, context, "read"); }

@@ -327,6 +327,7 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
     vi.stubEnv("SUPABASE_URL", "https://live-location.test");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "fixture-key");
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
+    let duringPalRead = () => {};
     const literal = (value: unknown) => value == null ? "null" : `'${String(value).replaceAll("'", "''")}'`;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const received = new Request(input, init);
@@ -369,6 +370,9 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
           body.p_latitude, body.p_longitude, body.p_accuracy_m, body.p_start_at].map(literal).join(",");
         return sqlJson(`select public.plan_live_location(${args})::text`);
       }
+      if (url.pathname === "/rest/v1/plans") return json([{ title: "Open crawl" }]);
+      if (url.pathname === "/rest/v1/plan_crew_members") return json([{ id: MATE_SEAT, user_id: MATE_USER }]);
+      if (url.pathname === "/rest/v1/pub_pals") { duringPalRead(); return json([]); }
       throw new Error(`Unexpected fixture path: ${url.pathname}`);
     });
     const send = (method: "GET" | "PUT" | "DELETE", body?: unknown, token = "owner-token") => {
@@ -411,6 +415,10 @@ describe.skipIf(skipReason !== null)("0226 live location database boundary", () 
     expect(call("read", null, { plan: CREW_PLAN, account: MATE_ACCOUNT })).toMatchObject({
       ok: true, view: { people: [expect.objectContaining({ memberId: OWNER_SEAT, latitude: fix.latitude })] },
     });
+    // The mate stops while this reader's Pal look-up still runs.
+    expect(await (await send("GET")).json()).toMatchObject({ title: "Open crawl", people: [{ memberId: MATE_SEAT }] });
+    duringPalRead = () => { call("stop", null, { plan: CREW_PLAN, account: MATE_ACCOUNT }); };
+    expect(await (await send("GET")).json()).toMatchObject({ live: true, people: [] });
   });
 
   it.each([

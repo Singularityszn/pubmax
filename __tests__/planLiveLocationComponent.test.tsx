@@ -6,18 +6,28 @@ import type { Map as LiveMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
+import "@/components/map/findMapNight";
+import MapWalkCameraControl from "@/components/map/MapWalkCameraControl";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { rememberLiveLocationNight } from "@/lib/liveLocationNight";
+import { writeActivePlan } from "@/lib/activePlan";
+import { adoptLiveShareMarks } from "@/lib/liveShareMark";
+import { bindDeviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
-import { liveShareCrewStopSeat, liveShareSnapshot, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
+import { liveShareCrewStopSeat, liveShareSnapshot, liveSharesLeftLive, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement("a", { href }, children),
 }));
+// Back to Night mode is for a signed-in seat.
+vi.mock("@/components/plan/useGuestPlans", async (original) => ({
+  ...await original<typeof import("@/components/plan/useGuestPlans")>(), useAccountlessSeat: () => false,
+}));
 vi.mock("@/components/map/lazyPanel", async () => {
   const { default: Layer } = await import("@/components/map/liveOverlays/CrewLiveLocationLayer");
-  return { floatingFailure: () => () => null, lazyPanel: () => Layer };
+  const { default: Stops } = await import("@/components/map/liveOverlays/LiveShareStops");
+  return { floatingFailure: () => () => null, lazyPanel: (load: () => unknown) => String(load).includes("LiveShareStops") ? Stops : Layer };
 });
 vi.mock("@/components/ui/button", () => ({
   Button: ({ ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) => {
@@ -159,7 +169,7 @@ describe("live location consent at the account boundary", () => {
       expect(container.textContent).toContain("Stop sharing");
     } else {
       rememberLiveLocationNight({ planId: seat.planId, via: seat.via, endsAt: view().endsAt });
-      const map = { on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container } as unknown as LiveMap;
+      const map = { on: vi.fn(), off: vi.fn(), getContainer: () => container } as unknown as LiveMap;
       await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
     }
     expect(liveShareCrewStopSeat()).toMatchObject({ planId: seat.planId, via: "crew" });
@@ -240,7 +250,7 @@ describe("live location consent at the account boundary", () => {
     await click("Share my location");
     await act(async () => fail?.({ code: 2 } as GeolocationPositionError));
     if (surface === "map") {
-      const map = { on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container } as unknown as LiveMap;
+      const map = { on: vi.fn(), off: vi.fn(), getContainer: () => container } as unknown as LiveMap;
       await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
     }
     fetcher.mockImplementation(async () => Response.json({ ...view(), live: false, sharing: false }));
@@ -293,6 +303,11 @@ describe("live location consent at the account boundary", () => {
   });
 
   it("clears a stored sharing view after another client stops", async () => {
+    const night = { ...view(), endsAt: new Date(Date.now() + 3_600_000).toISOString() };
+    fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => {
+      if (init?.method === "PUT") sharing = true;
+      return Response.json({ ...night, sharing });
+    });
     await mountPlan();
     await click("Share my location");
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
@@ -300,7 +315,7 @@ describe("live location consent at the account boundary", () => {
     sharing = false;
     fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => init?.method === "PUT"
       ? Response.json({ code: "PLAN_LIVE_LOCATION_STOPPED" }, { status: 409 })
-      : Response.json(view()));
+      : Response.json({ ...night, sharing }));
     vi.setSystemTime(Date.now() + 60_000);
     await act(async () => fix({ coords: { latitude: 51.6, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     expect(clearWatch).toHaveBeenCalledWith(7);
@@ -325,7 +340,7 @@ describe("live location consent at the account boundary", () => {
     await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
     await click("Share my location");
     const panels = container.querySelectorAll("section");
-    expect(panels[0]!.textContent).toContain("Your group can see your live location");
+    expect(panels[0]!.textContent).toContain("Everyone on this plan can see where you are");
     expect(panels[0]!.textContent).not.toContain("Resume sharing");
     expect(panels[1]!.textContent).toContain("already sharing on another plan");
     expect(watch).toHaveBeenCalledTimes(1);
@@ -394,13 +409,13 @@ describe("live location consent at the account boundary", () => {
     fetcher.mockResolvedValue(Response.json({ ...view(), people: [person] }));
     rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
     await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
-    expect(canvas.textContent).toContain("Private friend");
+    expect(canvas.textContent).toContain("Private");
     let finish!: (value: Response) => void;
     fetcher.mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
     await act(async () => setProviderIdentity("supabase", "component-owner-b"));
-    expect(canvas.textContent).not.toContain("Private friend");
+    expect(canvas.textContent).not.toContain("Private");
     await act(async () => finish(Response.json({}, { status: 404 })));
-    expect(canvas.textContent).not.toContain("Private friend");
+    expect(canvas.textContent).not.toContain("Private");
   });
 
   it.each(["plan", "map"])("ignores superseded %s reads and errors after a newer empty result", async (surface) => {
@@ -425,13 +440,13 @@ describe("live location consent at the account boundary", () => {
     expect(pending[0]!.signal?.aborted).toBe(true);
     await act(async () => pending[1]!.resolve(Response.json(view())));
     await act(async () => pending[0]!.resolve(Response.json({ ...view(), sharing: true, people: [person] })));
-    expect(target.textContent).not.toContain("Private friend");
+    expect(target.textContent).not.toContain("Private");
     if (surface === "plan") expect(target.textContent).not.toContain("Resume sharing");
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     await act(async () => pending[3]!.resolve(Response.json({ ...view(), people: [person] })));
     await act(async () => pending[2]!.reject(new Error("offline")));
-    expect(target.textContent).toContain("Private friend");
+    expect(target.textContent).toContain("Private");
     expect(target.textContent).not.toContain("Couldn't load who's sharing");
   });
 
@@ -439,7 +454,7 @@ describe("live location consent at the account boundary", () => {
     const canvas = document.createElement("div");
     const map = {
       on: vi.fn(), off: vi.fn(),
-      getCanvasContainer: () => canvas,
+      getContainer: () => canvas,
     } as unknown as LiveMap;
     rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
     const render = () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" }));
@@ -451,5 +466,188 @@ describe("live location consent at the account boundary", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     await act(async () => vi.advanceTimersByTimeAsync(1));
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  function mapOn(canvas: HTMLElement) {
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 400));
+    return { on: vi.fn(), off: vi.fn(), project: () => ({ x: 50, y: 50 }), getContainer: () => canvas } as unknown as LiveMap;
+  }
+  const overlays = (map: LiveMap) => createElement("div", null,
+    createElement(MapWalkCameraControl, { onRecenter: null }),
+    createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer", onCrewFocus: vi.fn() }));
+  const button = (text: string) => Array.from(document.querySelectorAll("button")).find((node) => node.textContent?.includes(text));
+  const sent = (method: string) => fetcher.mock.calls.filter(([, init]) => (init?.method ?? "GET") === method).map(([input]) => String(input));
+  const tonight = (id: string) => writeActivePlan({ id, startTime: new Date().toISOString(), stopIndex: 0, ownerId: null });
+
+  /** What another tab wrote: the storage event carries it, and no call in this tab does. */
+  const elsewhere = (key: string, newValue: string | null) => {
+    if (newValue === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, newValue);
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue, storageArea: localStorage }));
+  };
+  const note = (more: object = {}) => localStorage.setItem("pubmax_live_share", JSON.stringify([
+    { planId: SEAT.planId, via: "plan", endsAt: new Date(Date.now() + 3_600_000).toISOString(), stopAsked: false, held: true, ...more },
+  ]));
+  async function mountMap() {
+    const canvas = container.appendChild(document.createElement("div"));
+    const map = mapOn(canvas);
+    const target = createRoot(container.appendChild(document.createElement("div")));
+    await act(async () => target.render(overlays(map)));
+    return () => act(async () => target.unmount());
+  }
+
+  it("keeps Friends, the dialog, Share and Back on this map's plan when another tab opens another plan", async () => {
+    fetcher.mockImplementation(async (input: unknown, init?: RequestInit) => Response.json({
+      ...view(), sharing: init?.method === "PUT", title: String(input).includes(OTHER) ? "Plan B" : "Plan A",
+    }));
+    tonight(SEAT.planId);
+    rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
+    const unmount = await mountMap();
+    const back = () => container.querySelector("a")?.getAttribute("href");
+    expect(back()).toContain(SEAT.planId);
+    const active = localStorage.getItem("pubmax_active_plan")!;
+    await act(async () => {
+      elsewhere("pubmax_active_plan", active.replaceAll(SEAT.planId, OTHER));
+      elsewhere("pubmax_live_location_night", JSON.stringify({ planId: OTHER, via: "plan", endsAt: view().endsAt }));
+    });
+    expect(back()).toContain(SEAT.planId);
+    await act(async () => button("Friends")!.click());
+    const dialog = document.querySelector("[role=dialog]")!;
+    expect(dialog.textContent).toContain("Plan A");
+    expect(dialog.textContent).toMatch(/Everyone on this plan sees your exact spot while the app is open\. It switches off at \d\d:\d\d\./);
+    await act(async () => button("Share my location")!.click());
+    await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    expect([...sent("PUT"), ...sent("GET")].filter((url) => !url.includes(SEAT.planId))).toEqual([]);
+    expect(sent("PUT")).toHaveLength(1);
+    await act(async () => button("Stop sharing")!.click());
+    expect(sent("DELETE")).toEqual([expect.stringContaining(SEAT.planId)]);
+    await unmount();
+  });
+
+  it("does not offer Share from the map while the plan's name is unknown", async () => {
+    tonight(SEAT.planId);
+    const unmount = await mountMap();
+    await act(async () => button("Friends")!.click());
+    expect(document.querySelector("[role=dialog]")!.textContent).toContain("Couldn’t load the plan’s name");
+    expect(button("Share my location")).toBeUndefined();
+    await unmount();
+  });
+
+  it("sends the Stop a person asked for offline when the Plan page is what reloads", async () => {
+    sharing = true;
+    note({ stopAsked: true });
+    let online = false;
+    fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        if (!online) return Response.json({}, { status: 503 });
+        sharing = false;
+      }
+      return Response.json(view());
+    });
+    await mountPlan();
+    expect(sent("DELETE")).toHaveLength(1);
+    await act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(JSON.parse(localStorage.getItem("pubmax_live_share")!)).toMatchObject([{ stopAsked: true }]);
+    expect(container.textContent).not.toContain("Resume sharing");
+    online = true;
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(sharing).toBe(false);
+    expect(localStorage.getItem("pubmax_live_share")).toBeNull();
+  });
+
+  it.each([
+    ["sign-out", 200], ["sign-out", 503], ["switch", 200], ["switch", 503],
+  ] as const)("does not lose a share at %s from a page that never showed it, with the Stop answered %i", async (departure, answer) => {
+    bindDeviceAccountOwner("component-owner-a", localStorage);
+    note();
+    const { endsAt } = JSON.parse(localStorage.getItem("pubmax_live_share")!)[0] as { endsAt: string };
+    fetcher.mockImplementation(async () => Response.json({}, { status: answer }));
+    await act(async () => stopLiveLocationBeforeAccountDeparture());
+    expect(sent("DELETE")).toEqual([expect.stringContaining(SEAT.planId)]);
+    await act(async () => {
+      if (departure === "sign-out") releaseDeviceAccountOwner(localStorage);
+      else bindDeviceAccountOwner("component-owner-b", localStorage);
+      setProviderIdentity("supabase", departure === "sign-out" ? null : "component-owner-b");
+    });
+    expect(localStorage.getItem("pubmax_live_share")).toBeNull();
+    expect(liveSharesLeftLive()).toEqual(answer === 200 ? [] : [{ planId: SEAT.planId, endsAt }]);
+  });
+
+  it("warns when the account changes with no departure step at all", async () => {
+    bindDeviceAccountOwner("component-owner-a", localStorage);
+    note();
+    await act(async () => { bindDeviceAccountOwner("component-owner-b", localStorage); });
+    expect(liveSharesLeftLive().map((left) => left.planId)).toEqual([SEAT.planId]);
+    expect(localStorage.getItem("pubmax_live_share")).toBeNull();
+  });
+
+  it("keeps the last account's warning when the next one opens the same Plan", async () => {
+    bindDeviceAccountOwner("component-owner-a", localStorage);
+    note();
+    await act(async () => { bindDeviceAccountOwner("component-owner-b", localStorage); });
+    sharing = true;
+    fetcher.mockImplementation(async () => Response.json(view()));
+    await mountPlan();
+    expect(container.textContent).toContain("Stop sharing");
+    expect(liveSharesLeftLive().map((left) => left.planId)).toEqual([SEAT.planId]);
+  });
+
+  it("does not share when the browser refuses to keep the note", async () => {
+    await mountPlan();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("blocked", "SecurityError"); });
+    await click("Share my location");
+    expect(watch).not.toHaveBeenCalled();
+    expect(sent("PUT")).toHaveLength(0);
+    expect(container.textContent).toContain("This browser can’t save your Stop, so sharing stays off.");
+  });
+
+  it("keeps Stop on the map without signal, and sends it before any new position", async () => {
+    rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
+    const canvas = document.createElement("div");
+    await act(async () => root.render(overlays(mapOn(canvas))));
+    container.append(canvas);
+    await act(async () => startLiveLocationShare(SEAT, { endsAt: new Date(Date.now() + 3_600_000).toISOString() }));
+    await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
+    const online = fetcher.getMockImplementation()!;
+    fetcher.mockRejectedValue(new Error("offline"));
+    await act(async () => vi.advanceTimersByTimeAsync(20_000));
+    expect(button("Friends")).toBeUndefined();
+    await act(async () => button("Stop sharing")!.click());
+    expect(clearWatch).toHaveBeenCalled();
+    expect(button("Stopping")).toBeDefined();
+    fetcher.mockReset().mockImplementation(online);
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(sent("DELETE")).toHaveLength(1);
+    expect(sent("PUT")).toHaveLength(0);
+    expect(sharing).toBe(false);
+    expect(button("Stop")).toBeUndefined();
+  });
+
+  it("sends a Stop that a reload interrupted", async () => {
+    sharing = true;
+    note({ stopAsked: true });
+    await act(async () => adoptLiveShareMarks());
+    expect(sent("DELETE")).toHaveLength(1);
+    expect(localStorage.getItem("pubmax_live_share")).toBeNull();
+  });
+
+  it("opens the dialog on its own answer, and asks once for both the dialog and the map", async () => {
+    const people = [{ memberId: "mate", name: "Bea", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() }];
+    fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
+    rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
+    const canvas = document.createElement("div");
+    await act(async () => root.render(overlays(mapOn(canvas))));
+    container.append(canvas);
+    expect(canvas.textContent).toContain("Bea");
+    let finish!: (value: Response) => void;
+    fetcher.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    await act(async () => button("Friends")!.click());
+    expect(document.querySelector("[role=dialog]")!.textContent).not.toContain("Bea");
+    await act(async () => finish(Response.json({ ...view(), people: [] })));
+    expect(document.body.textContent).not.toContain("Bea");
+    fetcher.mockClear();
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(sent("GET")).toHaveLength(2);
   });
 });

@@ -4,9 +4,13 @@ import type { Map as LiveMap } from "maplibre-gl";
 import { useEffect, useState } from "react";
 
 import CrewDialog from "./CrewDialog";
+import FriendPal from "./FriendPal";
+import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import { Button } from "@/components/ui/button";
-import { readLiveLocationNight, type LiveLocationNight } from "@/lib/liveLocationNight";
+import type { LiveLocationNight } from "@/lib/liveLocationNight";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { markMapLocationExposure } from "@/lib/mapLocationExposure";
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { LIVE_LOCATION_STALE_MS, type PlanLiveLocationPerson } from "@/lib/planLiveLocation";
 
 export type CrewFocus = (camera: { center: [number, number]; zoom: number }) => void;
@@ -39,8 +43,9 @@ function crewCamera(map: LiveMap, people: PlanLiveLocationPerson[]) {
   return { center: point, zoom: camera.zoom };
 }
 
-export default function CrewMapPicker({ people, failed, now, map, night, onCrewFocus, onDismiss }: {
+export default function CrewMapPicker({ people, title, failed, now, map, night, onCrewFocus, onDismiss }: {
   people: PlanLiveLocationPerson[] | null;
+  title?: string;
   failed: boolean;
   now: number;
   map: LiveMap;
@@ -54,9 +59,8 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
   }, []);
 
   function show(members: PlanLiveLocationPerson[]) {
-    const current = readLiveLocationNight();
     const camera = crewCamera(map, members);
-    if (!camera || current?.planId !== night.planId || current.via !== night.via) {
+    if (!camera) {
       setProblem(true);
       return;
     }
@@ -66,13 +70,15 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
   }
 
   return (
-    <CrewDialog label="Find your group" picker onDismiss={onDismiss}>
-      {failed ? <p role="status">Couldn’t load locations. Trying again.</p> : !people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">No locations to show.</p> : (
+    <CrewDialog label="Find your friends" picker onDismiss={onDismiss}>
+      {title ? <p className="crewLive__plan">{title}</p> : null}
+      {failed ? <p role="status">Couldn’t load locations. Trying again.</p> : !people ? <p role="status">Checking who’s sharing…</p> : !people.length ? <p role="status">Nobody else is sharing yet.</p> : (
         <>
           <ul>{people.map((member) => {
             const age = ageLabel(member, now);
             return (
               <li key={member.memberId}>
+                <FriendPal person={member} />
                 <div><b>{member.name}</b><span>{age ? `Last seen ${age}` : "Sharing live"}</span></div>
                 <Button variant="secondary" aria-label={`Show ${member.name} on the map`} onClick={() => show([member])}>Show</Button>
               </li>
@@ -82,6 +88,8 @@ export default function CrewMapPicker({ people, failed, now, map, night, onCrewF
         </>
       )}
       {problem && <p role="alert">Not on this map.</p>}
+      <PlanLiveLocation onMap ownerKey={`map:${readProviderAccountRevision()}`}
+        seat={{ planId: night.planId, via: night.via, ...(night.via === "plan" ? { memberToken: PLAN_HTTP_ONLY_SESSION } : {}) }} />
       <Button variant="ghost" onClick={onDismiss}>Close</Button>
     </CrewDialog>
   );

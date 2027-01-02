@@ -96,6 +96,7 @@ export function watchCurrentPosition(
     letGo();
     queueMicrotask(() => { if (id === null && runningWatches.has(renew)) start(); });
   };
+  renewLocationWatches();
   runningWatches.add(renew);
   start();
   return () => {
@@ -105,9 +106,9 @@ export function watchCurrentPosition(
 }
 
 /**
- * While any watch runs, Chrome holds a request for a new position until the
- * reader moves, so a reader who stands still would only get a timeout. Every
- * watch lets go, then starts again after the request.
+ * While any watch runs, Chrome holds a request for a new position, or a new
+ * watch, until the reader moves. A reader who stands still would only get a
+ * timeout. Every watch lets go, then starts again after the request.
  */
 export function renewLocationWatches(): void {
   for (const renew of [...runningWatches]) renew();

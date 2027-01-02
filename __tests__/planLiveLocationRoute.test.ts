@@ -6,12 +6,23 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/supabase")>(),
   isSupabaseConfigured: () => false,
 }));
+const pals = vi.hoisted(() => ({ hold: null as Promise<void> | null, asked: false }));
+vi.mock("@/lib/pubPalStore", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/pubPalStore")>();
+  return { ...original, listCrewVisiblePalsResult: async (ids: readonly string[]) => {
+    pals.asked = true;
+    await pals.hold;
+    return original.listCrewVisiblePalsResult(ids);
+  } };
+});
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 
 import { DELETE, GET, PUT } from "@/app/api/plans/[id]/live-location/route";
 import { planLiveLocationEndsAtMs } from "@/lib/planLiveLocation";
 import { memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
 import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
+import { createPubPalResult, updatePubPalResult, __resetPubPalStore } from "@/lib/pubPalStore";
 import { __resetMemoryPlans, memoryPlanStore, removeMemoryPlanInviteRsvpMember } from "@/lib/planStore";
 
 const NOW = new Date("2026-11-07T20:00:00.000Z");
@@ -23,8 +34,9 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   __resetMemoryPlans();
   __resetMemoryRsvps();
+  __resetPubPalStore();
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
+afterEach(() => { pals.hold = null; pals.asked = false; vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 async function night(startTime = NOW.toISOString()) {
   const created = await memoryPlanStore.create({ title: "Our night", startTime, creatorName: "Host", stops: [{ venueId: "a", venueName: "Pub a", position: 0 }] });
@@ -87,6 +99,20 @@ describe("live location through the private plan route", () => {
       live: true, sharing: false,
       people: [{ memberId: guestId, name: "Guest", latitude: 51.5138, longitude: -0.1318, accuracyM: 15, updatedAt: NOW.toISOString() }],
     });
+  });
+
+  it("sends a sharing member's Pal look only while they show it, and nothing else about it", async () => {
+    const { id, host, guest } = await night();
+    await PUT(request(id, guest, "PUT", FIX), context(id));
+    const made = await createPubPalResult(GUEST_JOIN.userId, { ...DEFAULT_PAL_DRAFT, name: "Secret Pal name", appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: "corgi" } });
+    expect(made.ok).toBe(true);
+    expect((await read(id, host)).people[0]).not.toHaveProperty("pal");
+    expect((await updatePubPalResult(GUEST_JOIN.userId, { crewVisible: true })).ok).toBe(true);
+    const shown = await read(id, host);
+    expect(shown.people[0]).toMatchObject({ name: "Guest", pal: "corgi" });
+    expect(JSON.stringify(shown)).not.toMatch(/Secret Pal name|live-guest-account/);
+    expect((await updatePubPalResult(GUEST_JOIN.userId, { hidden: true })).ok).toBe(true);
+    expect((await read(id, host)).people[0]).not.toHaveProperty("pal");
   });
 
   it("gives a stranger and a name-only guest the same refusal as a missing plan", async () => {
@@ -172,8 +198,26 @@ describe("live location through the private plan route", () => {
     }
     vi.setSystemTime(NOW.getTime() + 1);
     expect((await PUT(request(id, guest, "PUT", { ...FIX, startAt: Date.now() }), context(id))).status).toBe(200);
-    expect((await PUT(request(id, guest, "PUT", FIX), context(id))).status).toBe(200);
-    expect(await read(id, host)).toMatchObject({ people: [{ latitude: FIX.latitude }] });
+  });
+
+  it("shows nobody who stopped while the Pal read was still running", async () => {
+    const { id, host, guest } = await night();
+    await PUT(request(id, guest, "PUT", FIX), context(id));
+    let finish!: () => void;
+    pals.hold = new Promise<void>((resolve) => { finish = resolve; });
+    const pending = read(id, host);
+    await vi.waitFor(() => expect(pals.asked).toBe(true));
+    expect((await DELETE(request(id, guest, "DELETE"), context(id))).status).toBe(200);
+    finish();
+    expect(await pending).toMatchObject({ live: true, people: [] });
+  });
+
+  it("answers an upload with nobody's position", async () => {
+    const { id, host, guest } = await night();
+    await PUT(request(id, guest, "PUT", FIX), context(id));
+    const shared = await PUT(request(id, host, "PUT", FIX), context(id));
+    expect(await shared.json()).toMatchObject({ live: true, sharing: true, people: [] });
+    expect(await read(id, host)).toMatchObject({ people: [{ name: "Guest" }] });
   });
 
   it("keeps Stop through leave, an absent-member read and same-night rejoin", async () => {
@@ -215,7 +259,7 @@ describe("live location through the private plan route", () => {
     const end = planLiveLocationEndsAtMs(NOW.toISOString())!;
     expect(new Date(end).toISOString()).toBe("2026-11-08T04:00:00.000Z");
     vi.setSystemTime(end);
-    expect(await read(id, host)).toEqual({ visibility: "member", live: false, endsAt: null, sharing: false, people: [] });
+    expect(await read(id, host)).toEqual({ visibility: "member", live: false, endsAt: null, sharing: false, people: [], title: "Our night" });
     const late = await PUT(request(id, guest, "PUT", FIX), context(id));
     expect(late.status).toBe(409);
     vi.setSystemTime(end - 1);

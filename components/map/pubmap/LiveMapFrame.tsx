@@ -1,5 +1,6 @@
 "use client";
 
+import LiveShareStopGate from "@/components/map/liveOverlays/LiveShareStopGate";
 import { MapDeals } from "@/components/map/deals/MapDeals";
 import { basePubPint } from "@/lib/loggedPints";
 import { BudgetContext, mapBudget, UnpricedView } from "@/components/map/twentyBuys/BudgetContext";
@@ -214,6 +215,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
             retryLabel={MAP_CANVAS_RETRY_LABEL}
             onRetry={retryMapCanvas}
           />
+          <LiveShareStopGate />
         </div>
       );
     }

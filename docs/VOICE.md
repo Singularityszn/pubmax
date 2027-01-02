@@ -88,7 +88,7 @@ is. When you add a surface for one of these, print the right-hand column.
 | Destination | place, or Where to? |
 | Listed, on record, provenance | say the price or the fact, nothing more |
 | Unavailable | Couldn't load it. Try again. |
-| Crew (the group in Social, and live location) | Group. Never say friends for live location: only the group sees it |
+| Crew (the group in Social, and live location) | Group in Social. For live location the button and title can say Friends. The consent line says "Everyone on this plan" or "Everyone in this group", because a group can hold strangers |
 | Pint Drop, Spill | price, or post. The action is Log a price |
 | Bar Tab | Prices and photos |
 | Ledger, logbook, Family Table | this pub's page, Notes, Family notes |

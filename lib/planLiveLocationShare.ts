@@ -4,23 +4,28 @@
 // person's own tap. Nothing here keeps a history: each fix replaces the last.
 
 import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
-import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { providerOwnsSession, readProviderAccountSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { DAY_MS } from "@/lib/dayMs";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { haversineKm } from "@/lib/haversine";
 import { renewLocationWatches, watchCurrentPosition } from "@/lib/mapLocationExposure";
-import { onLiveLocationDeparture } from "@/lib/liveLocationDeparture";
+import { LEFT_LIVE_KEY, onLiveLocationDeparture } from "@/lib/liveLocationDeparture";
 import { forgetLiveLocationNight } from "@/lib/liveLocationNight";
+import { amendLiveShareMark, dropLiveShareMark, keepLiveShareMark, readLiveShareMark, readLiveShareMarks, subscribeLiveShareMarks, type LiveShareMark } from "@/lib/liveShareMark";
 import { LIVE_LOCATION_HEARTBEAT_MS, LIVE_LOCATION_SEND_MS, parsePlanLiveLocationView, type PlanLiveLocationFix, type PlanLiveLocationView } from "@/lib/planLiveLocation";
 import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+import { safeLocalStorage, safeStorageGet } from "@/lib/safeStorage";
 
 export type LiveLocationSeat = { planId: string; via: "plan" | "crew"; memberToken?: string };
 /** asking: waiting on the browser. no-signal: the last fix stays up for the crew. */
+/** unstored: the device refused to note the share, so none began. */
 /** left-live: the account left before its Stop went through, so the spot may still show. */
-export type LiveShareStatus = "off" | "paused" | "busy" | "stopping" | "asking" | "on" | "no-signal" | "denied" | "unsupported" | "ended" | "failed" | "left-live";
+export type LiveShareStatus = "off" | "paused" | "busy" | "stopping" | "asking" | "on" | "no-signal" | "denied" | "unsupported" | "ended" | "failed" | "unstored" | "left-live";
 export type LiveShareSnapshot = { planId: string | null; status: LiveShareStatus; stopUnconfirmed: boolean };
 
 type RequestOptions = { departing?: boolean; onStep?: () => void };
 type Request = (seat: LiveLocationSeat, method: "GET" | "PUT" | "DELETE", body?: PlanLiveLocationFix & { startAt?: number }, signal?: AbortSignal, options?: RequestOptions) => Promise<Response>;
-type Deps = { geolocation?: Geolocation | null; request?: Request; now?: () => number; endsAt?: string | null };
+type Deps = { geolocation?: Geolocation | null; request?: Request; now?: () => number; endsAt?: string | null; title?: string };
 type Expiry = { endsAt: number | null; expiry: ReturnType<typeof setTimeout> | null };
 
 const PERMISSION_DENIED = 1;
@@ -28,6 +33,9 @@ const MOVED_KM = 0.015;
 const WATCH_OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 };
 const HIDDEN_UPLOAD = new Error("Location upload skipped while hidden");
 const STOP_DEADLINE_MS = 8_000;
+const STOP_RETRY_MS = 15_000;
+/** In these the server may hold a position. */
+const MAY_SHOW: readonly LiveShareStatus[] = ["paused", "asking", "on", "no-signal", "failed", "stopping"];
 
 /** The private route. A Plan seat rides its HttpOnly cookie, renewed once if the sign-in lapsed; an Open Crew seat rides the account. */
 export const liveLocationRequest: Request = (seat, method, body, signal, options = {}) => {
@@ -58,11 +66,13 @@ type Session = Expiry & {
   sent: { at: number; fix: PlanLiveLocationFix } | null;
   pending: PlanLiveLocationFix | null;
   inFlight: Promise<Response> | null;
+  /** The tap that began this share, until the server has taken a position from it. */
   startAt: number | null;
 };
 
 let session: Session | null = null;
-const stopping = new Map<string, Expiry & { promise: Promise<Response> | null; ownerSignal: AbortSignal; onOwnerChange: () => void }>();
+type Stopping = Expiry & { promise: Promise<Response> | null; retry: ReturnType<typeof setTimeout> | null; seat: LiveLocationSeat; request: Request; ownerSignal: AbortSignal; onOwnerChange: () => void };
+const stopping = new Map<string, Stopping>();
 const OFF_SNAPSHOT: LiveShareSnapshot = { planId: null, status: "off", stopUnconfirmed: false };
 const snapshots = new Map<string, { view: LiveShareSnapshot; seat: LiveLocationSeat | null; ownerSignal: AbortSignal }>();
 const listeners = new Set<() => void>();
@@ -80,7 +90,30 @@ function forgetLeftLive(planId: string): boolean {
   if (entry.expiry !== null) clearTimeout(entry.expiry);
   leftLive.delete(planId);
   refreshLeftLive();
+  storeLeftLive();
   return true;
+}
+
+function storeLeftLive(): void {
+  try {
+    if (leftLiveView.length) safeLocalStorage()?.setItem(LEFT_LIVE_KEY, JSON.stringify(leftLiveView));
+    else safeLocalStorage()?.removeItem(LEFT_LIVE_KEY);
+  } catch {
+    // The warning still shows in this tab.
+  }
+}
+
+/** The warning outlives a reload, and the account change that wrote it. */
+function takeInLeftLive(): void {
+  try {
+    for (const { planId, endsAt } of JSON.parse(safeStorageGet(safeLocalStorage(), LEFT_LIVE_KEY) ?? "[]") as LeftLive[]) {
+      if (typeof planId === "string" && !leftLive.has(planId)) rememberLeftLive(planId, endsAt === null ? null : Date.parse(endsAt));
+    }
+  } catch {
+    return;
+  }
+  storeLeftLive();
+  for (const listener of listeners) listener();
 }
 
 /** Shares whose account left before Stop went through. Each may still show until its night ends. */
@@ -98,14 +131,20 @@ function rememberLeftLive(planId: string, endsAt: number | null): void {
   const now = Date.now();
   if (endsAt !== null && endsAt <= now) return;
   const expiry = endsAt === null ? null : setTimeout(() => {
-    if (leftLive.get(planId)?.expiry === expiry) publish(planId, "ended");
+    if (leftLive.get(planId)?.expiry !== expiry) return;
+    forgetLeftLive(planId);
+    // The next account may share on this Plan by now, and its share is not over.
+    if (liveShareSnapshot(planId).status === "left-live") publish(planId, "ended");
+    for (const listener of listeners) listener();
   }, endsAt - now);
   leftLive.set(planId, { endsAt, expiry });
   refreshLeftLive();
+  storeLeftLive();
 }
 
 function publish(planId: string, status: LiveShareStatus, seat?: LiveLocationSeat): void {
-  if (status !== "left-live" && forgetLeftLive(planId)) for (const listener of listeners) listener();
+  // Another account may open the same Plan. Only a share that is over clears the warning.
+  if ((status === "off" || status === "ended") && forgetLeftLive(planId)) for (const listener of listeners) listener();
   const previous = snapshots.get(planId);
   const stopUnconfirmed = stopping.has(planId);
   if (previous?.view.status === status && previous.view.stopUnconfirmed === stopUnconfirmed &&
@@ -136,7 +175,7 @@ export function liveShareCrewStopSeat(): LiveLocationSeat | null {
   const ownerSignal = readProviderAccountSignal();
   for (const snapshot of snapshots.values()) {
     if (snapshot.ownerSignal !== ownerSignal || ownerSignal.aborted || snapshot.seat?.via !== "crew") continue;
-    if (["paused", "asking", "on", "no-signal", "failed", "stopping"].includes(snapshot.view.status)) return snapshot.seat;
+    if (MAY_SHOW.includes(snapshot.view.status)) return snapshot.seat;
   }
   return null;
 }
@@ -159,10 +198,14 @@ function endLiveLocationShare(planId: string): void {
   if (current) halt(current);
   if (stop) {
     if (stop.expiry !== null) clearTimeout(stop.expiry);
+    if (stop.retry !== null) clearTimeout(stop.retry);
     stop.ownerSignal.removeEventListener("abort", stop.onOwnerChange);
     stopping.delete(planId);
   }
-  if (typeof window !== "undefined") forgetLiveLocationNight(planId);
+  if (typeof window !== "undefined") {
+    forgetLiveLocationNight(planId);
+    dropLiveShareMark(planId);
+  }
   if (current || stop || liveShareSnapshot(planId).status === "paused") publish(planId, "ended");
 }
 
@@ -180,23 +223,42 @@ function setExpiry(planId: string, target: Expiry, endsAt: number | null, now = 
 
 export function reconcileLiveLocationShare(seat: LiveLocationSeat, view: PlanLiveLocationView): void {
   const { planId } = seat;
+  // A stored note is older than this answer. Its asked Stop goes out, and nothing below may undo that.
+  takeInLiveShareMarks();
   if (!view.live) {
     endLiveLocationShare(planId);
     return;
   }
   const target = session?.seat.planId === planId ? session : stopping.get(planId);
+  amendLiveShareMark(planId, { ...(view.endsAt ? { endsAt: view.endsAt } : {}), ...(view.title ? { title: view.title } : {}) });
   if (target) setExpiry(planId, target, view.endsAt === null ? null : Date.parse(view.endsAt));
   else if (view.sharing) {
+    // Shared from another device, or from before its note was lost. Stop must still be on the map.
+    if (!readLiveShareMark(planId)) {
+      keepLiveShareMark({ planId, via: seat.via, stopAsked: false, held: true, endsAt: view.endsAt ?? dayFromNow(), ...(view.title ? { title: view.title } : {}) });
+    }
     const previous = snapshots.get(planId);
     const ownerSignal = readProviderAccountSignal();
     if (previous?.ownerSignal === ownerSignal && previous.seat &&
       ["paused", "failed"].includes(previous.view.status)) return;
-    publish(planId, "paused", seat);
-    ownerSignal.addEventListener("abort", () => {
-      const snapshot = snapshots.get(planId);
-      if (snapshot?.ownerSignal === ownerSignal && snapshot.view.status === "paused") publish(planId, "off");
-    }, { once: true });
-  } else if (liveShareSnapshot(planId).status === "paused") publish(planId, "off");
+    showPaused(seat);
+  } else if (liveShareSnapshot(planId).status === "paused" && readLiveShareMark(planId)?.held !== false) {
+    dropLiveShareMark(planId);
+    publish(planId, "off");
+  }
+}
+
+function dayFromNow(): string {
+  return new Date(Date.now() + DAY_MS).toISOString();
+}
+
+function showPaused(seat: LiveLocationSeat): void {
+  const ownerSignal = readProviderAccountSignal();
+  publish(seat.planId, "paused", seat);
+  ownerSignal.addEventListener("abort", () => {
+    const snapshot = snapshots.get(seat.planId);
+    if (snapshot?.ownerSignal === ownerSignal && snapshot.view.status === "paused") publish(seat.planId, "off");
+  }, { once: true });
 }
 
 async function send(current: Session, fix: PlanLiveLocationFix): Promise<void> {
@@ -208,13 +270,18 @@ async function send(current: Session, fix: PlanLiveLocationFix): Promise<void> {
     current.pending = fix;
     return;
   }
+  if (readLiveShareMark(current.seat.planId)?.stopAsked !== false) {
+    // Another tab asked for a Stop or confirmed one, the account left, or site data was cleared. No note, no share.
+    void stopLiveLocationShare(current.seat).catch(() => undefined);
+    return;
+  }
   try {
-    const body = current.startAt !== null ? { ...fix, startAt: current.startAt } : fix;
-    current.inFlight = current.request(current.seat, "PUT", body);
+    current.inFlight = current.request(current.seat, "PUT", current.startAt === null ? fix : { ...fix, startAt: current.startAt });
     const response = await current.inFlight;
     if (session !== current) return;
     if (response.ok) {
       current.startAt = null;
+      amendLiveShareMark(current.seat.planId, { held: true });
       const view = parsePlanLiveLocationView(await response.json().catch(() => null));
       if (session !== current) return;
       if (view) reconcileLiveLocationShare(current.seat, view);
@@ -227,6 +294,7 @@ async function send(current: Session, fix: PlanLiveLocationFix): Promise<void> {
       if (session !== current) return;
       if (error && typeof error === "object" && "code" in error && error.code === "PLAN_LIVE_LOCATION_STOPPED") {
         halt(current);
+        dropLiveShareMark(current.seat.planId);
         publish(current.seat.planId, "off");
       } else endLiveLocationShare(current.seat.planId);
     } else if (response.status === 404 || current.startAt !== null) {
@@ -289,6 +357,7 @@ function onError(current: Session, error: GeolocationPositionError): void {
 
 /** Runs on the person's tap. This is the only place the browser is asked for location. */
 export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}): void {
+  takeInLiveShareMarks();
   if (stopping.has(seat.planId)) return;
   if ((session && session.seat.planId !== seat.planId) || stopping.size) {
     publish(seat.planId, "busy");
@@ -300,6 +369,10 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
   const ownerSignal = readProviderAccountSignal();
   if (!geolocation) {
     publish(seat.planId, "unsupported");
+    return;
+  }
+  if (!keepLiveShareMark({ planId: seat.planId, via: seat.via, stopAsked: false, held: false, endsAt: deps.endsAt ?? dayFromNow(), ...(deps.title ? { title: deps.title } : {}) })) {
+    publish(seat.planId, "unstored");
     return;
   }
   const request = deps.request ?? liveLocationRequest;
@@ -343,22 +416,24 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
   const pending = stopping.get(seat.planId);
   if (pending?.promise) return (await pending.promise).clone();
   const current = session?.seat.planId === seat.planId ? session : null;
-  const request = current?.request ?? deps.request ?? liveLocationRequest;
+  const request = current?.request ?? deps.request ?? pending?.request ?? liveLocationRequest;
   const ownerSignal = readProviderAccountSignal();
-  const endsAt = current?.endsAt ?? pending?.endsAt ?? (deps.endsAt ? Date.parse(deps.endsAt) : null);
+  const knownEnd = deps.endsAt ?? readLiveShareMark(seat.planId)?.endsAt;
+  const endsAt = current?.endsAt ?? pending?.endsAt ?? (knownEnd ? Date.parse(knownEnd) : null);
   if (pending) {
     ownerSignal.removeEventListener("abort", pending.onOwnerChange);
     if (pending.expiry !== null) clearTimeout(pending.expiry);
+    if (pending.retry !== null) clearTimeout(pending.retry);
   }
   if (current) halt(current);
-  const stop = {
-    promise: null as Promise<Response> | null,
-    ownerSignal,
-    endsAt: null as number | null,
-    expiry: null as ReturnType<typeof setTimeout> | null,
+  amendLiveShareMark(seat.planId, { stopAsked: true });
+  const stop: Stopping = {
+    promise: null, retry: null, endsAt: null, expiry: null,
+    seat: current?.seat ?? pending?.seat ?? seat, request, ownerSignal,
     onOwnerChange: () => {
       if (stopping.get(seat.planId) !== stop) return;
       if (stop.expiry !== null) clearTimeout(stop.expiry);
+      if (stop.retry !== null) clearTimeout(stop.retry);
       stopping.delete(seat.planId);
       // The account left before Stop went through, so the spot may still show.
       rememberLeftLive(seat.planId, stop.endsAt);
@@ -388,21 +463,26 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
       };
       step();
       const response = await Promise.race([
-        request(current?.seat ?? seat, "DELETE", undefined, signal, { departing: deps.departing, onStep: step }),
+        request(stop.seat, "DELETE", undefined, signal, { departing: deps.departing, onStep: step }),
         timeout,
       ]);
       if (stopping.get(seat.planId) === stop) {
         if (response.ok) {
           if (stop.expiry !== null) clearTimeout(stop.expiry);
           stopping.delete(seat.planId);
+          dropLiveShareMark(seat.planId);
           ownerSignal.removeEventListener("abort", stop.onOwnerChange);
-        } else stop.promise = null;
+        } else {
+          stop.promise = null;
+          if (response.status >= 500 || response.status === 429) retryLater(stop);
+        }
         publish(seat.planId, response.ok ? "off" : "failed");
       }
       return response;
     } catch (error) {
       if (stopping.get(seat.planId) === stop) {
         stop.promise = null;
+        retryLater(stop);
         publish(seat.planId, "failed");
       }
       throw error;
@@ -411,17 +491,66 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
     }
   });
   stop.promise = deletion;
-  if (stopping.get(seat.planId) === stop) publish(seat.planId, "stopping", current?.seat ?? seat);
+  if (stopping.get(seat.planId) === stop) publish(seat.planId, "stopping", stop.seat);
   return (await deletion).clone();
 }
 
 async function stopOwnedLiveLocation(): Promise<void> {
+  takeInLiveShareMarks({ departing: true });
   const ownerSignal = readProviderAccountSignal();
   const seats = [...snapshots.values()]
-    .filter((snapshot) => snapshot.ownerSignal === ownerSignal && snapshot.seat &&
-      ["paused", "asking", "on", "no-signal", "failed", "stopping"].includes(snapshot.view.status))
+    .filter((snapshot) => snapshot.ownerSignal === ownerSignal && snapshot.seat && MAY_SHOW.includes(snapshot.view.status))
     .map((snapshot) => snapshot.seat!);
   await Promise.allSettled(seats.map((seat) => stopLiveLocationShare(seat, { departing: true })));
 }
 
-onLiveLocationDeparture(stopOwnedLiveLocation);
+onLiveLocationDeparture(stopOwnedLiveLocation, takeInLeftLive);
+
+function retryLater(stop: Stopping): void {
+  stop.retry = setTimeout(() => sendStop(stop), STOP_RETRY_MS);
+}
+
+function sendStop(stop: Stopping): void {
+  if (stopping.get(stop.seat.planId) !== stop || stop.promise) return;
+  void stopLiveLocationShare(stop.seat).catch(() => undefined);
+}
+
+/** A new position needs a new start, and no start is allowed while a Stop is unconfirmed. So the Stop always goes first. */
+function sendWaitingStops(): void {
+  for (const stop of [...stopping.values()]) sendStop(stop);
+}
+
+/**
+ * Every way in calls this before it reads or writes a note. After a reload, or
+ * from another tab, it shows a noted share as paused and sends a Stop the
+ * person already asked for.
+ */
+export function takeInLiveShareMarks({ marks = readLiveShareMarks(), departing }: { marks?: LiveShareMark[]; departing?: boolean } = {}): void {
+  for (const { planId, via, endsAt, stopAsked } of marks) {
+    const seat: LiveLocationSeat = { planId, via };
+    if (stopAsked) {
+      if (!stopping.get(planId)) void stopLiveLocationShare(seat, { endsAt, departing }).catch(() => undefined);
+    } else if (session?.seat.planId !== planId && !stopping.has(planId) && !MAY_SHOW.includes(liveShareSnapshot(planId).status)) showPaused(seat);
+  }
+}
+
+/** With nobody's tap behind it, a note is taken in only for the account it belongs to. */
+function takeInOwnMarks(): void {
+  if (providerOwnsSession("supabase", deviceAccountOwner(safeLocalStorage()))) takeInLiveShareMarks();
+}
+
+if (typeof window !== "undefined") {
+  takeInLeftLive();
+  takeInOwnMarks();
+  subscribeProviderIdentityRevision(takeInOwnMarks);
+  window.addEventListener("online", sendWaitingStops);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sendWaitingStops(); });
+  subscribeLiveShareMarks((fromAnotherTab) => {
+    if (!fromAnotherTab) return;
+    takeInLiveShareMarks({ marks: fromAnotherTab.filter((mark) => mark.stopAsked) });
+    const planId = session?.seat.planId;
+    if (session && !fromAnotherTab.some((mark) => mark.planId === planId) && !readLiveShareMark(planId!)) {
+      void stopLiveLocationShare(session.seat).catch(() => undefined);
+    }
+  });
+}

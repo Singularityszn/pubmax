@@ -104,7 +104,7 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("publishes current %s lo
   });
 });
 
-it("every running watch lets go before each press, the first one too, and starts again after it", async () => {
+it("every running watch lets go before a new watch and before each press, and starts again after it", async () => {
   const steps: string[] = [];
   const request = vi.spyOn(navigator.geolocation, "getCurrentPosition").mockImplementation(() => { steps.push("ask"); });
   const watch = (name: string) => ({
@@ -112,7 +112,8 @@ it("every running watch lets go before each press, the first one too, and starts
     clearWatch: () => { steps.push(`${name} off`); },
   });
   const stops = ["dot", "share"].map((name) => watchCurrentPosition(() => {}, null, {}, watch(name)));
-  steps.length = 0;
+  await Promise.resolve();
+  expect(steps.splice(0)).toEqual(["dot on", "dot off", "share on", "dot on"]);
   for (let press = 0; press < 2; press += 1) {
     await act(async () => actions.runNearMe("tap"));
     expect(steps.splice(0)).toEqual(["dot off", "share off", "ask", "dot on", "share on"]);
