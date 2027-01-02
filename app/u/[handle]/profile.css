@@ -1752,7 +1752,7 @@
    account HAS no password: then it takes the full row and an edge, so the one
    thing an email-link account is owed is the thing it lands on. Never a dialog
    (the arrival laws), and never prominent on a read that could not answer. */
-.accountHubPassword h3, .accountHubPassword p { margin: 0; }
+.accountHubPassword h3, .accountHubPassword p { margin: 0; overflow-wrap: anywhere; }
 .accountHubPassword label { display: grid; gap: .35rem; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
 /* An owed password sits in the free column beside the private details, with the brass border to mark it. Spanning the row left that column empty. */
 .accountHubGrid .accountHubPasswordOwed { border: 1px solid var(--brass); }
