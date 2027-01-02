@@ -380,13 +380,13 @@ export function whatsOnListingStore(): WhatsOnListingStore {
   return selectStore(memoryWhatsOnListingStore, supabaseWhatsOnListingStore);
 }
 
-/** Takes down listings their source has called off, without waiting for the next refresh. Says whether it worked. */
-export async function takeDownWhatsOnListings(listingIds: readonly string[]): Promise<boolean> {
+/** Takes down listings their source called off, without waiting for the next refresh. A row read after that time stays. Says whether it worked. */
+export async function takeDownWhatsOnListings(listingIds: readonly string[], calledOffAt: number): Promise<boolean> {
   const store = whatsOnListingStore();
   if (store === unavailableProductionWhatsOnListingStore) return false;
   if (store === memoryWhatsOnListingStore) {
     for (const [kind, snap] of memoryKinds) {
-      memoryKinds.set(kind, { ...snap, rows: snap.rows.filter((row) => !listingIds.includes(row.id)) });
+      memoryKinds.set(kind, { ...snap, rows: snap.rows.filter((row) => !listingIds.includes(row.id) || Date.parse(row.observedAt) > calledOffAt) });
     }
     return true;
   }
@@ -395,7 +395,8 @@ export async function takeDownWhatsOnListings(listingIds: readonly string[]): Pr
     message: "takeDown failed - the next refresh removes the listings",
     onError: () => false,
     run: async () => {
-      const { error } = await requireSupabaseAdmin().from(TABLE).delete().in("payload->>id", [...listingIds]);
+      const { error } = await requireSupabaseAdmin().from(TABLE).delete()
+        .in("payload->>id", [...listingIds]).lte("observed_at", new Date(calledOffAt).toISOString());
       if (error) throw new Error(error.message);
       return true;
     },

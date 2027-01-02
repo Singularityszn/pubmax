@@ -5,7 +5,7 @@ import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
 import type { WhatsOnListingLane } from "@/lib/whatsOnListingStore";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
-import type { EventsProvider } from "@/lib/events/provider";
+import type { EventsProvider, ProviderListings } from "@/lib/events/provider";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
 import { haversineKm } from "@/lib/haversine";
@@ -284,9 +284,9 @@ function unmatchedNoticeMetadata(rows: readonly WhatsOnRow[]): {
 }
 
 /** The store owns what is on, so a show called off today also leaves every other list and its own page. */
-async function takeDown(listingIds: string[]): Promise<void> {
+async function takeDown(listingIds: string[], calledOffAt: number): Promise<void> {
   const { takeDownWhatsOnListings } = await import("@/lib/whatsOnListingStore");
-  const done = await takeDownWhatsOnListings(listingIds);
+  const done = await takeDownWhatsOnListings(listingIds, calledOffAt);
   log(done ? "info" : "warn", "out.taken_down", { count: listingIds.length, done });
 }
 
@@ -348,7 +348,7 @@ export async function buildOutResponse(
   venueIndex.catch(() => {});
   const live = Promise.all(
     liveProviders.map(
-      async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[]; withdrawnIds?: string[] }> => {
+      async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[]; withdrawnIds?: string[]; at?: number }> => {
         if (!provider.isConfigured()) {
           return {
             report: { name: provider.name, configured: false, rows: 0, status: "not-configured" },
@@ -360,11 +360,12 @@ export async function buildOutResponse(
           // tomorrow or weekend request never spends an upstream call on rows
           // the filter below would discard.
           const answer = await provider.fetchTonight({ now, city, window });
-          const { rows, withdrawnIds } = Array.isArray(answer) ? { rows: answer, withdrawnIds: [] } : answer;
+          const { rows, withdrawnIds, at }: ProviderListings = Array.isArray(answer) ? { rows: answer, withdrawnIds: [] } : answer;
           return {
             report: { name: provider.name, configured: true, rows: rows.length, status: "ready" },
             rows,
             withdrawnIds,
+            at,
           };
         } catch (err) {
           // The upstream message is a server-side diagnostic. The public body
@@ -462,11 +463,17 @@ export async function buildOutResponse(
   // A lane nobody waited for has not failed, so it is not reported at all.
   const settled = answered ?? [];
 
-  const withdrawnIds = settled.flatMap((entry) => entry.withdrawnIds ?? []);
-  const off = new Set(settled.flatMap((entry) => (entry.withdrawnIds ?? []).map((id) => `${entry.report.name}|${id}`)));
-  const withdrawn = served.rows.filter((row) => off.has(`${row.source.label.toLowerCase()}|${row.sourceId}`));
+  // A show called off and then put back on has a newer stored row, and that row stands.
+  const withdrawn: WhatsOnRow[] = [];
+  const withdrawnIds: string[] = [];
+  for (const { report, withdrawnIds: ids = [], at = now } of settled) {
+    const own = served.rows.filter((row) => row.sourceId && ids.includes(row.sourceId) && row.source.label.toLowerCase() === report.name);
+    const older = own.filter((row) => Date.parse(row.observedAt) <= at);
+    withdrawn.push(...older);
+    withdrawnIds.push(...ids.filter((id) => !own.some((row) => row.sourceId === id && !older.includes(row))));
+    if (older.length > 0 && !opts.loadBaseline) await takeDown(older.map((row) => row.id), at);
+  }
   const baseline = served.rows.filter((row) => !withdrawn.includes(row));
-  if (withdrawn.length > 0 && !opts.loadBaseline) await takeDown(withdrawn.map((row) => row.id));
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
   const liveRows: WhatsOnRow[] = settled.flatMap((entry) => entry.rows);
   let status: OutStatus = "ready";

@@ -25,7 +25,8 @@ export type EventsProviderContext = {
   cache?: "default" | "bypass";
 };
 
-export type ProviderListings = { rows: WhatsOnRow[]; withdrawnIds: string[] };
+/** `at` is when the source gave this answer. A cached answer keeps its own time. */
+export type ProviderListings = { rows: WhatsOnRow[]; withdrawnIds: string[]; at?: number };
 
 /** A read that failed part way. What it had already read as off still comes down. */
 export class RefreshReadError extends Error {

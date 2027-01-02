@@ -40,14 +40,15 @@ const OUT_FETCH_TIMEOUT_MS = 8_000;
 export function useOutListings(
   window: OutDayWindow | OutDate,
   city: CityId = DEFAULT_CITY_ID,
-  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; near?: string | null; enabled?: boolean } = {},
+  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; near?: string | null; enabled?: boolean; night?: string } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
   const eventsOnly = Boolean(options.shareCurrentNight || options.vibesOnly);
   const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${eventsOnly ? "&audience=vibes&only=events" : ""}${options.near ? `&near=${options.near}` : ""}`;
   const { accountRevision, providerAuthState } = useAuth();
   const authenticated = providerAuthState === "authenticated";
-  const viewer = `${providerAuthState}:${accountRevision}`;
+  // "today" means another night after 04:00, so an open tab must ask again.
+  const viewer = `${providerAuthState}:${accountRevision}:${options.night}`;
   const sharedTonight = providerAuthState === "signed-out" && window === "tonight" && options.shareCurrentNight === true;
   const [answer, setAnswer] = useState<HeldOutAnswer | null>(null);
   const [generation, setGeneration] = useState(0);

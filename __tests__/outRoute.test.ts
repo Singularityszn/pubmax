@@ -365,16 +365,22 @@ describe("buildOutResponse", () => {
   });
 
   it("takes down a stored show that a live read says is cancelled, and names it", async () => {
-    const shows = [eventRow({ id: "off", sourceId: "tm-off" }), eventRow({ id: "on", sourceId: "tm-on" })];
+    const calledOffAt = FIXTURE_NOW.getTime() - 60_000;
+    // Put back on after the source called it off. The cached answer is the older word.
+    const back = eventRow({ id: "back", sourceId: "tm-back", observedAt: FIXTURE_NOW.toISOString(), title: "Put back on" });
+    const shows = [
+      ...[eventRow({ id: "off", sourceId: "tm-off" }), eventRow({ id: "on", sourceId: "tm-on" })]
+        .map((row) => ({ ...row, observedAt: new Date(calledOffAt - 60_000).toISOString() })), back,
+    ];
     await memoryWhatsOnListingStore.replaceKind("event", shows, FIXTURE_NOW.toISOString());
     const body = await buildOutResponse({ city: "london", day: "today" }, {
       now: FIXTURE_NOW.getTime(),
-      liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: async () => ({ rows: [], withdrawnIds: ["tm-off", "tm-unknown"] }) }],
+      liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: async () => ({ rows: [], withdrawnIds: ["tm-off", "tm-unknown", "tm-back"], at: calledOffAt }) }],
     });
-    expect(body.events.map((row) => row.id)).toEqual(["on"]);
+    expect(body.events.map((row) => row.id).sort()).toEqual(["back", "on"]);
     expect(body.withdrawn).toEqual(["tm-off", "tm-unknown"]);
     // The store drops it too, so a chosen day, a search near a spot and its own page all agree.
-    expect((await memoryWhatsOnListingStore.readAll({ city: "all" })).rows.map((row) => row.id)).toEqual(["on"]);
+    expect((await memoryWhatsOnListingStore.readAll({ city: "all" })).rows.map((row) => row.id).sort()).toEqual(["back", "on"]);
     __resetWhatsOnListingStore();
   });
 
