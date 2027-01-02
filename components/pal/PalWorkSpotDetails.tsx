@@ -7,7 +7,7 @@ export default function PalWorkSpotDetails({ workSpot, cafeSearch }: { workSpot:
   return (
     <section className="palChatWorkSpot" aria-label={cafeSearch ? "Café details" : "Work spot details"}>
       {!cafeSearch && <p className="palChatWorkSpotKind">{workSpot.kindLabel}</p>}
-      <ul className="palChatWorkSpotFacts">
+      <ul className={cafeSearch ? "palChatWorkSpotFacts palChatWorkSpotFacts--plain" : "palChatWorkSpotFacts"}>
         {typeof workSpot.walkMinutes === "number" ? <li>{workSpot.walkMinutes} min walk</li> : null}
         {!cafeSearch && <>
           {workSpot.amenityLines.map((line) => <li key={line}>{line}</li>)}
