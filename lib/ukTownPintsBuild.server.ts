@@ -15,7 +15,7 @@ import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { iePriceBundleReader } from "@/lib/iePriceBundle.server";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
 import { ukBaseIdFor } from "@/lib/ukBasePubs";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";

@@ -25,7 +25,7 @@ import {
 	type DryRoundAlcoholFree,
 } from "@/lib/dryRound";
 import { drinkLensCoverageNote, trustedDrinkLensPrices, trustedNoAlcoholLensPrices, type MapLensPrice } from "@/lib/mapExperienceLens";
-import { loadListedAlcoholFreeRows } from "@/lib/nearCheapestAnything.server";
+import { loadListedAlcoholFreeRows } from "@/lib/listedAlcoholFree.server";
 import {
 	getNightArea,
 	isNightAreaRouteReady,

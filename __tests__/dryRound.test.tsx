@@ -24,10 +24,10 @@ import {
   dryRoundWire,
   type DryRoundStopPrices,
 } from "@/lib/dryRound";
-import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
+import type { ListedAlcoholFreeRow } from "@/lib/listedAlcoholFree";
 
 describe("which price a pub shows, and which pubs may be stops", () => {
-  const rows: NearDrinkRow[] = [
+  const rows: ListedAlcoholFreeRow[] = [
     ["a", 3.2, "2026-09-21", "a.example", "Cheaper, size unstated", null],
     ["a", 4.9, "2026-09-21", "a.example", "Lucky Saint", "bottle"],
     ["a", 5.5, "2026-09-21", "a.example", "Guinness alcohol-free", "pint"],

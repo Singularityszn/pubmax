@@ -3,7 +3,7 @@
 import { MapPin, X } from "lucide-react";
 import { useState } from "react";
 
-import type { UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import type { UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 
 import "./ukPlaceArrivalBanner.css";
 
