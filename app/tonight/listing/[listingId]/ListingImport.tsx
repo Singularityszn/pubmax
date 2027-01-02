@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,11 +11,11 @@ import "./listing.css";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "medium", timeStyle: "short" });
 
-export default function ListingImport({ dates }: { dates: PublicVibesDate[] }) {
+export default function ListingImport({ dates, planHref }: { dates: PublicVibesDate[]; planHref: Route }) {
   const [matches, setMatches] = useState<PublicVibesDate[] | null>(null);
   return <section className="listingBlock listingMeet" aria-labelledby="listing-import">
     <h1 id="listing-import">Add an event link</h1>
-    {dates.length === 0 ? <p>No events to match right now. <Link href="/plan" prefetch={false}>Plan a night</Link></p> :
+    {dates.length === 0 ? <p>No events to match right now. <Link<string> href={planHref} prefetch={false}>Plan a night</Link></p> :
     <form className="listingMeet" onSubmit={e => {
       e.preventDefault();
       const input = e.currentTarget.querySelector("textarea")!;

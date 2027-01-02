@@ -27,7 +27,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
   const sourceHref = event ? event.sourceUrl : source.href;
   const href = event ? new URL(event.url).pathname : vibesListingHref({ listingId: row.id, startsAt: row.startsAt, startsDate: row.startsDate })!;
   if (imports) return <main className="listingPage">
-    <ListingImport dates={imports} />
+    <ListingImport planHref={listing.planHref} dates={imports} />
     <Link<string> href={href as Route} prefetch={false}>Back to the event</Link>
   </main>;
   const mapHref = venue ? venueMapUrl(venue.id) : null;
@@ -51,7 +51,7 @@ export default function ListingPage({ listing, event, pubs = [], imports }: { li
       </div>
       {mapHref && venue ? <ListingMap href={mapHref} lat={venue.lat} lng={venue.lng} price={venue.price} venueId={venue.id} />
         : <p className="listingMuted">This place isn’t on our map.</p>}
-      {venue && !event ? <Button asChild variant="secondary" className="listingPlan"><StartPlanLink stops={[{ id: venue.id, name: venue.name }]}>Plan a night here</StartPlanLink></Button> : null}
+      {venue && !event ? <Button asChild variant="secondary" className="listingPlan"><StartPlanLink planHref={listing.planHref} stops={[{ id: venue.id, name: venue.name }]}>Plan a night here</StartPlanLink></Button> : null}
     </section>
     {row.detail ? <section className="listingBlock" aria-labelledby="listing-about"><h2 id="listing-about">About this night</h2><p>{row.detail}</p></section> : null}
     {pintBefore ? <ListingPintBefore pintBefore={pintBefore} startsAt={row.startsAt} renderedAt={listing.renderedAt} /> : null}

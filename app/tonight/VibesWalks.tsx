@@ -28,7 +28,7 @@ function Photo({ url, name, poster = false }: { url: string | null; name: string
     sizes={poster ? WALK_POSTER.sizes : "56px"} maxWidth={poster ? WALK_POSTER.maxWidth : 384} unavailableFallback={<PlanArch name={name} />} />;
 }
 
-function Walk({ walk }: { walk: VibesWalk }) {
+function Walk({ walk, plan }: { walk: VibesWalk; plan?: Route }) {
   const first = walk.stops[0];
   if (!first) return null;
   return <div className="vibesWalk" data-stops={walk.stops.length}>
@@ -52,7 +52,7 @@ function Walk({ walk }: { walk: VibesWalk }) {
       </li>)}</ol>
       <div className="vibesWalkActions">
         <Button asChild size="large" shape="pill" variant="secondary">
-          <StartPlanLink stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Plan this</StartPlanLink>
+          <StartPlanLink planHref={plan} stops={walk.stops}><RouteIcon size={ICON_SIZE.inline} aria-hidden="true" /> Plan this</StartPlanLink>
         </Button>
         <Button asChild variant="ghost"><Link href="/social" prefetch={false}><UsersRound size={ICON_SIZE.inline} aria-hidden="true" /> See friends’ plans</Link></Button>
       </div>
@@ -68,7 +68,7 @@ function selectWalk(id: string, first: string | undefined) {
 }
 
 /** Every walk is in the first HTML. The browser's own radio group picks the one shown, before and after React starts. */
-export default function VibesWalks({ walks }: { walks: VibesWalk[] }) {
+export default function VibesWalks({ walks, plan }: { walks: VibesWalk[]; plan?: Route }) {
   const group = useId();
   const search = useSearchParams();
   const options = walks.filter((walk) => walk.stops.length > 0);
@@ -115,6 +115,6 @@ export default function VibesWalks({ walks }: { walks: VibesWalk[] }) {
         </ChipChoice>
       ))}
     </div>
-    {options.map((walk) => <Walk key={walk.id} walk={walk} />)}
+    {options.map((walk) => <Walk plan={plan} key={walk.id} walk={walk} />)}
   </section>;
 }
