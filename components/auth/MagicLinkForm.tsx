@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useState, type Ref } from "react";
+import { formFieldValue } from "@/lib/formFieldValue";
 import { Mail } from "lucide-react";
 import Link from "next/link";
 
@@ -43,16 +44,15 @@ export default function MagicLinkForm({
   const desktop = useDesktopApp();
   const inputId = useId();
   const messageId = useId();
-  const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | MagicLinkResult["status"]>("idle");
   const [message, setMessage] = useState("");
-  const valid = looksLikeEmail(email);
 
   const submit = useCallback(
-    async (event: React.FormEvent) => {
+    async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (disabled || status === "sending" || status === "sent") return;
-      if (!valid) {
+      const email = formFieldValue(event.currentTarget, "email");
+      if (!looksLikeEmail(email)) {
         setStatus("error");
         setMessage("Enter a valid email address.");
         return;
@@ -64,14 +64,13 @@ export default function MagicLinkForm({
       setStatus(result.status === "cancelled" ? "idle" : result.status);
       setMessage(result.message);
     },
-    [disabled, email, signInWithEmail, status, valid],
+    [disabled, signInWithEmail, status],
   );
 
   const cancel = useCallback(() => {
     cancelAuthAttempt();
     setStatus("idle");
     setMessage("");
-    setEmail("");
   }, [cancelAuthAttempt]);
 
   // The link would sign in the computer's browser and leave this window signed out.
@@ -99,14 +98,12 @@ export default function MagicLinkForm({
           inputMode="email"
           autoComplete="email"
           placeholder="you@example.com"
-          value={email}
           disabled={disabled || status === "sending" || status === "sent"}
           aria-invalid={status === "error"}
           aria-describedby={message ? messageId : undefined}
           onPointerDown={prepareBrowserSignIn}
           onKeyDown={prepareBrowserSignInFromKey}
-          onChange={(event) => {
-            setEmail(event.target.value);
+          onChange={() => {
             if (status === "error" || status === "rate_limited") {
               setStatus("idle");
               setMessage("");
@@ -126,7 +123,7 @@ export default function MagicLinkForm({
           <button
             type="button"
             className="authMagicLinkCancel"
-            onClick={cancel}
+            onClick={(event) => { event.currentTarget.form?.reset(); cancel(); }}
           >
             Cancel sign-in
           </button>

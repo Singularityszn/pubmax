@@ -50,6 +50,7 @@ export function usePendingMapEnter() {
 
 type SearchKeyboardOptions<T> = {
   query: string;
+  onQueryChange: (query: string) => void;
   querySettled: boolean;
   searchIndexLoading: boolean;
   items: readonly T[];
@@ -65,7 +66,7 @@ type SearchKeyboardOptions<T> = {
 };
 
 export function useMapSearchKeyboard<T>({
-  query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose,
+  query, onQueryChange, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose,
   pendingEnter: sharedEnter, disabled, defaultItem,
 }: SearchKeyboardOptions<T>) {
   const [active, setActive] = useState<string | null>(null);
@@ -100,6 +101,14 @@ export function useMapSearchKeyboard<T>({
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.nativeEvent.isComposing) return;
+      if (event.key === "Enter" && event.currentTarget.value !== query) {
+        event.preventDefault();
+        const next = event.currentTarget.value;
+        chooseActiveIndex(-1);
+        pendingEnter.write(next.trim() ? next : null);
+        onQueryChange(next);
+        return;
+      }
       const eventActive = findActive(activeRef.current);
       if ((event.key === "ArrowDown" || event.key === "ArrowUp") && mode === "toolbar") {
         setToolbarFocused(true);
@@ -147,7 +156,7 @@ export function useMapSearchKeyboard<T>({
         });
       }
     },
-    [activate, chooseActiveIndex, defaultItem, findActive, items, mode, onClose, pendingEnter, query, querySettled, searchIndexLoading, setToolbarFocused],
+    [activate, chooseActiveIndex, defaultItem, findActive, items, mode, onClose, onQueryChange, pendingEnter, query, querySettled, searchIndexLoading, setToolbarFocused],
   );
 
   return { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter };

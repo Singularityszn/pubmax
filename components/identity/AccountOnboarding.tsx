@@ -1,5 +1,6 @@
 "use client";
 
+import { formFieldValue } from "@/lib/formFieldValue";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -94,6 +95,10 @@ function availabilityCopy(availability: Availability): string | null {
   return null;
 }
 
+function presentedHandle(value: string) {
+  return value.trim().replace(/^@/, "").toLowerCase();
+}
+
 export function AccountOnboardingForm({
   dialogRef,
   handle,
@@ -105,6 +110,12 @@ export function AccountOnboardingForm({
   onSubmit,
 }: AccountOnboardingFormProps): React.JSX.Element {
   const status = availabilityCopy(availability);
+  const adoptHandle = (form: HTMLFormElement) => {
+    const value = presentedHandle(formFieldValue(form, "username"));
+    if (value === handle) return true;
+    onHandleChange(value);
+    return false;
+  };
   const canSubmit =
     availability === "available" && handle.trim().length > 0 && !busy;
   return (
@@ -127,9 +138,11 @@ export function AccountOnboardingForm({
 
         <form
           className="accountOnboardingForm"
+          onPointerDownCapture={(event) => adoptHandle(event.currentTarget)}
+          onKeyDownCapture={(event) => { if (event.key === "Enter") adoptHandle(event.currentTarget); }}
           onSubmit={(event) => {
             event.preventDefault();
-            if (canSubmit) onSubmit();
+            if (adoptHandle(event.currentTarget) && canSubmit) onSubmit();
           }}
         >
           <div className="accountOnboardingStep">
@@ -138,8 +151,15 @@ export function AccountOnboardingForm({
               <span className="accountOnboardingInputWrap">
                 <i aria-hidden="true">@</i>
                 <input
-                  value={handle}
-                  onChange={(event) => onHandleChange(event.target.value)}
+                  defaultValue={handle}
+                  onFocus={(event) => adoptHandle(event.currentTarget.form!)}
+                  onBlur={(event) => adoptHandle(event.currentTarget.form!)}
+                  onChange={(event) => {
+                    const input = event.currentTarget;
+                    const presented = presentedHandle(input.value);
+                    if (presented !== input.value) input.value = presented;
+                    onHandleChange(input.value);
+                  }}
                   autoComplete="username"
                   enterKeyHint="done"
                   autoCapitalize="none"
@@ -412,7 +432,7 @@ function AccountOnboardingForUser({
   }, [availability, handle]);
 
   const changeHandle = useCallback((value: string) => {
-    const presented = value.trim().replace(/^@/, "").toLowerCase();
+    const presented = presentedHandle(value);
     setHandle(presented);
     setCheckedHandle(null);
     setError(null);
