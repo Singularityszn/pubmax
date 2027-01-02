@@ -90,6 +90,9 @@ export declare function normaliseTicketmasterEvents(
   opts?: MapEventOpts,
 ): NormalisedEvents & { withdrawnIds: string[] };
 
+/** The ids a Discovery page says are cancelled or postponed. */
+export declare function withdrawnTicketmasterIds(payload: unknown): string[];
+
 /** Entries of a Luma discover page (`initialData.data.events`) as rows. */
 export declare function normaliseLumaEntries(
   entries: unknown,

@@ -27,6 +27,12 @@ const FOOTBALL_DATA_COMPETITIONS = {
 } as const;
 type CompetitionCode = keyof typeof FOOTBALL_DATA_COMPETITIONS;
 
+/** The league a stored fixture title names. Rows written before this release say "Champions League". */
+export function fixtureLeague(title: string): string {
+  const league = title.slice(title.lastIndexOf(" - ") + 3);
+  return league === "Champions League" ? FOOTBALL_DATA_COMPETITIONS.CL : league;
+}
+
 /**
  * UK football's Saturday 14:45-17:15 broadcast blackout: no pub can legally
  * screen a match kicking off inside it, so a row claiming one would be false.
@@ -121,13 +127,23 @@ type FootballDataMatch = {
   venue?: string;
 };
 
+/** Finished, cancelled or postponed. Read first, because such an entry needs no kickoff or teams. */
+function isOff(match: FootballDataMatch | null): boolean {
+  return /^(?:FINISHED|CANCELLED|POSTPONED)$/i.test(match?.status ?? "");
+}
+
+/** A tie with no teams drawn yet is readable. One with no team field or no real kickoff is not. */
+function isReadable(match: FootballDataMatch | null): boolean {
+  return typeof match?.utcDate === "string" && londonWallClockFromUtc(match.utcDate) !== null &&
+    match.homeTeam?.name !== undefined && match.awayTeam?.name !== undefined;
+}
+
 function normaliseFootballDataMatch(match: FootballDataMatch, competition: string): SportFixture | null {
   const utcDate = match.utcDate;
   const home = match.homeTeam?.name;
   const away = match.awayTeam?.name;
   if (!utcDate || !home || !away) return null;
-  const status = String(match.status ?? "").toUpperCase();
-  if (status === "FINISHED" || status === "CANCELLED" || status === "POSTPONED") return null;
+  if (isOff(match)) return null;
   const wall = londonWallClockFromUtc(utcDate);
   if (!wall || isFootballBlackoutKickoff(wall)) return null;
   const venue = typeof match.venue === "string" && match.venue.length > 0 ? match.venue : "TBC";
@@ -143,8 +159,8 @@ function normaliseFootballDataMatch(match: FootballDataMatch, competition: strin
   };
 }
 
-/** One league's answer. `listed` is false when the publisher has no match at all for these dates. */
-type LeagueRead = { fixtures: SportFixture[]; listed: boolean };
+/** Ids are `fd-<match id>`, as in a stored row. `unreadable` is set when an entry cannot even be named. */
+type LeagueRead = { fixtures: SportFixture[]; offIds: string[]; unreadIds: string[]; unreadable: boolean };
 
 async function fetchFootballDataCompetition(opts: LaneOpts, key: string, code: CompetitionCode): Promise<LeagueRead> {
   const fetchImpl = opts.fetchImpl ?? fetch;
@@ -166,42 +182,47 @@ async function fetchFootballDataCompetition(opts: LaneOpts, key: string, code: C
   }
   const payload = (await res.json()) as { matches?: FootballDataMatch[] } | null;
   const matches = payload?.matches;
-  if (!Array.isArray(matches) || matches.some((match) =>
-    typeof match?.utcDate !== "string" || match.homeTeam?.name === undefined || match.awayTeam?.name === undefined)) {
-    throw new Error("match list unreadable");
-  }
+  if (!Array.isArray(matches)) throw new Error("match list unreadable");
+  const named = (match: FootballDataMatch | null) => typeof match?.id === "number" ? [`fd-${match.id}`] : [];
+  const unread = matches.filter((match) => !isOff(match) && !isReadable(match));
   return {
-    fixtures: matches.flatMap((match) => normaliseFootballDataMatch(match, FOOTBALL_DATA_COMPETITIONS[code]) ?? [])
+    fixtures: matches.flatMap((match) => (isReadable(match) && normaliseFootballDataMatch(match, FOOTBALL_DATA_COMPETITIONS[code])) || [])
       .filter((fixture) => inWindow(fixture, opts.startMs, opts.endMs)),
-    listed: matches.length > 0,
+    offIds: matches.filter(isOff).flatMap(named),
+    unreadIds: unread.flatMap(named),
+    unreadable: unread.some((match) => named(match).length === 0),
   };
 }
 
 export type LiveSportFixtures = {
+  /** False without a key. football-data.org was not asked. */
+  configured: boolean;
   fixtures: SportFixture[];
-  /** True when football-data.org listed Premier League matches, moved and cancelled ones included. */
-  premierLeagueListed: boolean;
+  /** Matches that are over, cancelled or postponed. No stored row for them stands. */
+  offIds: string[];
+  /** Matches still listed that we could not read. Their stored rows stand. */
+  unreadIds: string[];
   /** Leagues that could not be read. Their stored rows stand. */
   failed: { competition: string; reason: string }[];
 };
 
 export async function fetchLiveSportFixtures(opts: FetchLiveSportFixturesOpts): Promise<LiveSportFixtures> {
   const key = readEnvKey("FOOTBALL_DATA_API_KEY");
-  const answer: LiveSportFixtures = { fixtures: [], premierLeagueListed: false, failed: [] };
+  const answer: LiveSportFixtures = { configured: key !== undefined, fixtures: [], offIds: [], unreadIds: [], failed: [] };
   if (!key) return answer;
   const lane = { ...opts, startMs: opts.now - POINT_ROW_GRACE_MS.sport, signal: AbortSignal.timeout(SPORT_LANE_TIMEOUT_MS) };
   const codes = Object.keys(FOOTBALL_DATA_COMPETITIONS) as CompetitionCode[];
   const reads = await Promise.allSettled(codes.map((code) => fetchFootballDataCompetition(lane, key, code)));
   reads.forEach((read, index) => {
-    if (read.status === "fulfilled") {
-      answer.fixtures.push(...read.value.fixtures);
-      if (codes[index] === "PL") answer.premierLeagueListed = read.value.listed;
-    } else {
-      answer.failed.push({
-        competition: FOOTBALL_DATA_COMPETITIONS[codes[index]!],
-        reason: read.reason instanceof Error ? read.reason.message : String(read.reason),
-      });
+    const competition = FOOTBALL_DATA_COMPETITIONS[codes[index]!];
+    if (read.status === "rejected") {
+      answer.failed.push({ competition, reason: read.reason instanceof Error ? read.reason.message : String(read.reason) });
+      return;
     }
+    answer.fixtures.push(...read.value.fixtures);
+    answer.offIds.push(...read.value.offIds);
+    answer.unreadIds.push(...read.value.unreadIds);
+    if (read.value.unreadable) answer.failed.push({ competition, reason: "a match could not be read" });
   });
   answer.fixtures = dedupeFixtures(answer.fixtures);
   return answer;

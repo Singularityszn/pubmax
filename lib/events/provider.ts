@@ -27,6 +27,13 @@ export type EventsProviderContext = {
 
 export type ProviderListings = { rows: WhatsOnRow[]; withdrawnIds: string[] };
 
+/** A read that failed part way. What it had already read as off still comes down. */
+export class RefreshReadError extends Error {
+  constructor(error: unknown, readonly withdrawnIds: string[]) {
+    super(error instanceof Error ? error.message : String(error));
+  }
+}
+
 export type EventsProvider = {
   /** Stable, human-readable provider name (also the log/attribution tag). */
   readonly name: string;

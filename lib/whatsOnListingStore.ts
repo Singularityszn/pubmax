@@ -380,6 +380,28 @@ export function whatsOnListingStore(): WhatsOnListingStore {
   return selectStore(memoryWhatsOnListingStore, supabaseWhatsOnListingStore);
 }
 
+/** Takes down listings their source has called off, without waiting for the next refresh. Says whether it worked. */
+export async function takeDownWhatsOnListings(listingIds: readonly string[]): Promise<boolean> {
+  const store = whatsOnListingStore();
+  if (store === unavailableProductionWhatsOnListingStore) return false;
+  if (store === memoryWhatsOnListingStore) {
+    for (const [kind, snap] of memoryKinds) {
+      memoryKinds.set(kind, { ...snap, rows: snap.rows.filter((row) => !listingIds.includes(row.id)) });
+    }
+    return true;
+  }
+  return guard({
+    context: "takeDown",
+    message: "takeDown failed - the next refresh removes the listings",
+    onError: () => false,
+    run: async () => {
+      const { error } = await requireSupabaseAdmin().from(TABLE).delete().in("payload->>id", [...listingIds]);
+      if (error) throw new Error(error.message);
+      return true;
+    },
+  });
+}
+
 export function __resetWhatsOnListingStore(): void {
   memoryKinds.clear();
 }

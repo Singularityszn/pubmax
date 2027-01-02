@@ -444,7 +444,8 @@ describe("live sport for a London reader", () => {
       });
       expect(result.kinds.find((kind) => kind.kind === "sport")?.error).toBeUndefined();
       const { rows } = await store.readAll();
-      expect(rows.length).toBeGreaterThan(0);
+      // With a key, a league football-data.org lists as empty is empty. The file never fills it in.
+      expect(rows.length > 0).toBe(licensed !== "empty");
       if (licensed === "unconfigured") {
         expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("no football fixtures"));
         expect(vi.mocked(fetch).mock.calls.every(([url]) => String(url).includes("api.github.com"))).toBe(true);
@@ -458,7 +459,6 @@ describe("live sport for a London reader", () => {
         expect(defined(arsenal[0]).detail).toContain(
           licensed === "ready" ? "Fixture per football-data.org" : "Fixture per OpenFootball",
         );
-        // football-data.org answers for the whole league, so an older file never adds a moved match.
         if (licensed !== "ready") {
           expect(pubRows.find((row) => row.title.includes("Bournemouth"))?.detail).toContain("Fixture per OpenFootball");
         }
@@ -472,6 +472,7 @@ describe("live sport for a London reader", () => {
 
   it.each<{
     licensedFailure: "all" | "PL" | "none";
+    /** The file is only read without a key, so this case has none. */
     openFootballFails: boolean;
     /** The file still lists a match that football-data.org called off before it went down. */
     calledOff?: boolean;
@@ -480,7 +481,6 @@ describe("live sport for a London reader", () => {
   }>([
     { licensedFailure: "all", openFootballFails: false },
     { licensedFailure: "none", openFootballFails: true },
-    { licensedFailure: "all", openFootballFails: true },
     { licensedFailure: "none", openFootballFails: false },
     { licensedFailure: "PL", openFootballFails: false },
     { licensedFailure: "PL", openFootballFails: false, calledOff: true },
@@ -493,7 +493,7 @@ describe("live sport for a London reader", () => {
     { licensedFailure: "all", openFootballFails: false, rugbyKickoff: "2026-08-24T17:00:00Z" },
     { licensedFailure: "all", openFootballFails: false, rugbyKickoff: "2026-09-04T19:00:00Z" },
   ])("keeps only the failed league's stored matches: %j", async ({ licensedFailure, openFootballFails, calledOff, footballKickoff, rugbyKickoff }) => {
-    vi.stubEnv("FOOTBALL_DATA_API_KEY", "test-key");
+    vi.stubEnv("FOOTBALL_DATA_API_KEY", openFootballFails ? "" : "test-key");
     vi.stubEnv("THESPORTSDB_API_KEY", rugbyKickoff ? "paid-test-key" : "");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -530,7 +530,7 @@ describe("live sport for a London reader", () => {
       const store = memoryStore();
       const stored = (id: string, title: string): WhatsOnRow => ({ ...kindRow("sport"), id, title, placeName: id });
       const league = stored("sport-fixture-fd-9-pub", "Leeds v Everton - Premier League");
-      const europe = stored("sport-fixture-fd-8-pub", "Arsenal v Inter - UEFA Champions League");
+      const europe = stored("sport-fixture-fd-8-pub", "Arsenal v Inter - Champions League");
       const file = stored("sport-fixture-of-a-pub", "Fulham v Brentford - Premier League");
       await store.replaceKind("sport", [league, europe, file], GENERATED);
       const result = await refreshWhatsOnListings({
@@ -552,7 +552,7 @@ describe("live sport for a London reader", () => {
       expect(after.filter((row) => row.title.startsWith("Arsenal v Chelsea") && licensedFailure !== "none")).toEqual([]);
       const left = after.filter((row) => [league, europe, file].some((old) => old.id === row.id));
       expect(left).toEqual([
-        ...(licensedFailure === "none" ? [] : [league]),
+        ...(openFootballFails || licensedFailure !== "none" ? [league] : []),
         ...(licensedFailure === "all" ? [europe] : []),
         ...(openFootballFails || licensedFailure !== "none" ? [file] : []),
       ]);

@@ -95,15 +95,24 @@ describe("live sport fixtures", () => {
     vi.unstubAllEnvs();
   });
 
-  it("fails a league whose match names no teams, and waits for a tie that is not drawn yet", async () => {
+  it("takes each match on its own: off, unreadable, or not drawn yet", async () => {
     stubSportKeys("test-key");
-    const read = (homeTeam: unknown) => fetchLiveSportFixtures({
+    const read = (...matches: unknown[]) => fetchLiveSportFixtures({
       now: NOW,
       endMs: NOW + NIGHTS_AHEAD_MS,
-      fetchImpl: async (input) => Response.json({ matches: String(input).includes("/CL/") ? [{ ...FOOTBALL_MATCH, homeTeam }] : [] }),
+      fetchImpl: async (input) => Response.json({ matches: String(input).includes("/CL/") ? matches : [] }),
     });
-    expect((await read(undefined)).failed.map(({ competition }) => competition)).toEqual(["UEFA Champions League"]);
-    expect(await read({ name: null })).toMatchObject({ failed: [], fixtures: [] });
+    const mixed = await read(
+      FOOTBALL_MATCH,
+      { id: 1, status: "CANCELLED" },
+      { ...FOOTBALL_MATCH, id: 2, homeTeam: undefined },
+      { ...FOOTBALL_MATCH, id: 3, utcDate: "TBC" },
+      { ...FOOTBALL_MATCH, id: 4, homeTeam: { name: null } },
+    );
+    expect(mixed).toMatchObject({ offIds: ["fd-1"], unreadIds: ["fd-2", "fd-3"], failed: [] });
+    expect(mixed.fixtures.map(({ id }) => id)).toEqual(["fd-77"]);
+    // With no id there is no single stored match to protect, so the league stands.
+    expect((await read(null)).failed.map(({ competition }) => competition)).toEqual(["UEFA Champions League"]);
     vi.unstubAllEnvs();
   });
 });

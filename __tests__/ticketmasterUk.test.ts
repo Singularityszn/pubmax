@@ -41,7 +41,7 @@ describe("fetchTicketmasterUkRows", () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     const fetchPage = (payload: unknown) => (async () => Response.json(payload)) as typeof fetch;
     await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 1, totalElements: 1 } }), pause: async () => {} })).rejects.toThrow("event list incomplete");
-    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 0, totalElements: 0 } }), pause: async () => {} })).resolves.toEqual({ rows: [], unreadIds: [] });
+    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 0, totalElements: 0 } }), pause: async () => {} })).resolves.toEqual({ rows: [], unreadIds: [], withdrawnIds: [] });
     const shortPage = discovery(() => ({ events: [tmEvent("short", 55.95, -3.18)], totalElements: 201 }));
     await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: shortPage.fetchImpl, pause: async () => {} })).rejects.toThrow("event list incomplete");
     const changingTotal = discovery((page) => page === 0

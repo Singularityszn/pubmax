@@ -42,7 +42,7 @@ describe("refreshLumaEvents", () => {
 
     expect(site.asked).toEqual(["https://luma.com/discover", "https://luma.com/london", "https://luma.com/london/map"]);
     expect(result.places).toEqual(["london"]);
-    expect(result.privateIds).toContain("evt-7FtT5TAMxdvrMST");
+    expect(result.withdrawnIds).toContain("evt-7FtT5TAMxdvrMST");
     expect(result.rows).toEqual([
       expect.objectContaining({
         kind: "event",
@@ -74,7 +74,7 @@ describe("refreshLumaEvents", () => {
       const restrictedPage = publicPage.replace(from, to);
       const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": publicPage, "/london/map": restrictedPage });
       const result = await refreshLumaEvents(NOW, { fetchImpl: site.fetchImpl, pause: noPause });
-      expect(result.privateIds).toContain("evt-xYi2h0H1Zlw4QmS");
+      expect(result.withdrawnIds).toContain("evt-xYi2h0H1Zlw4QmS");
       expect(result.rows.some((row) => row.sourceId === "evt-xYi2h0H1Zlw4QmS")).toBe(false);
     }
   });
