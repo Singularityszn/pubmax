@@ -70,7 +70,7 @@ export const localNorthDays: PubOffer[] = [
     exceptions: { ...holidays, "2027-01-02": [], "2027-01-04": [] },
   },
   {
-    venueId: "venue-glw-12qgst9", name: "The Jenny Burn",
+    venueId: "venue-glw-f7gdzg", name: "The Jenny Burn",
     area: "Glasgow", town: "Glasgow",
     address: "8 The Clyde Gateway, Glasgow, Glasgow City, G5 0BJ",
     lat: 55.838752, lng: -4.231225,

@@ -124,15 +124,11 @@
       "id": "venue-oxf-20k0ia"
     },
     {
-      "name": "Original Swan",
-      "id": "venue-oxf-bgoqjw"
-    },
-    {
       "name": "Everest Nepalese",
       "id": "venue-oxf-a7povx"
     }
   ],
-  "totalAccepted": 5,
+  "totalAccepted": 4,
   "repeats": 1,
   "duplicates": [
     {
@@ -208,7 +204,16 @@
       "matchedId": "way/140741973"
     }
   ],
-  "withdrawn": [],
+  "withdrawn": [
+    {
+      "id": "venue-oxf-bgoqjw",
+      "name": "Original Swan",
+      "sources": [
+        "https://camra.org.uk/pubs/postcode/ox4-4rq-600635"
+      ],
+      "reason": "today's source no longer states its name, address and drinks"
+    }
+  ],
   "permissionRejected": 0,
   "rejected": [
     {

@@ -4,16 +4,16 @@
   "sourceDateEpoch": 1798741557,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 827674,
-    "venues": 40755,
+    "rows": 827652,
+    "venues": 40747,
     "byStanding": {
-      "listed": 789175,
-      "estimate": 38499
+      "listed": 789158,
+      "estimate": 38494
     },
     "byLane": {
-      "listing-site": 368649,
+      "listing-site": 368632,
       "site-harvest": 419360,
-      "estimate": 38499,
+      "estimate": 38494,
       "drink-price-update": 1166
     }
   },

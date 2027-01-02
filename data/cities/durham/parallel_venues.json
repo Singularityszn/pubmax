@@ -36,7 +36,7 @@
           "excerpt": "Whitechurch Pub , in Durham"
         }
       ],
-      "observedAt": "2026-10-04T11:17:47.719Z",
+      "observedAt": "2027-01-02T14:11:45.323Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/DH1%203DN",
         "observedAt": "2026-10-04T11:17:47.773Z",
@@ -70,7 +70,7 @@
           "excerpt": "St John's College, 3 South Bailey, Durham, DH1 3RJ"
         }
       ],
-      "observedAt": "2026-10-04T11:17:47.719Z",
+      "observedAt": "2027-01-02T14:11:46.553Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/DH1%203RJ",
         "observedAt": "2026-10-04T11:17:47.808Z",
@@ -97,18 +97,10 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/place/durham-5528",
-          "excerpt": "Cuth's Bar Club , in Durham"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/place/durham-5528",
-          "excerpt": "12 South Bailey, Durham, DH1 3EE"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/place/durham-5528",
-          "excerpt": "2 Changing Beers Cask Ale"
+          "excerpt": "Cuth's Bar Club , in Durham 2 Changing Beers 0.1 miles from you 12 South Bailey, Durham, DH1 3EE"
         }
       ],
-      "observedAt": "2026-10-04T11:17:47.719Z",
+      "observedAt": "2027-01-02T14:11:46.438Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/DH1%203EE",
         "observedAt": "2026-10-04T11:17:47.843Z",
@@ -130,24 +122,15 @@
       "lng": -1.568888,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://camra.org.uk/pubs/place/durham-5528",
-        "https://dunelmclub.co.uk/about-dunelm-club/"
+        "https://camra.org.uk/pubs/place/durham-5528"
       ],
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/place/durham-5528",
-          "excerpt": "Dunelm Club Club , in Durham"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/place/durham-5528",
-          "excerpt": "55 Old Elvet, Durham, DH1 3HN"
-        },
-        {
-          "url": "https://dunelmclub.co.uk/about-dunelm-club/",
-          "excerpt": "a bar, dining room, snooker tables, library and private car park."
+          "excerpt": "Dunelm Club Club , in Durham Cask Ale not available 0.3 miles from you 55 Old Elvet, Durham, DH1 3HN"
         }
       ],
-      "observedAt": "2026-10-04T11:17:47.719Z",
+      "observedAt": "2027-01-02T14:11:46.438Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/DH1%203HN",
         "observedAt": "2026-10-04T11:17:47.868Z",
@@ -156,78 +139,6 @@
       },
       "runId": "trun_ce5fd53e0016415f8e7e90856351dec6",
       "id": "venue-dur-ftudml",
-      "provider": "parallel"
-    },
-    {
-      "name": "Cosy Club Durham",
-      "kind": "restaurant",
-      "address": "Unit R9, The Riverwalk, Durham, DH1 4SL",
-      "postcode": "DH1 4SL",
-      "locality": "Durham",
-      "website": "https://cosyclub.co.uk/location/durham/",
-      "lat": 54.776808,
-      "lng": -1.578695,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://cosyclub.co.uk/location/durham/"
-      ],
-      "evidence": [
-        {
-          "url": "https://cosyclub.co.uk/location/durham/",
-          "excerpt": "Cosy Club Durham is a riverside restaurant and bar serving breakfast, brunch, lunch, dinner and cocktails."
-        },
-        {
-          "url": "https://cosyclub.co.uk/location/durham/",
-          "excerpt": "Durham Unit R9 The Riverwalk, Durham, DH1 4SL"
-        }
-      ],
-      "observedAt": "2026-10-04T11:17:41.649Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/DH1%204SL",
-        "observedAt": "2026-10-04T11:17:41.735Z",
-        "postcode": "DH1 4SL",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415fb8242d40cc9c2cb4",
-      "id": "venue-dur-n4gbj0",
-      "provider": "parallel"
-    },
-    {
-      "name": "Turkish Kitchen Meze & Grill",
-      "kind": "restaurant",
-      "address": "66 Saddler Street, Durham DH1 3NP",
-      "postcode": "DH1 3NP",
-      "locality": "Durham",
-      "website": "https://turkishkitchendurham.co.uk/",
-      "lat": 54.776419,
-      "lng": -1.575233,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://www.turkishkitchendurham.co.uk/about"
-      ],
-      "evidence": [
-        {
-          "url": "https://www.turkishkitchendurham.co.uk/about",
-          "excerpt": "Turkish Kitchen Meze & Grill"
-        },
-        {
-          "url": "https://www.turkishkitchendurham.co.uk/about",
-          "excerpt": "66 Saddler Street, DurhamDH1 3NP"
-        },
-        {
-          "url": "https://www.turkishkitchendurham.co.uk/about",
-          "excerpt": "Drinks & Cocktails"
-        }
-      ],
-      "observedAt": "2026-10-04T11:18:41.240Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/DH1%203NP",
-        "observedAt": "2026-10-04T11:18:41.307Z",
-        "postcode": "DH1 3NP",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415fbedffbe4ceba9ead",
-      "id": "venue-dur-v0muyx",
       "provider": "parallel"
     },
     {
@@ -241,20 +152,19 @@
       "lng": -1.571205,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://www.thisisdurham.com/food-and-drink/hotel-indigo-rotunda-bar-p940391",
-        "https://durham.hotelindigo.com/rotunda-bar"
+        "https://www.thisisdurham.com/food-and-drink/hotel-indigo-rotunda-bar-p940391"
       ],
       "evidence": [
         {
           "url": "https://www.thisisdurham.com/food-and-drink/hotel-indigo-rotunda-bar-p940391",
-          "excerpt": "Hotel Indigo Rotunda Bar\nHotel Indigo 9 Old Elvet DURHAM County Durham DH1 3HL"
+          "excerpt": "Hotel Indigo Rotunda Bar Hotel Indigo Rotunda Bar Hotel Indigo 9 Old Elvet DURHAM County Durham DH1 3HL"
         },
         {
-          "url": "https://durham.hotelindigo.com/rotunda-bar",
-          "excerpt": "expertly mixed cocktails, locally brewed ales"
+          "url": "https://www.thisisdurham.com/food-and-drink/hotel-indigo-rotunda-bar-p940391",
+          "excerpt": "Hotel Indigo Rotunda Bar - Bar in DURHAM, Durham City - This is Durham Skip To Main Content"
         }
       ],
-      "observedAt": "2026-10-04T11:17:41.649Z",
+      "observedAt": "2027-01-02T14:11:28.758Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/DH1%203HL",
         "observedAt": "2026-10-04T12:21:02.811Z",
@@ -288,7 +198,7 @@
           "excerpt": "Expect craft beer on tap, creative cocktails, a carefully curated wine list and local spirits, including Durham Gin, in our vibrant Cast Iron Bar."
         }
       ],
-      "observedAt": "2026-10-04T11:19:33.350Z",
+      "observedAt": "2027-01-02T14:11:30.037Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/DH1%203JN",
         "observedAt": "2026-10-04T12:21:02.998Z",

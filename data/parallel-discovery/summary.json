@@ -12,8 +12,8 @@
     "cocktail-bar",
     "restaurant"
   ],
-  "oldestObservedAt": "2026-10-04T10:15:57.563Z",
-  "newestObservedAt": "2026-10-04T14:29:44.201Z",
+  "oldestObservedAt": "2027-01-02T14:11:25.357Z",
+  "newestObservedAt": "2027-01-02T14:17:03.222Z",
   "cities": [
     {
       "city": "birmingham",
@@ -31,10 +31,10 @@
       "pagesRead": 548,
       "researched": 2028,
       "added": 0,
-      "retained": 116,
+      "retained": 107,
       "duplicates": 33,
       "rejected": 1934,
-      "totalAccepted": 116,
+      "totalAccepted": 107,
       "usage": {
         "parallel": {
           "calls": 1527,
@@ -64,10 +64,10 @@
       "pagesRead": 500,
       "researched": 506,
       "added": 0,
-      "retained": 21,
+      "retained": 17,
       "duplicates": 5,
       "rejected": 560,
-      "totalAccepted": 24,
+      "totalAccepted": 20,
       "usage": {
         "parallel": {
           "calls": 328,
@@ -102,10 +102,10 @@
       "pagesRead": 872,
       "researched": 310,
       "added": 0,
-      "retained": 17,
+      "retained": 13,
       "duplicates": 11,
       "rejected": 460,
-      "totalAccepted": 20,
+      "totalAccepted": 15,
       "usage": {
         "parallel": {
           "calls": 261,
@@ -135,10 +135,10 @@
       "pagesRead": 1050,
       "researched": 143,
       "added": 0,
-      "retained": 33,
+      "retained": 31,
       "duplicates": 57,
       "rejected": 212,
-      "totalAccepted": 33,
+      "totalAccepted": 31,
       "usage": {
         "parallel": {
           "calls": 208,
@@ -173,10 +173,10 @@
       "pagesRead": 35,
       "researched": 49,
       "added": 0,
-      "retained": 8,
+      "retained": 6,
       "duplicates": 1,
       "rejected": 46,
-      "totalAccepted": 8,
+      "totalAccepted": 6,
       "usage": {
         "parallel": {
           "calls": 20,
@@ -320,10 +320,10 @@
       "pagesRead": 135,
       "researched": 20,
       "added": 0,
-      "retained": 5,
+      "retained": 4,
       "duplicates": 12,
       "rejected": 32,
-      "totalAccepted": 5,
+      "totalAccepted": 4,
       "usage": {
         "parallel": {
           "calls": 16,
@@ -353,10 +353,10 @@
       "pagesRead": 198,
       "researched": 7,
       "added": 0,
-      "retained": 4,
+      "retained": 3,
       "duplicates": 3,
       "rejected": 23,
-      "totalAccepted": 4,
+      "totalAccepted": 3,
       "usage": {
         "parallel": {
           "calls": 20,

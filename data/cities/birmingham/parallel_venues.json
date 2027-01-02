@@ -39,7 +39,7 @@
           "excerpt": "craft beer bar and cocktail bar."
         }
       ],
-      "observedAt": "2026-10-04T10:15:57.563Z",
+      "observedAt": "2027-01-02T14:11:25.580Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B4%206AA",
         "observedAt": "2026-10-04T10:15:57.629Z",
@@ -47,43 +47,6 @@
         "quality": 1
       },
       "id": "venue-bhm-1erud0f",
-      "provider": "parallel"
-    },
-    {
-      "name": "Smoke + Ash Edgbaston Village",
-      "kind": "restaurant",
-      "address": "12 Greenfield Crescent, Edgbaston Village, Birmingham B15 3AU",
-      "postcode": "B15 3AU",
-      "locality": "Birmingham",
-      "website": "https://www.smokeandashpizza.co.uk/",
-      "lat": 52.469874,
-      "lng": -1.922181,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://www.smokeandashpizza.co.uk/"
-      ],
-      "evidence": [
-        {
-          "url": "https://www.smokeandashpizza.co.uk/",
-          "excerpt": "Smoke + Ash Edgbaston Village"
-        },
-        {
-          "url": "https://www.smokeandashpizza.co.uk/",
-          "excerpt": "12 Greenfield Crescent, Edgbaston Village B15 3AU"
-        },
-        {
-          "url": "https://www.smokeandashpizza.co.uk/",
-          "excerpt": "quality wines + seasonal twists on classic cocktails."
-        }
-      ],
-      "observedAt": "2026-10-04T10:15:57.563Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B15%203AU",
-        "observedAt": "2026-10-04T10:15:57.651Z",
-        "postcode": "B15 3AU",
-        "quality": 1
-      },
-      "id": "venue-bhm-m8q2cy",
       "provider": "parallel"
     },
     {
@@ -113,7 +76,7 @@
           "excerpt": "a fantastic selection of wines and cocktails to accompany your tapas"
         }
       ],
-      "observedAt": "2026-10-04T10:15:57.563Z",
+      "observedAt": "2027-01-02T14:11:26.987Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B14%207SA",
         "observedAt": "2026-10-04T10:15:57.676Z",
@@ -139,14 +102,18 @@
       "evidence": [
         {
           "url": "https://luluwild.co.uk/",
-          "excerpt": "LULU WILD, UNIT 7 & 8 THE WATERS EDGE, BRINDLEY PLACE, BIRMINGHAM B1 2HP"
+          "excerpt": "Restaurant Birmingham | Brindleyplace | Lulu Wild Menus Bottomless Brunch Events & Hire Guides Contact Book a"
         },
         {
           "url": "https://luluwild.co.uk/",
-          "excerpt": "Visit our Chinese bar Broad Street and try some of our tempting cocktails for yourself."
+          "excerpt": "Hire Parties & celebrations Find Us At The Waters Edge Unit 7 & 8 The Waters Edge, Brindleyplace , Birmingham B1 2HP"
+        },
+        {
+          "url": "https://luluwild.co.uk/",
+          "excerpt": "for 2026/2027 16 Oct 2026 Hen Do Ideas in Birmingham: Brunch, Cocktails and a Night on the Canal 16 Oct 2026 Birthday Ideas in Birmingham"
         }
       ],
-      "observedAt": "2026-10-04T10:15:57.563Z",
+      "observedAt": "2027-01-02T14:11:25.464Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%202HP",
         "observedAt": "2026-10-04T10:15:57.767Z",
@@ -172,14 +139,10 @@
       "evidence": [
         {
           "url": "http://piccolinorestaurants.com/our-restaurants/birmingham",
-          "excerpt": "Located on Oozells Square in Birmingham, Piccolino boasts the finest ・ a fabulous cocktail bar."
-        },
-        {
-          "url": "http://piccolinorestaurants.com/our-restaurants/birmingham",
-          "excerpt": "Address 9 Brindley Place, Birmingham, B1 2HS."
+          "excerpt": "Piccolino Skip to main content Locations Menus Experiences Private Dining Club IR New Years Eve January Dining Offer Book A Table Situated amongst a mix of old and new architecture on trendy Oozells Square, Piccolino in Birmingham boasts an open kitchen, cocktail bar, and year-round alfresco terrace with a fully retractable roof. Birmingham 9 Brindley Place, Birmingham, B1 2HS"
         }
       ],
-      "observedAt": "2026-10-04T11:23:06.836Z",
+      "observedAt": "2027-01-02T14:11:29.334Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%202HS",
         "observedAt": "2026-10-04T11:23:06.970Z",
@@ -218,7 +181,7 @@
           "excerpt": "Offering a range of drinks, including expertly mixed cocktails, superb wines, flavourful craft beers"
         }
       ],
-      "observedAt": "2026-10-04T11:37:21.180Z",
+      "observedAt": "2027-01-02T14:11:25.611Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%201RD",
         "observedAt": "2026-10-04T11:37:21.249Z",
@@ -245,18 +208,10 @@
       "evidence": [
         {
           "url": "https://www.theginvault.com/",
-          "excerpt": "The Gin Vault Birmingham Cocktails Gins Craft Beers Spirits Tapas 045"
-        },
-        {
-          "url": "https://www.theginvault.com/",
-          "excerpt": "16 Gas Street Birmingham England United Kingdom B1 2JT"
-        },
-        {
-          "url": "https://www.theginvault.com/",
-          "excerpt": "Boasting 470+ _gins,_ Spirits, beer, cocktails & in-house tapas."
+          "excerpt": "The Gin Vault Bar & Kitchen Opening Hours: Monday: Closed Tuesday: 4 pm - 10 pm (Kitchen closed) Wednesday: 4 pm - 10 pm (Kitchen closed) Thursday: 4 pm - 10 pm (Kitchen closed) Friday: 12 pm - 1 am (12-7 pm food) Saturday: 12 pm - 1 am (12-7 pm food) Sunday: 3 pm - 9 pm (Kitchen closed) Find Us 16 Gas Street Birmingham England United Kingdom B1 2JT"
         }
       ],
-      "observedAt": "2026-10-04T11:23:05.435Z",
+      "observedAt": "2027-01-02T14:11:25.359Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%202JT",
         "observedAt": "2026-10-04T11:23:05.467Z",
@@ -294,7 +249,7 @@
           "excerpt": "Fervently serving quality beer & food Independent neighbourhood bar and kitchen in the Jewellery Quarter, Birmingham"
         }
       ],
-      "observedAt": "2026-10-04T11:23:05.435Z",
+      "observedAt": "2027-01-02T14:11:25.392Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%203HE",
         "observedAt": "2026-10-04T11:23:05.496Z",
@@ -328,7 +283,7 @@
           "excerpt": "Pan Asian dining, theatrical cocktails and a little snippet of magic for everyone who walks through our doors."
         }
       ],
-      "observedAt": "2026-10-04T11:32:06.173Z",
+      "observedAt": "2027-01-02T14:11:25.605Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%201RQ",
         "observedAt": "2026-10-04T11:32:06.256Z",
@@ -355,14 +310,14 @@
       "evidence": [
         {
           "url": "https://noelsbar.co.uk/",
-          "excerpt": "Noel's Bar & Restaurant – Mediterranean Dining in Birmingham 22 Waterfront Walk, Birmingham B1 1SN."
+          "excerpt": "Noel's Bar & Restaurant – Mediterranean Dining in Birmingham Skip to main content Skip to footer Sign up to our Newsletter 22 Waterfront Walk, Birmingham B1 1SN"
         },
         {
           "url": "https://noelsbar.co.uk/",
-          "excerpt": "Our bar offers a curated selection of signature cocktails, premium spirits, and fine wines"
+          "excerpt": "hosting a formal dinner, a relaxed gathering, or a sophisticated cocktail evening, our team works closely with you to create a memorable"
         }
       ],
-      "observedAt": "2026-10-04T11:32:06.173Z",
+      "observedAt": "2027-01-02T14:11:28.226Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%201SN",
         "observedAt": "2026-10-04T11:32:06.280Z",
@@ -404,7 +359,7 @@
           "excerpt": "Cocktails and aperitivo options"
         }
       ],
-      "observedAt": "2026-10-04T11:22:33.927Z",
+      "observedAt": "2027-01-02T14:11:25.644Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%201RF",
         "observedAt": "2026-10-04T11:22:33.995Z",
@@ -442,7 +397,7 @@
           "excerpt": "The drinks offering revolves around a superb wine list to suit every taste and pocket, complemented by a range of draught beer, and a wide selection of premium spirits and classic cocktails."
         }
       ],
-      "observedAt": "2026-10-04T11:24:04.406Z",
+      "observedAt": "2027-01-02T14:11:29.672Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B1%201RN",
         "observedAt": "2026-10-04T11:24:04.445Z",
@@ -451,46 +406,6 @@
       },
       "runId": "trun_ce5fd53e0016415fb3742b13f936cc85",
       "id": "venue-bhm-5ugg8f",
-      "provider": "parallel"
-    },
-    {
-      "name": "Tonight Josephine Birmingham",
-      "kind": "bar",
-      "address": "12 Burlington Arcade, Stephenson Street, Birmingham B2 4BL",
-      "postcode": "B2 4BL",
-      "locality": "Birmingham",
-      "website": "https://www.tonightjosephine.co.uk/bars/birmingham",
-      "lat": 52.478729,
-      "lng": -1.898873,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://www.tonightjosephine.co.uk/bars/birmingham",
-        "https://www.tonightjosephine.co.uk/bars/birmingham/occasions/bottomless-brunch",
-        "https://www.tonightjosephine.co.uk/"
-      ],
-      "evidence": [
-        {
-          "url": "https://www.tonightjosephine.co.uk/bars/birmingham",
-          "excerpt": "Welcome to Tonight Josephine Birmingham 12 Burlington Arcade, Birmingham, B24BL"
-        },
-        {
-          "url": "https://www.tonightjosephine.co.uk/bars/birmingham/occasions/bottomless-brunch",
-          "excerpt": "12 Burlington Arcade, Stephenson Street, Birmingham, Birmingham, B24BL, England"
-        },
-        {
-          "url": "https://www.tonightjosephine.co.uk/",
-          "excerpt": "Delicious cocktails and refreshing bubbles served up every day at your favourite bar."
-        }
-      ],
-      "observedAt": "2026-10-04T11:31:17.465Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B2%204BL",
-        "observedAt": "2026-10-04T11:31:03.106Z",
-        "postcode": "B2 4BL",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415f8255a2382b63b788",
-      "id": "venue-bhm-1xfnku0",
       "provider": "parallel"
     },
     {
@@ -520,7 +435,7 @@
           "excerpt": "a stylish, contemporary Italian restaurant, cocktail bar and late lounge"
         }
       ],
-      "observedAt": "2026-10-04T11:31:17.465Z",
+      "observedAt": "2027-01-02T14:11:29.884Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B2%205PG",
         "observedAt": "2026-10-04T11:31:17.525Z",
@@ -529,44 +444,6 @@
       },
       "runId": "trun_ce5fd53e0016415f8255a2382b63b788",
       "id": "venue-bhm-1kun1ot",
-      "provider": "parallel"
-    },
-    {
-      "name": "Riva Blu Birmingham",
-      "kind": "restaurant",
-      "address": "61-63 Temple Row, Birmingham B2 5LS",
-      "postcode": "B2 5LS",
-      "locality": "Birmingham",
-      "website": "https://rivablu.co.uk/locations/birmingham",
-      "lat": 52.480481,
-      "lng": -1.897691,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://rivablu.co.uk/locations/birmingham"
-      ],
-      "evidence": [
-        {
-          "url": "https://rivablu.co.uk/locations/birmingham",
-          "excerpt": "Riva Blu Birmingham"
-        },
-        {
-          "url": "https://rivablu.co.uk/locations/birmingham",
-          "excerpt": "Address 61-63 Temple Row Birmingham B2 5LS"
-        },
-        {
-          "url": "https://rivablu.co.uk/locations/birmingham",
-          "excerpt": "It also boasts an open kitchen, cocktail bar & large alfresco terrace"
-        }
-      ],
-      "observedAt": "2026-10-04T11:37:51.076Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B2%205LS",
-        "observedAt": "2026-10-04T11:30:55.730Z",
-        "postcode": "B2 5LS",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415faead2266930f7ae6",
-      "id": "venue-bhm-qjb1ok",
       "provider": "parallel"
     },
     {
@@ -592,7 +469,7 @@
           "excerpt": "39-40 Temple Street, Birmingham, B2 5DP"
         }
       ],
-      "observedAt": "2026-10-04T11:32:58.954Z",
+      "observedAt": "2027-01-02T14:11:25.703Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B2%205DP",
         "observedAt": "2026-10-04T11:30:55.707Z",
@@ -619,18 +496,14 @@
       "evidence": [
         {
           "url": "https://cosyclub.co.uk/location/birmingham-bennetts-hill",
-          "excerpt": "Standing proudly on Bennett’s Hill, you’ll find Cosy Club Birmingham."
+          "excerpt": "Cosy Club Birmingham? Yes, NCP New Street is a couple of minutes’ walk from our door. Opening Times Sunday - Wednesday 9:00AM - 11:00PM Thursday 9:00AM - 12:00AM Friday - Saturday 9:00AM - 1:00AM Call us Call us Finding Us How to get here Address 33 Bennetts Hill, Birmingham, B2 5SN"
         },
         {
           "url": "https://cosyclub.co.uk/location/birmingham-bennetts-hill",
-          "excerpt": "33 Bennetts Hill, Birmingham, B2 5SN"
-        },
-        {
-          "url": "https://cosyclub.co.uk/location/birmingham-bennetts-hill",
-          "excerpt": "expertly crafted cocktails"
+          "excerpt": "Cosy Club Birmingham Bennetts Hill | Brunch, Cocktails & All-Day Dining --> Locations Menus What's On Brunch NYE Events"
         }
       ],
-      "observedAt": "2026-10-04T11:23:06.530Z",
+      "observedAt": "2027-01-02T14:11:25.623Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B2%205SN",
         "observedAt": "2026-10-04T11:23:06.553Z",
@@ -639,44 +512,6 @@
       },
       "runId": "trun_ce5fd53e0016415f809beae859fc8ee8",
       "id": "venue-bhm-1bqf1d2",
-      "provider": "parallel"
-    },
-    {
-      "name": "The Oyster Club by Adam Stokes",
-      "kind": "restaurant",
-      "address": "43 Temple Street, Birmingham, B2 5DP",
-      "postcode": "B2 5DP",
-      "locality": "Birmingham",
-      "website": "https://www.the-oyster-club.co.uk/",
-      "lat": 52.480194,
-      "lng": -1.898811,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://www.the-oyster-club.co.uk/"
-      ],
-      "evidence": [
-        {
-          "url": "https://www.the-oyster-club.co.uk/",
-          "excerpt": "The Oyster Club by Adam Stokes."
-        },
-        {
-          "url": "https://www.the-oyster-club.co.uk/",
-          "excerpt": "43 Temple Street, Birmingham, B2 5DP"
-        },
-        {
-          "url": "https://www.the-oyster-club.co.uk/",
-          "excerpt": "Our newly launched Drinks List features Premium Cocktails, 2 for 1 House Cocktails, Mocktails and spirits, beers and softs"
-        }
-      ],
-      "observedAt": "2026-10-04T11:30:55.677Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B2%205DP",
-        "observedAt": "2026-10-04T11:30:55.707Z",
-        "postcode": "B2 5DP",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415fa8b531c2871fb307",
-      "id": "venue-bhm-177wc6c",
       "provider": "parallel"
     },
     {
@@ -695,18 +530,18 @@
       "evidence": [
         {
           "url": "https://sancarlo.co.uk/restaurants/birmingham/san-carlo-birmingham",
-          "excerpt": "San Carlo, Birmingham"
+          "excerpt": "Selfridges, Birmingham Fumo, Birmingham San Carlo, Birmingham BRISTOL San Carlo, Bristol CHESHIRE San Carlo, Alderley Edge"
         },
         {
           "url": "https://sancarlo.co.uk/restaurants/birmingham/san-carlo-birmingham",
-          "excerpt": "4 Temple St, Birmingham B2 5BN, UK"
+          "excerpt": "Opening Times Sunday - Thursday 12:00 - 22:00 Friday - Saturday 12:00 - 23:00 SAN CARLO 4 Temple St, Birmingham B2 5BN,"
         },
         {
           "url": "https://sancarlo.co.uk/restaurants/birmingham/san-carlo-birmingham",
-          "excerpt": "With refined interiors, attentive service and a carefully curated Italian wine list, San Carlo continues to define fine dining in the city."
+          "excerpt": "FIND OUT MORE New Autumn/Winter Cocktails at San Carlo A new cocktail season arrives at San Carlo from 1 October. Discover five new"
         }
       ],
-      "observedAt": "2026-10-04T11:30:55.677Z",
+      "observedAt": "2027-01-02T14:11:27.905Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B2%205BN",
         "observedAt": "2026-10-04T11:30:55.749Z",
@@ -740,7 +575,7 @@
           "excerpt": "Our lively cocktail bar shakes up a dynamic list of Schloss original creations and timeless favourites."
         }
       ],
-      "observedAt": "2026-10-04T11:23:12.445Z",
+      "observedAt": "2027-01-02T14:11:25.835Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%203AX",
         "observedAt": "2026-10-04T11:23:12.482Z",
@@ -778,7 +613,7 @@
           "excerpt": "A simple but well-executed cocktail menu is also available"
         }
       ],
-      "observedAt": "2026-10-04T11:23:12.445Z",
+      "observedAt": "2027-01-02T14:11:27.379Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%201QU",
         "observedAt": "2026-10-04T11:23:12.525Z",
@@ -817,7 +652,7 @@
           "excerpt": "With our extensive drinks menu which boasts craft beers, cocktails, wines and soft drinks"
         }
       ],
-      "observedAt": "2026-10-04T11:23:12.445Z",
+      "observedAt": "2027-01-02T14:11:30.828Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%203AP",
         "observedAt": "2026-10-04T11:23:12.591Z",
@@ -855,7 +690,7 @@
           "excerpt": "This two-floor Birmingham darts bar combines cutting-edge gameplay with expertly crafted cocktails"
         }
       ],
-      "observedAt": "2026-10-04T11:23:12.445Z",
+      "observedAt": "2027-01-02T14:11:25.697Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%201QS",
         "observedAt": "2026-10-04T11:23:12.635Z",
@@ -889,7 +724,7 @@
           "excerpt": "expertly crafted cocktails"
         }
       ],
-      "observedAt": "2026-10-04T11:27:30.043Z",
+      "observedAt": "2027-01-02T14:11:25.697Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%201QS",
         "observedAt": "2026-10-04T11:23:12.635Z",
@@ -927,7 +762,7 @@
           "excerpt": "Independent Traders Cocktails Craft beer DJ’s and live Music"
         }
       ],
-      "observedAt": "2026-10-04T11:27:30.043Z",
+      "observedAt": "2027-01-02T14:11:25.724Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%201RL",
         "observedAt": "2026-10-04T11:27:30.167Z",
@@ -949,20 +784,20 @@
       "lng": -1.901962,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://theatrixbirmingham.co.uk/",
-        "https://theatrixbirmingham.co.uk/contact"
+        "https://theatrixbirmingham.co.uk/contact",
+        "https://theatrixbirmingham.co.uk/"
       ],
       "evidence": [
         {
-          "url": "https://theatrixbirmingham.co.uk/",
-          "excerpt": "With our extensive drinks menu which boasts craft beers, cocktails, wines and soft drinks, everyone at Theatrix."
+          "url": "https://theatrixbirmingham.co.uk/contact",
+          "excerpt": "Theatrix Birmingham HOME ABOUT GALLERY FOOD & DRINKS EVENT SPACE CONTACT HOME ABOUT GALLERY FOOD & DRINKS EVENT SPACE CONTACT FOR ASSISTANCE, BOOKINGS OR MORE INFORMATION CONTACT OUR TEAM Email: enquiries@theatrixbirmingham.co.uk Telephone: 0121 233 9399 Address: Theatrix Birmingham, 130 Colmore Row Birmingham B3 3AP"
         },
         {
-          "url": "https://theatrixbirmingham.co.uk/contact",
-          "excerpt": "Address: Theatrix Birmingham, 130 Colmore Row Birmingham B3 3AP"
+          "url": "https://theatrixbirmingham.co.uk/",
+          "excerpt": "our extensive drinks menu which boasts craft beers, cocktails, wines and soft drinks, there really is something for everyone at Theatrix."
         }
       ],
-      "observedAt": "2026-10-04T11:30:34.727Z",
+      "observedAt": "2027-01-02T14:11:30.828Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%203AP",
         "observedAt": "2026-10-04T11:23:12.591Z",
@@ -996,7 +831,7 @@
           "excerpt": "103 Colmore Row , Birmingham, West Midlands B3 3AG."
         }
       ],
-      "observedAt": "2026-10-04T11:35:43.867Z",
+      "observedAt": "2027-01-02T14:11:30.614Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B3%203AG",
         "observedAt": "2026-10-04T11:35:43.922Z",
@@ -1023,14 +858,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/white-tower-birmingham-121450",
-          "excerpt": "White Tower, Birmingham - Traditional City-edge Pub"
+          "excerpt": "White Tower, Birmingham 126 Lawley Middleway, Boardsley, Birmingham, B4 7XP"
         },
         {
           "url": "https://camra.org.uk/pubs/white-tower-birmingham-121450",
-          "excerpt": "126 Lawley Middleway, Boardsley, Birmingham, B4 7XP."
+          "excerpt": "White Tower, Birmingham - Traditional Pub"
         }
       ],
-      "observedAt": "2026-10-04T11:30:45.184Z",
+      "observedAt": "2027-01-02T14:11:25.649Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B4%207XP",
         "observedAt": "2026-10-04T11:30:45.218Z",
@@ -1064,7 +899,7 @@
           "excerpt": "Family Owned Irish Pub in Birmingham"
         }
       ],
-      "observedAt": "2026-10-04T11:30:49.239Z",
+      "observedAt": "2027-01-02T14:11:29.694Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B5%206DY",
         "observedAt": "2026-10-04T11:22:53.874Z",
@@ -1091,14 +926,14 @@
       "evidence": [
         {
           "url": "https://www.redcorc.co.uk/",
-          "excerpt": "Address Redcorc Bar79A DigbethBirmingham, B5 6DY"
+          "excerpt": "Redcorc Bar is on Digbeth High Street in Birmingham, minutes from the Bullring, New Street and Moor Street, serving food and drink from open until late. ADDRESS Redcorc Bar 79A Digbeth Birmingham, B5 6DY"
         },
         {
           "url": "https://www.redcorc.co.uk/",
-          "excerpt": "Expect a warm Irish welcome, a bar stocked with everything from craft beer to properly made cocktails"
+          "excerpt": "INDUSTRY NIGHT VENUE HIRE LOYALTY CARD BOOK A TABLE ENQUIRY REDCORC BAR — IRISH PUB, FOOD & LIVE MUSIC IN DIGBETH, BIRMINGHAM MENU LIVE MUSIC"
         }
       ],
-      "observedAt": "2026-10-04T11:22:53.782Z",
+      "observedAt": "2027-01-02T14:11:25.975Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B5%206DY",
         "observedAt": "2026-10-04T11:22:53.874Z",
@@ -1107,40 +942,6 @@
       },
       "runId": "trun_ce5fd53e0016415fa7ded360b08b9172",
       "id": "venue-bhm-149m3ql",
-      "provider": "parallel"
-    },
-    {
-      "name": "The Loft",
-      "kind": "bar",
-      "address": "143 Bromsgrove St, Birmingham B5 6RG",
-      "postcode": "B5 6RG",
-      "locality": "Birmingham",
-      "website": "http://theloftbrum.co.uk/",
-      "lat": 52.47327,
-      "lng": -1.896162,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "http://theloftbrum.co.uk/"
-      ],
-      "evidence": [
-        {
-          "url": "http://theloftbrum.co.uk/",
-          "excerpt": "Address 143 Bromsgrove St, Birmingham B5 6RG"
-        },
-        {
-          "url": "http://theloftbrum.co.uk/",
-          "excerpt": "The Loft specialises in Premium Spirits, cocktails and beer."
-        }
-      ],
-      "observedAt": "2026-10-04T11:33:51.834Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B5%206RG",
-        "observedAt": "2026-10-04T11:33:51.858Z",
-        "postcode": "B5 6RG",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415f853983a47df88dc4",
-      "id": "venue-bhm-v0l7dk",
       "provider": "parallel"
     },
     {
@@ -1170,7 +971,7 @@
           "excerpt": "Unlimited cocktails, beer, wine or fizz."
         }
       ],
-      "observedAt": "2026-10-04T11:30:54.316Z",
+      "observedAt": "2027-01-02T14:11:26.039Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B5%204BW",
         "observedAt": "2026-10-04T11:30:54.336Z",
@@ -1179,40 +980,6 @@
       },
       "runId": "trun_ce5fd53e0016415f93cc9a3e77bccf25",
       "id": "venue-bhm-1q1evep",
-      "provider": "parallel"
-    },
-    {
-      "name": "Bill’s Bullring",
-      "kind": "restaurant",
-      "address": "Bullring Shopping Centre, Birmingham B5 4BE",
-      "postcode": "B5 4BE",
-      "locality": "Birmingham",
-      "website": "https://bills-website.co.uk/restaurants/bullring",
-      "lat": 52.47762,
-      "lng": -1.894871,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://bills-website.co.uk/restaurants/bullring"
-      ],
-      "evidence": [
-        {
-          "url": "https://bills-website.co.uk/restaurants/bullring",
-          "excerpt": "Bill's Bullring Restaurant, Bullring Shopping Centre, Birmingham B5 4BE"
-        },
-        {
-          "url": "https://bills-website.co.uk/restaurants/bullring",
-          "excerpt": "Or, if you fancy a drink, grab one of our delicious cocktails."
-        }
-      ],
-      "observedAt": "2026-10-04T11:22:14.735Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B5%204BE",
-        "observedAt": "2026-10-04T11:22:14.837Z",
-        "postcode": "B5 4BE",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415f868767b8475a33bd",
-      "id": "venue-bhm-1ygxo0w",
       "provider": "parallel"
     },
     {
@@ -1238,7 +1005,7 @@
           "excerpt": "Aston Hall Road, Aston, Birmingham, B6 7JU"
         }
       ],
-      "observedAt": "2026-10-04T11:22:51.660Z",
+      "observedAt": "2027-01-02T14:11:27.063Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B6%207JU",
         "observedAt": "2026-10-04T11:22:36.395Z",
@@ -1265,18 +1032,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/digger-inn-birmingham-121443",
-          "excerpt": "Digger Inn, Birmingham"
+          "excerpt": "Digger Inn, Birmingham (Diggers) Moor Lane, Witton, Birmingham, B6 7AE"
         },
         {
           "url": "https://camra.org.uk/pubs/digger-inn-birmingham-121443",
-          "excerpt": "Community pub in Witton with garden, parking & event nights."
-        },
-        {
-          "url": "https://camra.org.uk/pubs/digger-inn-birmingham-121443",
-          "excerpt": "Moor Lane, Witton, Birmingham, B6 7AE"
+          "excerpt": "Digger Inn, Birmingham - Community Pub"
         }
       ],
-      "observedAt": "2026-10-04T11:24:12.073Z",
+      "observedAt": "2027-01-02T14:11:26.974Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B6%207AE",
         "observedAt": "2026-10-04T11:24:12.120Z",
@@ -1303,10 +1066,10 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/place/witton-west-midlands-19168",
-          "excerpt": "Sacred Heart Sacred Heart Club, in Birmingham Cask Ale 28 Grange Road, Aston, Birmingham, B6 6LA"
+          "excerpt": "Sacred Heart Club , in Birmingham Cask Ale not available 0.6 miles from you 28 Grange Road, Aston, Birmingham, B6 6LA"
         }
       ],
-      "observedAt": "2026-10-04T11:24:12.073Z",
+      "observedAt": "2027-01-02T14:11:28.234Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B6%206LA",
         "observedAt": "2026-10-04T11:24:12.204Z",
@@ -1344,7 +1107,7 @@
           "excerpt": "Jamaican bar and restaurant in the heart of Aston."
         }
       ],
-      "observedAt": "2026-10-04T11:22:36.202Z",
+      "observedAt": "2027-01-02T14:11:28.065Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B6%204DT",
         "observedAt": "2026-10-04T11:22:36.246Z",
@@ -1382,7 +1145,7 @@
           "excerpt": "Irish hotel, bistro and sports bar"
         }
       ],
-      "observedAt": "2026-10-04T11:23:11.422Z",
+      "observedAt": "2027-01-02T14:11:28.998Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B7%205EP",
         "observedAt": "2026-10-04T11:22:41.971Z",
@@ -1416,7 +1179,7 @@
           "excerpt": "Shanahans B&B with Sports Bar features a restaurant, bar and free WiFi."
         }
       ],
-      "observedAt": "2026-10-04T11:23:12.629Z",
+      "observedAt": "2027-01-02T14:11:31.574Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B7%205EP",
         "observedAt": "2026-10-04T11:22:41.971Z",
@@ -1450,7 +1213,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members."
         }
       ],
-      "observedAt": "2026-10-04T11:34:56.907Z",
+      "observedAt": "2027-01-02T14:11:29.224Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B8%202BA",
         "observedAt": "2026-10-04T11:30:35.510Z",
@@ -1485,7 +1248,7 @@
           "excerpt": "This Club serves 2 changing beers and 0 regular beers."
         }
       ],
-      "observedAt": "2026-10-04T11:22:17.873Z",
+      "observedAt": "2027-01-02T14:11:29.525Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B8%201RS",
         "observedAt": "2026-10-04T11:22:17.894Z",
@@ -1523,7 +1286,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members."
         }
       ],
-      "observedAt": "2026-10-04T11:23:52.219Z",
+      "observedAt": "2027-01-02T14:11:30.223Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B8%202HF",
         "observedAt": "2026-10-04T11:23:52.284Z",
@@ -1550,14 +1313,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/bainsys-bar-birmingham-121245",
-          "excerpt": "Bainsy's Bar, Birmingham - Traditional Fans' Pub"
+          "excerpt": "Bainsy's Bar, Birmingham 35 Lower Dartmouth Street, Small Heath, Birmingham, B9 4LG"
         },
         {
           "url": "https://camra.org.uk/pubs/bainsys-bar-birmingham-121245",
-          "excerpt": "Traditional Small Heath pub popular with Birmingham City fans; Open 35 Lower Dartmouth Street, Small Heath, Birmingham, B9 4LG"
+          "excerpt": "Bainsy's Bar, Birmingham - Traditional Pub"
         }
       ],
-      "observedAt": "2026-10-04T11:32:49.252Z",
+      "observedAt": "2027-01-02T14:11:31.049Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B9%204LG",
         "observedAt": "2026-10-04T11:32:49.285Z",
@@ -1595,7 +1358,7 @@
           "excerpt": "Sophy Digbeth is where Birmingham's artistic spirit meets luxury nightlife."
         }
       ],
-      "observedAt": "2026-10-04T11:22:38.297Z",
+      "observedAt": "2027-01-02T14:11:29.908Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B9%204AA",
         "observedAt": "2026-10-04T11:22:38.334Z",
@@ -1629,7 +1392,7 @@
           "excerpt": "Cocktails, signature cocktails, draught beer and a huge range of spirits – including our own pale ale and cider on draught."
         }
       ],
-      "observedAt": "2026-10-04T11:34:35.709Z",
+      "observedAt": "2027-01-02T14:11:26.174Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B9%204AA",
         "observedAt": "2026-10-04T11:22:38.334Z",
@@ -1664,7 +1427,7 @@
           "excerpt": "Address: The Mockingbird Cinema Mockingbird House The Custard Factory Gibb St, Deritend Birmingham B9 4AA"
         }
       ],
-      "observedAt": "2026-10-04T11:32:09.410Z",
+      "observedAt": "2027-01-02T14:11:26.015Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B9%204AA",
         "observedAt": "2026-10-04T11:22:38.334Z",
@@ -1673,40 +1436,6 @@
       },
       "runId": "trun_ce5fd53e0016415fbfe3f42718b0d129",
       "id": "venue-bhm-1t9h9vl",
-      "provider": "parallel"
-    },
-    {
-      "name": "Mama Roux's",
-      "kind": "bar",
-      "address": "Lower Trinity Street, Digbeth, Birmingham, B9 4AG",
-      "postcode": "B9 4AG",
-      "locality": "Birmingham",
-      "website": "https://www.mamarouxs.co.uk/",
-      "lat": 52.47518,
-      "lng": -1.881848,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://www.mamarouxs.co.uk/"
-      ],
-      "evidence": [
-        {
-          "url": "https://www.mamarouxs.co.uk/",
-          "excerpt": "Mama Roux's, Lower Trinity Street, Digbeth, Birmingham, B9 4AG."
-        },
-        {
-          "url": "https://www.mamarouxs.co.uk/",
-          "excerpt": "[DJs] [LIVE MUSIC] [PERFORMERS] [COCKTAILS]"
-        }
-      ],
-      "observedAt": "2026-10-04T11:23:39.187Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B9%204AG",
-        "observedAt": "2026-10-04T11:23:39.282Z",
-        "postcode": "B9 4AG",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415f96a9cd9ac7860080",
-      "id": "venue-bhm-11u02mu",
       "provider": "parallel"
     },
     {
@@ -1736,7 +1465,7 @@
           "excerpt": "Offering a small but perfectly formed wine list forever changing and evolving."
         }
       ],
-      "observedAt": "2026-10-04T11:31:12.053Z",
+      "observedAt": "2027-01-02T14:11:26.454Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B9%204AA",
         "observedAt": "2026-10-04T11:22:38.334Z",
@@ -1774,7 +1503,7 @@
           "excerpt": "The Club takes pride in our drinks as we offer a consistently excellent pint"
         }
       ],
-      "observedAt": "2026-10-04T11:23:01.446Z",
+      "observedAt": "2027-01-02T14:11:30.525Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B11%202EX",
         "observedAt": "2026-10-04T11:23:01.485Z",
@@ -1796,20 +1525,19 @@
       "lng": -1.903832,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://birmingham.camra.org.uk/pubguide",
-        "https://macbirmingham.co.uk/food-and-drink"
+        "https://birmingham.camra.org.uk/pubguide"
       ],
       "evidence": [
         {
           "url": "https://birmingham.camra.org.uk/pubguide",
-          "excerpt": "Midland Art Centre Arena Bar Email ku.oc.stracam@ofni Telephone (0121) 446 3232 Cannon Hill Park Birmingham B12 9QH Closing times may vary according to what functions are on."
+          "excerpt": "Midland Art Centre Arena Bar ku.oc.stracam@ofni (0121) 446 3232 Cannon Hill Park Birmingham B12 9QH"
         },
         {
-          "url": "https://macbirmingham.co.uk/food-and-drink",
-          "excerpt": "Beer, Wine and Cider Explore our hand-picked range of craft beers, ales, wines and ciders, including locally brewed favourites."
+          "url": "https://birmingham.camra.org.uk/pubguide",
+          "excerpt": "area both inside and on a balcony outside. The food is typical pub grub. Midland Art Centre Arena Bar ku.oc.stracam@ofni (0121) 446 3232"
         }
       ],
-      "observedAt": "2026-10-04T11:30:31.456Z",
+      "observedAt": "2027-01-02T14:11:31.985Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B12%209QH",
         "observedAt": "2026-10-04T11:30:31.573Z",
@@ -1847,7 +1575,7 @@
           "excerpt": "Cannon Hill Park Birmingham B12 9QH"
         }
       ],
-      "observedAt": "2026-10-04T11:32:38.714Z",
+      "observedAt": "2027-01-02T14:11:26.105Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B12%209QH",
         "observedAt": "2026-10-04T11:30:31.573Z",
@@ -1885,7 +1613,7 @@
           "excerpt": "We serve hearty, well-loved food, pour a great pint, and create a lively atmosphere that brings people together."
         }
       ],
-      "observedAt": "2026-10-04T11:22:30.443Z",
+      "observedAt": "2027-01-02T14:11:27.065Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B13%208DD",
         "observedAt": "2026-10-04T11:22:30.512Z",
@@ -1923,7 +1651,7 @@
           "excerpt": "Vibrant cocktails."
         }
       ],
-      "observedAt": "2026-10-04T11:22:30.443Z",
+      "observedAt": "2027-01-02T14:11:29.320Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B13%208DD",
         "observedAt": "2026-10-04T11:22:30.512Z",
@@ -1935,9 +1663,9 @@
       "provider": "parallel"
     },
     {
-      "name": "Sabai Sabai Moseley Village",
+      "name": "Sabai Sabai",
       "kind": "restaurant",
-      "address": "25 Woodbridge Rd, Moseley, Birmingham, B13 8EH",
+      "address": "25 Woodbridge Rd, Moseley, B13 8EH",
       "postcode": "B13 8EH",
       "locality": "Birmingham",
       "website": "https://www.sabaisabai.com/moseley-village",
@@ -1950,14 +1678,14 @@
       "evidence": [
         {
           "url": "https://www.sabaisabai.com/moseley-village",
-          "excerpt": "Sabai Sabai Moseley Village 25 Woodbridge Rd, Moseley, Birmingham, B13 8EH"
+          "excerpt": "Sabai Sabai Skip to main content Hit enter to search or ESC to close Search Close Search Menu Locations Birmingham Central Harborne Moseley Solihull Stratford-Upon-Avon Rewards Club Takeaway Christmas 2026 Gift Vouchers Book Now FAQs facebook instagram Moseley Village Woodbridge Rd Family Run Since 2003 Opening Times 0121 449 4498 Takeaway 20% Off Dining Experiences 25 Woodbridge Rd, Moseley, B13 8EH"
         },
         {
           "url": "https://www.sabaisabai.com/moseley-village",
-          "excerpt": "Wine List Wines from around the world View wine menu Drinks Menu Selection of spritz, beers and spirits"
+          "excerpt": "menus Á La Carte The Original Sabai Sabai Flavour View menu Wine List Wines from around the world View wine menu Drinks Menu Selection"
         }
       ],
-      "observedAt": "2026-10-04T11:32:13.265Z",
+      "observedAt": "2027-01-02T14:11:26.972Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B13%208EH",
         "observedAt": "2026-10-04T11:32:12.422Z",
@@ -1965,7 +1693,7 @@
         "quality": 1
       },
       "runId": "trun_ce5fd53e0016415f90da9c9e54cf63c0",
-      "id": "venue-bhm-y35s5f",
+      "id": "venue-bhm-1a1fapj",
       "provider": "parallel"
     },
     {
@@ -1984,18 +1712,10 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/place/moseley-12232",
-          "excerpt": "Moseley All Services Club Moseley All Services Club Club , in Moseley"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/place/moseley-12232",
-          "excerpt": "1 Regular Beer Cask Ale"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/place/moseley-12232",
-          "excerpt": "91 Church Road, Moseley, B13 9EA"
+          "excerpt": "Moseley All Services Club Moseley All Services Club Club , in Moseley 1 Regular Beer 0.3 miles from you 91 Church Road, Moseley, B13 9EA"
         }
       ],
-      "observedAt": "2026-10-04T11:37:42.016Z",
+      "observedAt": "2027-01-02T14:11:31.102Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B13%209EA",
         "observedAt": "2026-10-04T11:37:42.083Z",
@@ -2034,7 +1754,7 @@
           "excerpt": "This Club serves 1 changing beer and 2 regular beers."
         }
       ],
-      "observedAt": "2026-10-04T11:36:08.503Z",
+      "observedAt": "2027-01-02T14:11:31.985Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B14%206DT",
         "observedAt": "2026-10-04T11:36:09.720Z",
@@ -2061,18 +1781,18 @@
       "evidence": [
         {
           "url": "https://www.lasante23.com/",
-          "excerpt": "Welcome to La Santé, a small independent French Bistro & Wine Bar."
+          "excerpt": "New Years Eve Party Thu, Dec 31 La Santé Deli & bar More info Details Christmas Eve Party Thu, Dec 24"
         },
         {
           "url": "https://www.lasante23.com/",
-          "excerpt": "Unit 1, Kings Court, Kings Heath, Birmingham, B14 7JZ"
+          "excerpt": "you. Party size 2 guests Date Time Find a Table Address La Sante Unit 1, Kings Court, Kings Heath, Birmingham, B14 7JZ"
         },
         {
           "url": "https://www.lasante23.com/",
-          "excerpt": "Our menu features classic bistro favourites, small plates to share, and a carefully chosen wine list"
+          "excerpt": "Réveillon - New Years Eve Party Thu, Dec 31 La Santé Deli & bar More info Details Christmas Eve Party Thu, Dec 24 La Santé Deli & bar"
         }
       ],
-      "observedAt": "2026-10-04T11:22:59.368Z",
+      "observedAt": "2027-01-02T14:11:27.056Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B14%207JZ",
         "observedAt": "2026-10-04T11:22:59.471Z",
@@ -2099,18 +1819,18 @@
       "evidence": [
         {
           "url": "https://www.smokeandashpizza.co.uk/",
-          "excerpt": "Smoke + Ash Kings Heath"
+          "excerpt": "just get in touch. FOOD DRINKS Smoke + Ash Kings Heath Kings Heath has its own energy. Set in the heart of the neighbourhood,"
         },
         {
           "url": "https://www.smokeandashpizza.co.uk/",
-          "excerpt": "21 York Rd, King's Heath, Birmingham B14 7SA"
+          "excerpt": "Wednesday 5-9pm Thursday 5-9pm Friday 5-10pm Saturday 12-10pm Sunday 2-8pm 21 York Rd, King's Heath, Birmingham B14 7SA"
         },
         {
           "url": "https://www.smokeandashpizza.co.uk/",
-          "excerpt": "Join us for cocktails, wine, and whisky before, after, or instead of pizza."
+          "excerpt": "Neapolitan style pizza, quality wines + seasonal twists on classic cocktails. KINGS HEATH OPENING TIMES Monday CLOSED Tuesday CLOSED Wednesday"
         }
       ],
-      "observedAt": "2026-10-04T11:22:59.368Z",
+      "observedAt": "2027-01-02T14:11:25.357Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B14%207SA",
         "observedAt": "2026-10-04T11:22:59.439Z",
@@ -2137,18 +1857,14 @@
       "evidence": [
         {
           "url": "https://boombattlebar.com/uk/birmingham-broad-street/",
-          "excerpt": "BOOM BATTLE BAR BIRMINGHAM BROAD STREET"
+          "excerpt": "BOOM BATTLE BAR BIRMINGHAM BROAD STREET Address Unit 7, Five Ways Broad Street, Birmingham, B15 1DA."
         },
         {
           "url": "https://boombattlebar.com/uk/birmingham-broad-street/",
-          "excerpt": "Unit 7, Five Ways Broad Street, Birmingham, B15 1DA."
-        },
-        {
-          "url": "https://boombattlebar.com/uk/birmingham-broad-street/",
-          "excerpt": "We’re now pouring £5 pints of BOOM Lager and £5 glasses of Prosecco."
+          "excerpt": "Games & Activity Bar in Birmingham Broad Street | BOOM BATTLE BAR Birmingham Broad Street Select a city Europe UK Bath Birmingham Broad"
         }
       ],
-      "observedAt": "2026-10-04T11:23:55.716Z",
+      "observedAt": "2027-01-02T14:11:26.210Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%201DA",
         "observedAt": "2026-10-04T11:23:06.161Z",
@@ -2191,7 +1907,7 @@
           "excerpt": "No real ale available but Doom Bar on keg."
         }
       ],
-      "observedAt": "2026-10-04T11:35:36.432Z",
+      "observedAt": "2027-01-02T14:11:26.568Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%201EJ",
         "observedAt": "2026-10-04T11:35:36.469Z",
@@ -2213,23 +1929,25 @@
       "lng": -1.927696,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://www.edgbastonparkhotel.com/dining"
+        "https://www.edgbastonparkhotel.com/dining",
+        "https://www.edgbastonparkhotel.com/rooms/executive-room/",
+        "https://www.edgbastonparkhotel.com/"
       ],
       "evidence": [
         {
           "url": "https://www.edgbastonparkhotel.com/dining",
-          "excerpt": "1900 Restaurant and Bar At Edgbaston Park Hotel"
+          "excerpt": "finest food and drink Scroll down 1900 Restaurant and Bar At Edgbaston Park Hotel, we pride ourselves on serving feel-good"
         },
         {
-          "url": "https://www.edgbastonparkhotel.com/dining",
-          "excerpt": "53 Edgbaston Park Road, Birmingham B15 2RS United Kingdom"
+          "url": "https://www.edgbastonparkhotel.com/rooms/executive-room/",
+          "excerpt": "guests. View room Get in touch 0121 414 8888 enquiries@edgbastonparkhotel.com 53 Edgbaston Park Road, Birmingham B15 2RS"
         },
         {
-          "url": "https://www.edgbastonparkhotel.com/dining",
-          "excerpt": "Sip vegan and English wines, plus delicious non-alcoholic options."
+          "url": "https://www.edgbastonparkhotel.com/",
+          "excerpt": "Birmingham’s finest food and drink every day, plus a dazzling array of wines, beers, and non-alcoholic drinks. View our food menus Better Direct"
         }
       ],
-      "observedAt": "2026-10-04T11:35:36.432Z",
+      "observedAt": "2027-01-02T14:11:26.956Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%202RS",
         "observedAt": "2026-10-04T11:35:36.530Z",
@@ -2267,7 +1985,7 @@
           "excerpt": "beer, ciders, prosecco, wine, cocktails, towers, spirits"
         }
       ],
-      "observedAt": "2026-10-04T11:22:35.921Z",
+      "observedAt": "2027-01-02T14:11:26.476Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%201SU",
         "observedAt": "2026-10-04T11:22:36.059Z",
@@ -2305,7 +2023,7 @@
           "excerpt": "The club offers an extensive wine menu, with over 30 bins hand selected by our Food and Beverage Team"
         }
       ],
-      "observedAt": "2026-10-04T11:22:35.921Z",
+      "observedAt": "2027-01-02T14:11:29.289Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%203TB",
         "observedAt": "2026-10-04T11:22:36.100Z",
@@ -2327,20 +2045,19 @@
       "lng": -1.915283,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://varanasi.uk/birmingham/",
-        "https://varanasi.uk/birmingham/contact"
+        "https://varanasi.uk/birmingham/"
       ],
       "evidence": [
         {
           "url": "https://varanasi.uk/birmingham/",
-          "excerpt": "Cocktails at Varanasi Birmingham."
+          "excerpt": "Varanasi Birmingham 184 Broad Street Birmingham B15 1DA"
         },
         {
-          "url": "https://varanasi.uk/birmingham/contact",
-          "excerpt": "184 Broad Street, Birmingham, B15 1DA"
+          "url": "https://varanasi.uk/birmingham/",
+          "excerpt": "flavour combinations you will not have had before. Drinks & cocktails The bar Private dining ◆ Where Exquisite Dining meets Enduring"
         }
       ],
-      "observedAt": "2026-10-04T11:30:45.978Z",
+      "observedAt": "2027-01-02T14:11:26.400Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%201DA",
         "observedAt": "2026-10-04T11:23:06.161Z",
@@ -2362,20 +2079,23 @@
       "lng": -1.916979,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://www.parkregisbirmingham.co.uk/wp-content/uploads/2023/04/Private-Dining-Brochure-V2.pdf",
         "https://www.parkregisbirmingham.co.uk/compendium"
       ],
       "evidence": [
         {
-          "url": "https://www.parkregisbirmingham.co.uk/wp-content/uploads/2023/04/Private-Dining-Brochure-V2.pdf",
-          "excerpt": "We are home to 1565 Bar & Terrace which has an extensive menu of creative cocktails, food, and a range of luxury Afternoon Teas."
+          "url": "https://www.parkregisbirmingham.co.uk/compendium",
+          "excerpt": "all we have to offer. Try our 1565 Bar and Terrace – Level 4 We serve up some of the best locally served dishes"
         },
         {
           "url": "https://www.parkregisbirmingham.co.uk/compendium",
-          "excerpt": "Park Regis Birmingham 160 Broad Street B15 1DT"
+          "excerpt": "Name Email Address I have read and agree to the privacy policy Subscribe Park Regis Birmingham 160 Broad Street B15 1DT"
+        },
+        {
+          "url": "https://www.parkregisbirmingham.co.uk/compendium",
+          "excerpt": "Please note we offer all day dining from 07:00/22:00 in the 1565 Bar & Terrace. Visit Bar & Terrace page In-Room Dining In room dining is"
         }
       ],
-      "observedAt": "2026-10-04T11:30:48.856Z",
+      "observedAt": "2027-01-02T14:11:27.241Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B15%201DT",
         "observedAt": "2026-10-04T11:30:48.884Z",
@@ -2402,10 +2122,14 @@
       "evidence": [
         {
           "url": "https://www.lghhm.com/hotel/birmingham-strathallan-hotel",
-          "excerpt": "Birmingham Strathallan Hotel With a lounge bar, restaurant, gym, and plenty of meetings and event spaces, 225 Hagley Road, Birmingham, B16 9RY"
+          "excerpt": "Birmingham Strathallan Hotel is incredibly well suited for both corporate and leisure guests. Each bedroom is designed for comfort with free Wi-Fi, flat-screen TVs, and 24 hour room service. Book now Meeting capacity 170 Number of bedrooms 135 Onsite parking 150 Miles to airport 11 Miles to train station 1.8 Birmingham Strathallan Hotel Signature Collection by Best Western 225 Hagley Road, Birmingham, B16 9RY"
+        },
+        {
+          "url": "https://www.lghhm.com/hotel/birmingham-strathallan-hotel",
+          "excerpt": "Birmingham, B16 9RY Contact hotel 1 /3 Hotel facilities Restaurant Bar Free Wi-Fi Meetings and events Onsite parking Weddings Gym Birmingham"
         }
       ],
-      "observedAt": "2026-10-04T11:37:02.697Z",
+      "observedAt": "2027-01-02T14:11:27.623Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B16%209RY",
         "observedAt": "2026-10-04T11:37:02.751Z",
@@ -2439,7 +2163,7 @@
           "excerpt": "COCKTAIL BAR Praza’s talented mixologists are dedicated to giving you the ultimate cocktail experience!"
         }
       ],
-      "observedAt": "2026-10-04T11:23:03.617Z",
+      "observedAt": "2027-01-02T14:11:38.473Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B16%208LU",
         "observedAt": "2026-10-04T11:23:03.643Z",
@@ -2473,7 +2197,7 @@
           "excerpt": "147 High Street, Harborne, Birmingham, B17 9NP"
         }
       ],
-      "observedAt": "2026-10-04T11:30:58.291Z",
+      "observedAt": "2027-01-02T14:11:33.443Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209NP",
         "observedAt": "2026-10-04T11:30:58.312Z",
@@ -2508,7 +2232,7 @@
           "excerpt": "Buonissimo Drinks Menu | Cocktails, Gins, Beers & More"
         }
       ],
-      "observedAt": "2026-10-04T11:33:03.475Z",
+      "observedAt": "2027-01-02T14:11:26.442Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209JX",
         "observedAt": "2026-10-04T11:23:11.436Z",
@@ -2536,14 +2260,14 @@
       "evidence": [
         {
           "url": "https://www.harborne-cc.co.uk/",
-          "excerpt": "Harborne Cricket Club Harborne Cricket Club\nNews Teams Matches Media Shop Contact Information\nOld Church Avenue, Harborne, Birmingham, West Midlands, B17 0BE"
+          "excerpt": "Harborne Cricket Club News Teams Matches Media Shop Contact Information Old Church Avenue, Harborne, Birmingham, West Midlands, B17 0BE"
         },
         {
           "url": "https://www.harborne-cc.co.uk/a/welcome-to-the-official-website-of-harborne-cricket-club-68994.html?page=3",
-          "excerpt": "Bar is open every day of the week"
+          "excerpt": "3. Opening Hours & Facilities Share Depending on demand, the Bar is open every day of the week, throughout the year. It provides a friendly"
         }
       ],
-      "observedAt": "2026-10-04T11:36:14.500Z",
+      "observedAt": "2027-01-02T14:11:26.584Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%200BE",
         "observedAt": "2026-10-04T11:36:14.524Z",
@@ -2581,7 +2305,7 @@
           "excerpt": "beers, cocktails, spirits, and soft drinks"
         }
       ],
-      "observedAt": "2026-10-04T11:23:15.379Z",
+      "observedAt": "2027-01-02T14:11:26.468Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209PP",
         "observedAt": "2026-10-04T11:23:11.261Z",
@@ -2590,44 +2314,6 @@
       },
       "runId": "trun_ce5fd53e0016415fa70658daf4d2cfb6",
       "id": "venue-bhm-u8ikuc",
-      "provider": "parallel"
-    },
-    {
-      "name": "El Buen Gusto",
-      "kind": "restaurant",
-      "address": "73 High Street, Harborne, Birmingham, B17 9NS",
-      "postcode": "B17 9NS",
-      "locality": "Birmingham",
-      "website": "https://elbuengusto.co.uk/",
-      "lat": 52.46042,
-      "lng": -1.945348,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://elbuengusto.co.uk/drinks-list/"
-      ],
-      "evidence": [
-        {
-          "url": "https://elbuengusto.co.uk/drinks-list/",
-          "excerpt": "El Buen Gusto Harborne"
-        },
-        {
-          "url": "https://elbuengusto.co.uk/drinks-list/",
-          "excerpt": "73 High Street, Harborne, Birmingham, B17 9NS"
-        },
-        {
-          "url": "https://elbuengusto.co.uk/drinks-list/",
-          "excerpt": "Spanish beers and ciders, including gluten-free options"
-        }
-      ],
-      "observedAt": "2026-10-04T11:23:11.151Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B17%209NS",
-        "observedAt": "2026-10-04T11:23:11.213Z",
-        "postcode": "B17 9NS",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415f86eb2acfb78e511d",
-      "id": "venue-bhm-xe1x1j",
       "provider": "parallel"
     },
     {
@@ -2654,7 +2340,7 @@
           "excerpt": "Wines White Wine ALL OF OUR WINES ARE VEGAN FRIENDLY"
         }
       ],
-      "observedAt": "2026-10-04T11:30:47.036Z",
+      "observedAt": "2027-01-02T14:11:26.600Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209NS",
         "observedAt": "2026-10-04T11:23:11.213Z",
@@ -2663,40 +2349,6 @@
       },
       "runId": "trun_ce5fd53e0016415fbd5931725995478d",
       "id": "venue-bhm-13drftn",
-      "provider": "parallel"
-    },
-    {
-      "name": "Craft & Culture",
-      "kind": "bar",
-      "address": "70–80 Vyse Street, Birmingham B18 6HA",
-      "postcode": "B18 6HA",
-      "locality": "Birmingham",
-      "website": "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe",
-      "lat": 52.4904,
-      "lng": -1.912175,
-      "coordinatePrecision": "postcode-centroid",
-      "sourceUrls": [
-        "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe"
-      ],
-      "evidence": [
-        {
-          "url": "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe",
-          "excerpt": "Craft & Culture, a new café bar and community space in the Museum of the Jewellery Quarter is now open."
-        },
-        {
-          "url": "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe",
-          "excerpt": "Located on the ground floor of the Museum of the Jewellery Quarter in 70-80 Vyse Street (B18 6HA)."
-        }
-      ],
-      "observedAt": "2026-10-04T11:30:42.686Z",
-      "geocode": {
-        "url": "https://api.postcodes.io/postcodes/B18%206HA",
-        "observedAt": "2026-10-04T11:30:42.744Z",
-        "postcode": "B18 6HA",
-        "quality": 1
-      },
-      "runId": "trun_ce5fd53e0016415fa7e6823bcbbf6f2c",
-      "id": "venue-bhm-fuqk5p",
       "provider": "parallel"
     },
     {
@@ -2715,22 +2367,14 @@
       "evidence": [
         {
           "url": "https://www.africanvillagebirmingham.co.uk/",
-          "excerpt": "African Village Restaurant and Late Bar"
+          "excerpt": "African Village Restaurant and Late Bar \"Where your culture comes alive\" Authentic African cuisine in the heart of Birmingham. Open until midnight, every day. 381 Farm St, Birmingham B19 2TX"
         },
         {
           "url": "https://www.africanvillagebirmingham.co.uk/",
-          "excerpt": "381 Farm St, Birmingham B19 2TX"
-        },
-        {
-          "url": "https://www.africanvillagebirmingham.co.uk/",
-          "excerpt": "The live music was incredible, the food was delicious, and the cocktails were on point."
-        },
-        {
-          "url": "https://www.africanvillagebirmingham.co.uk/",
-          "excerpt": "Open Tue–Thu : 1PM–12AM | Fri–Sun : 1PM–5AM | Birmingham B19"
+          "excerpt": "Village Restaurant & Late Bar 📸 African Village Restaurant & Late Bar 🎵 African Village Birmingham ⚠️ Allergy Notice: Certain dishes contain"
         }
       ],
-      "observedAt": "2026-10-04T11:34:31.335Z",
+      "observedAt": "2027-01-02T14:11:26.624Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B19%202TX",
         "observedAt": "2026-10-04T11:34:31.365Z",
@@ -2768,7 +2412,7 @@
           "excerpt": "And the Palm Wine Sgroppino, chilled palm wine folded into tamarind sorbet, is unlike anything else you’ll drink in this city."
         }
       ],
-      "observedAt": "2026-10-04T11:34:05.992Z",
+      "observedAt": "2027-01-02T14:11:27.379Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B19%203LS",
         "observedAt": "2026-10-04T11:34:06.563Z",
@@ -2806,7 +2450,7 @@
           "excerpt": "We offer a great choice of beers, wines and spirits"
         }
       ],
-      "observedAt": "2026-10-04T11:30:37.391Z",
+      "observedAt": "2027-01-02T14:11:26.649Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B23%205LX",
         "observedAt": "2026-10-04T11:30:37.417Z",
@@ -2844,7 +2488,7 @@
           "excerpt": "In our bar we have a juke box, pool table, darts and fruit machines, we have sky TV and 3 large screens, we have a wide rage of beverages"
         }
       ],
-      "observedAt": "2026-10-04T11:30:55.145Z",
+      "observedAt": "2027-01-02T14:11:26.732Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B23%206TD",
         "observedAt": "2026-10-04T11:30:55.171Z",
@@ -2866,20 +2510,19 @@
       "lng": -1.840953,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://camra.org.uk/pubs/church-tavern-birmingham-121358",
-        "https://camra.org.uk/pubs/place/tyburn-17778"
+        "https://camra.org.uk/pubs/church-tavern-birmingham-121358"
       ],
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/church-tavern-birmingham-121358",
-          "excerpt": "Open daily 8:00am - 11:00pm; 196 High Street, Erdington, Birmingham, B23 6SJ."
+          "excerpt": "Church Tavern, Birmingham 196 High Street, Erdington, Birmingham, B23 6SJ"
         },
         {
-          "url": "https://camra.org.uk/pubs/place/tyburn-17778",
-          "excerpt": "Open ### Church Tavern Pub , in Birmingham Cask Ale not available 1.4 miles from you 196 High Street, Erdington, Birmingham, B23 6SJ"
+          "url": "https://camra.org.uk/pubs/church-tavern-birmingham-121358",
+          "excerpt": "Erdington, Birmingham, B23 6SJ (View on Google Map) 1 of 1: (Pub, External, Key). Published on 11-01-2016 1 of 1: (Pub, External, Key)."
         }
       ],
-      "observedAt": "2026-10-04T11:32:34.816Z",
+      "observedAt": "2027-01-02T14:11:33.155Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B23%206SJ",
         "observedAt": "2026-10-04T11:32:34.841Z",
@@ -2907,18 +2550,18 @@
       "evidence": [
         {
           "url": "https://thecrownclubs.uk/venues/thecrownerdington/",
-          "excerpt": "The Crown Erdington"
+          "excerpt": "The Crown Erdington | The Crown Clubs Skip to content The Crown Erdington Home /"
         },
         {
           "url": "https://camra.org.uk/pubs/crown-social-club-birmingham-121594",
-          "excerpt": "1069 Tyburn Road, Erdington, Birmingham, B24 0TH"
+          "excerpt": "have this in Cask Ale not available Open Operator: Crown Social Club 1069 Tyburn Road, Erdington, Birmingham, B24 0TH"
         },
         {
-          "url": "https://camra.org.uk/pubs/crown-social-club-birmingham-121594",
-          "excerpt": "This is a club, which means that the bar may be only open to members."
+          "url": "https://thecrownclubs.uk/venues/thecrownerdington/",
+          "excerpt": "enjoying its range of rooms and facilities including a large beer garden. It’s easy to become a member – just pop in with some identification,"
         }
       ],
-      "observedAt": "2026-10-04T11:23:54.503Z",
+      "observedAt": "2027-01-02T14:11:26.711Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B24%200TH",
         "observedAt": "2026-10-04T11:23:54.528Z",
@@ -2957,7 +2600,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members."
         }
       ],
-      "observedAt": "2026-10-04T11:23:54.503Z",
+      "observedAt": "2027-01-02T14:11:27.223Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B24%209HU",
         "observedAt": "2026-10-04T11:23:54.554Z",
@@ -2984,14 +2627,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/sheldon-marlborough-cricket-club-birmingham-121305",
-          "excerpt": "Sheldon Marlborough Cricket Club, Birmingham Foliot Fields, Yardley, Birmingham, B25 8RF."
+          "excerpt": "Sheldon Marlborough Cricket Club Foliot Fields, Yardley, Birmingham, B25 8RF"
         },
         {
           "url": "https://camra.org.uk/pubs/sheldon-marlborough-cricket-club-birmingham-121305",
-          "excerpt": "This is a club, which means that the bar may only be open to club members. family-friendly bar; serves one changing beer."
+          "excerpt": "Additional information This is a club, which means that the bar may only be open to club members. Spacious Safe Family and pet friendly"
         }
       ],
-      "observedAt": "2026-10-04T11:32:40.964Z",
+      "observedAt": "2027-01-02T14:11:35.585Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B25%208RF",
         "observedAt": "2026-10-04T11:32:41.095Z",
@@ -3018,18 +2661,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/yardley-ex-service-mens-club-birmingham-121583",
-          "excerpt": "Yardley Ex Service Mens Club, Birmingham"
+          "excerpt": "Yardley Ex Service Mens Club, Birmingham 328 Yardley Road, Yardley, Birmingham, B25 8LT"
         },
         {
           "url": "https://camra.org.uk/pubs/yardley-ex-service-mens-club-birmingham-121583",
-          "excerpt": "328 Yardley Road, Yardley, Birmingham, B25 8LT"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/yardley-ex-service-mens-club-birmingham-121583",
-          "excerpt": "This is a club, which means that the bar may be only open to members."
+          "excerpt": "Additional information This is a club, which means that the bar may only be open to club members. Members club with live entertainment"
         }
       ],
-      "observedAt": "2026-10-04T11:24:09.119Z",
+      "observedAt": "2027-01-02T14:11:36.417Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B25%208LT",
         "observedAt": "2026-10-04T11:24:09.151Z",
@@ -3064,7 +2703,7 @@
           "excerpt": "you can enjoy local beers and tasty pub food at the friendly lobby bar and restaurant."
         }
       ],
-      "observedAt": "2026-10-04T11:31:12.537Z",
+      "observedAt": "2027-01-02T14:11:27.277Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B25%208BJ",
         "observedAt": "2026-10-04T11:31:12.626Z",
@@ -3098,7 +2737,7 @@
           "excerpt": "Choose from a wide selection of hot and cold drinks, Gins, wine, beer, fizz and non-alcoholic options"
         }
       ],
-      "observedAt": "2026-10-04T11:24:00.438Z",
+      "observedAt": "2027-01-02T14:11:27.275Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B27%206QT",
         "observedAt": "2026-10-04T11:24:00.553Z",
@@ -3125,10 +2764,10 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/place/acocks-green-140",
-          "excerpt": "Boulevard. Pub · 0.0 · 23 Olton Boulevard East, Acocks Green, Birmingham, B27 7RR"
+          "excerpt": "Boulevard Pub , in Birmingham Cask Ale not available 0.0 miles from you 23 Olton Boulevard East, Acocks Green, Birmingham, B27 7RR"
         }
       ],
-      "observedAt": "2026-10-04T11:24:16.066Z",
+      "observedAt": "2027-01-02T14:11:36.936Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B27%207RR",
         "observedAt": "2026-10-04T11:24:16.160Z",
@@ -3166,7 +2805,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members."
         }
       ],
-      "observedAt": "2026-10-04T11:25:38.653Z",
+      "observedAt": "2027-01-02T14:11:37.426Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B27%207UZ",
         "observedAt": "2026-10-04T11:25:38.676Z",
@@ -3204,7 +2843,7 @@
           "excerpt": "BITES PIZZA COCKTAILS"
         }
       ],
-      "observedAt": "2026-10-04T11:25:38.653Z",
+      "observedAt": "2027-01-02T14:11:26.856Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B27%207UH",
         "observedAt": "2026-10-04T11:24:00.521Z",
@@ -3231,18 +2870,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/pickle-club-birmingham-121658",
-          "excerpt": "Pickle Club, Birmingham (Pickled Cabbage)"
+          "excerpt": "Pickle Club Roberts Road, Acocks Green, Birmingham, B27 6NF"
         },
         {
           "url": "https://camra.org.uk/pubs/pickle-club-birmingham-121658",
-          "excerpt": "Roberts Road, Acocks Green, Birmingham, B27 6NF"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/pickle-club-birmingham-121658",
-          "excerpt": "This is a club, which means that the bar may be only open to members."
+          "excerpt": "Additional information This is a club, which means that the bar may only be open to club members. Private club. Information for this"
         }
       ],
-      "observedAt": "2026-10-04T11:27:05.354Z",
+      "observedAt": "2027-01-02T14:11:37.870Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B27%206NF",
         "observedAt": "2026-10-04T11:27:07.529Z",
@@ -3276,7 +2911,7 @@
           "excerpt": "Join us to enjoy the social bar area"
         }
       ],
-      "observedAt": "2026-10-04T11:32:12.032Z",
+      "observedAt": "2027-01-02T14:11:27.029Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B28%200LS",
         "observedAt": "2026-10-04T11:32:12.621Z",
@@ -3314,7 +2949,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members."
         }
       ],
-      "observedAt": "2026-10-04T11:32:48.469Z",
+      "observedAt": "2027-01-02T14:11:38.404Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B29%205TY",
         "observedAt": "2026-10-04T11:32:48.577Z",
@@ -3352,7 +2987,7 @@
           "excerpt": "Luxury Lounge & Bar VIP royal seating, signature cocktails, premium spirits & champagne on ice."
         }
       ],
-      "observedAt": "2026-10-04T11:35:37.380Z",
+      "observedAt": "2027-01-02T14:11:27.414Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B29%206BJ",
         "observedAt": "2026-10-04T11:30:47.519Z",
@@ -3390,7 +3025,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members."
         }
       ],
-      "observedAt": "2026-10-04T11:33:08.993Z",
+      "observedAt": "2027-01-02T14:11:38.791Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B29%206DX",
         "observedAt": "2026-10-04T11:33:09.565Z",
@@ -3424,7 +3059,7 @@
           "excerpt": "Our bar here at The Station Inn offers a range of top brands."
         }
       ],
-      "observedAt": "2026-10-04T11:30:34.471Z",
+      "observedAt": "2027-01-02T14:11:31.700Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B33%208BB",
         "observedAt": "2026-10-04T11:30:34.494Z",
@@ -3459,7 +3094,7 @@
           "excerpt": "Aston Manor Cricket Club has a welcoming, comfortable and fully licensed bar that is open 7 days a week."
         }
       ],
-      "observedAt": "2026-10-04T11:24:50.553Z",
+      "observedAt": "2027-01-02T14:11:30.705Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B42%202LB",
         "observedAt": "2026-10-04T11:24:50.599Z",
@@ -3494,7 +3129,7 @@
           "excerpt": "With a stylish contemporary bar and dining facilities you’ll be left full and satisfied."
         }
       ],
-      "observedAt": "2026-10-04T11:25:15.001Z",
+      "observedAt": "2027-01-02T14:11:27.000Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B43%206HS",
         "observedAt": "2026-10-04T11:25:15.066Z",
@@ -3516,28 +3151,19 @@
       "lng": -1.934376,
       "coordinatePrecision": "postcode-centroid",
       "sourceUrls": [
-        "https://greatbarrcons.co.uk/",
         "https://camra.org.uk/pubs/great-barr-conservative-club-great-barr-119769"
       ],
       "evidence": [
         {
-          "url": "https://greatbarrcons.co.uk/",
-          "excerpt": "Great Barr Conservative Club 6A Newton Road, Great Barr"
-        },
-        {
-          "url": "https://greatbarrcons.co.uk/",
-          "excerpt": "Birmingham B43 6BN."
-        },
-        {
-          "url": "https://greatbarrcons.co.uk/",
-          "excerpt": "The club offers a range of facilities including a main bar"
+          "url": "https://camra.org.uk/pubs/great-barr-conservative-club-great-barr-119769",
+          "excerpt": "Great Barr Conservative Club 6A Newton Road, Great Barr, B43 6BN"
         },
         {
           "url": "https://camra.org.uk/pubs/great-barr-conservative-club-great-barr-119769",
-          "excerpt": "Members' club in Great Barr with a large function room, snooker room (two tables) & 2 changing beers."
+          "excerpt": "Additional information This is a club, which means that the bar may only be open to club members. A club that provides varied activities"
         }
       ],
-      "observedAt": "2026-10-04T11:26:53.635Z",
+      "observedAt": "2027-01-02T14:11:39.669Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B43%206BN",
         "observedAt": "2026-10-04T11:26:53.656Z",
@@ -3575,7 +3201,7 @@
           "excerpt": "Relax & have a few drinks while watching the live sports"
         }
       ],
-      "observedAt": "2026-10-04T11:34:46.927Z",
+      "observedAt": "2027-01-02T14:11:30.211Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B43%206QU",
         "observedAt": "2026-10-04T11:34:46.985Z",
@@ -3602,18 +3228,14 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/valley-bar-great-barr-119761",
-          "excerpt": "Valley Bar, Great Barr"
+          "excerpt": "Valley Bar Tanhouse Ave, Great Barr, B43 5AB"
         },
         {
           "url": "https://camra.org.uk/pubs/valley-bar-great-barr-119761",
-          "excerpt": "Community bar in an ex-British Legion in Great Barr"
-        },
-        {
-          "url": "https://camra.org.uk/pubs/valley-bar-great-barr-119761",
-          "excerpt": "Tanhouse Ave, Great Barr, B43 5AB"
+          "excerpt": "You have this in Cask Ale not available Open Operator: Valley Bar Tanhouse Ave, Great Barr, B43 5AB (View on Google Map) (0121) 358 3599"
         }
       ],
-      "observedAt": "2026-10-04T11:34:46.927Z",
+      "observedAt": "2027-01-02T14:11:39.722Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B43%205AB",
         "observedAt": "2026-10-04T11:34:26.874Z",
@@ -3651,7 +3273,7 @@
           "excerpt": "340 Aldridge Road Perry Barr, Birmingham B44 8BH"
         }
       ],
-      "observedAt": "2026-10-04T11:33:40.842Z",
+      "observedAt": "2027-01-02T14:11:28.600Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B44%208BH",
         "observedAt": "2026-10-04T11:33:40.895Z",
@@ -3689,7 +3311,7 @@
           "excerpt": "Former social club converted to a pub."
         }
       ],
-      "observedAt": "2026-10-04T11:33:57.459Z",
+      "observedAt": "2027-01-02T14:11:40.595Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B44%200AT",
         "observedAt": "2026-10-04T11:33:57.517Z",
@@ -3727,7 +3349,7 @@
           "excerpt": "This is a club, which means that the bar may only be open to club members. Real Ale is put on at the weekend."
         }
       ],
-      "observedAt": "2026-10-04T11:36:41.618Z",
+      "observedAt": "2027-01-02T14:11:40.660Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B44%200HP",
         "observedAt": "2026-10-04T11:36:41.756Z",
@@ -3769,7 +3391,7 @@
           "excerpt": "From Wines and Beers, Premium Gin and Tonics, we can provide you the best drink to quench your thirst!"
         }
       ],
-      "observedAt": "2026-10-04T11:25:10.205Z",
+      "observedAt": "2027-01-02T14:11:30.347Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B44%200QN",
         "observedAt": "2026-10-04T11:25:10.232Z",
@@ -3807,7 +3429,7 @@
           "excerpt": "Craft bar selling predominantly keg and can-based products in addition to gins and spirits."
         }
       ],
-      "observedAt": "2026-10-04T11:25:26.943Z",
+      "observedAt": "2027-01-02T14:11:41.535Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B66%204BW",
         "observedAt": "2026-10-04T11:25:26.993Z",
@@ -3841,7 +3463,7 @@
           "excerpt": "Coopers Lane,, Smethwick, B67 7DN Beer."
         }
       ],
-      "observedAt": "2026-10-04T11:25:36.900Z",
+      "observedAt": "2027-01-02T14:11:41.979Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B67%207DN",
         "observedAt": "2026-10-04T11:25:36.984Z",
@@ -3875,7 +3497,7 @@
           "excerpt": "Zaalsha is fully licensed, boasting a drinks menu which includes many fine wines and premium beers, expertly selected to complement the food we serve."
         }
       ],
-      "observedAt": "2026-10-04T11:25:30.254Z",
+      "observedAt": "2027-01-02T14:11:28.461Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B67%205RD",
         "observedAt": "2026-10-04T11:25:30.275Z",
@@ -3909,7 +3531,7 @@
           "excerpt": "152 Roebuck Street, West Bromwich, B70 6RD"
         }
       ],
-      "observedAt": "2026-10-04T11:26:37.444Z",
+      "observedAt": "2027-01-02T14:11:42.949Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B70%206RD",
         "observedAt": "2026-10-04T11:26:37.586Z",
@@ -3947,7 +3569,7 @@
           "excerpt": "Welcome to Indian grill & curry pub!"
         }
       ],
-      "observedAt": "2026-10-04T11:35:23.997Z",
+      "observedAt": "2027-01-02T14:11:32.098Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B70%206RD",
         "observedAt": "2026-10-04T11:26:37.586Z",
@@ -3985,7 +3607,7 @@
           "excerpt": "Enjoy three tapas and a glass of wine, a pint of Cruzcampo or a soft drink"
         }
       ],
-      "observedAt": "2026-10-04T11:36:13.914Z",
+      "observedAt": "2027-01-02T14:11:27.255Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B72%201YJ",
         "observedAt": "2026-10-04T11:36:13.978Z",
@@ -4012,18 +3634,14 @@
       "evidence": [
         {
           "url": "https://franksboldmere.com/",
-          "excerpt": "Welcome to Franks, our family run Pizzeria in the heart of Boldmere."
+          "excerpt": "FRANKS 14 Boldmere Road, The Royal Town of Sutton Coldfield, Birmingham, Sutton Coldfield B73 5TD,"
         },
         {
           "url": "https://franksboldmere.com/",
-          "excerpt": "We stock independent breweries, distilleries, and wines."
-        },
-        {
-          "url": "https://franksboldmere.com/",
-          "excerpt": "Franks 14 Boldmere Road, The Royal Town of Sutton Coldfield, Birmingham, Sutton Coldfield B73 5TD, UK"
+          "excerpt": "menu! Wine + Drinks Menu We stock a lovely range of independent wines and soft drinks, with on tap lager and IPA. Something for everyone!"
         }
       ],
-      "observedAt": "2026-10-04T11:26:13.076Z",
+      "observedAt": "2027-01-02T14:11:28.199Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B73%205TD",
         "observedAt": "2026-10-04T11:26:13.126Z",
@@ -4062,7 +3680,7 @@
           "excerpt": "Members sailing club with cask ale in the club house."
         }
       ],
-      "observedAt": "2026-10-04T11:37:12.111Z",
+      "observedAt": "2027-01-02T14:11:29.753Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B92%207AN",
         "observedAt": "2026-10-04T11:37:12.201Z",
@@ -4092,7 +3710,7 @@
           "excerpt": "### Courtyard\n\nPub, in Harborne]\n\n2 Changing Beers\n\n \n\n**0.0** miles from you\n\n2 War Lane, Harborne, B17 9RN"
         }
       ],
-      "observedAt": "2026-10-04T13:23:39.731Z",
+      "observedAt": "2027-01-02T14:11:33.443Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209RN",
         "observedAt": "2026-10-04T13:23:39.802Z",
@@ -4121,7 +3739,7 @@
           "excerpt": "### Birdcage\n\nIndependent Pub, in Birmingham]\n\n**Cask Ale not available**\n\n**0.4** miles from you\n\n186-196 High Street, Harborne, Birmingham, B17 9PP"
         }
       ],
-      "observedAt": "2026-10-04T13:23:39.731Z",
+      "observedAt": "2027-01-02T14:11:33.443Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209PP",
         "observedAt": "2026-10-04T11:23:11.261Z",
@@ -4150,7 +3768,7 @@
           "excerpt": "### Plough\n\nPub, in Birmingham]\n\n1 Regular, 1 Changing Beers\n\n \n\n**0.7** miles from you\n\n21 High Street, Harborne, Birmingham, B17 9NT"
         }
       ],
-      "observedAt": "2026-10-04T13:23:39.731Z",
+      "observedAt": "2027-01-02T14:11:33.443Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%209NT",
         "observedAt": "2026-10-04T13:23:39.956Z",
@@ -4184,7 +3802,7 @@
           "excerpt": "151 Rolfe Street, Smethwick, B66 2AU"
         }
       ],
-      "observedAt": "2026-10-04T11:33:50.800Z",
+      "observedAt": "2027-01-02T14:11:41.979Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B66%202AU",
         "observedAt": "2026-10-04T11:33:51.375Z",
@@ -4222,7 +3840,7 @@
           "excerpt": "We have designed our cocktail menu to ensure there is a drink for everyone and every mood."
         }
       ],
-      "observedAt": "2026-10-04T11:23:11.151Z",
+      "observedAt": "2027-01-02T14:11:28.068Z",
       "geocode": {
         "url": "https://api.postcodes.io/postcodes/B17%208ED",
         "observedAt": "2026-10-04T11:23:11.686Z",

@@ -310,10 +310,6 @@
       "id": "venue-lds-117f590"
     },
     {
-      "name": "Victoria Social",
-      "id": "venue-lds-1pdaeje"
-    },
-    {
       "name": "Kesar Restaurant & Bar",
       "id": "venue-lds-1d6rbps"
     },
@@ -338,10 +334,6 @@
       "id": "venue-lds-1jxoauc"
     },
     {
-      "name": "DMC Brewery & Taproom",
-      "id": "venue-lds-yqpcr0"
-    },
-    {
       "name": "Brewery Wharf Tavern",
       "id": "venue-lds-18i7pnx"
     },
@@ -350,19 +342,11 @@
       "id": "venue-lds-din2dl"
     },
     {
-      "name": "West Park Lounge",
-      "id": "venue-lds-xso151"
-    },
-    {
       "name": "The Fishermans Lodge",
       "id": "venue-lds-1dshprx"
-    },
-    {
-      "name": "Kasa Rosa",
-      "id": "venue-lds-eopqpi"
     }
   ],
-  "totalAccepted": 24,
+  "totalAccepted": 20,
   "repeats": 6,
   "duplicates": [
     {
@@ -415,6 +399,38 @@
           "checkedAt": "2026-10-05T09:24:29.726Z"
         }
       ]
+    },
+    {
+      "id": "venue-lds-1pdaeje",
+      "name": "Victoria Social",
+      "sources": [
+        "https://www.victoriasocial.uk/"
+      ],
+      "reason": "today's source no longer states its name, address and drinks"
+    },
+    {
+      "id": "venue-lds-yqpcr0",
+      "name": "DMC Brewery & Taproom",
+      "sources": [
+        "https://camra.org.uk/pubs/dmc-brewery-taproom-leeds-197301"
+      ],
+      "reason": "its source says it has closed"
+    },
+    {
+      "id": "venue-lds-xso151",
+      "name": "West Park Lounge",
+      "sources": [
+        "https://thewestparklounge.co.uk/menus"
+      ],
+      "reason": "today's source no longer states its name, address and drinks"
+    },
+    {
+      "id": "venue-lds-eopqpi",
+      "name": "Kasa Rosa",
+      "sources": [
+        "https://www.kasarosa.com/"
+      ],
+      "reason": "today's source no longer states its name, address and drinks"
     }
   ],
   "permissionRejected": 1,
