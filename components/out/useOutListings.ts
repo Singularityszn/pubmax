@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { outWindowToApiDay, type OutDayWindow } from "@/lib/outListings";
 import { outAnswerView, outListingsHealth } from "@/lib/out/outStatus";
-import type { OutDay, OutResponse } from "@/lib/out/types";
+import type { OutDate, OutDay, OutResponse } from "@/lib/out/types";
 import { discardBody } from "@/lib/responseBody";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -38,7 +38,7 @@ const OUT_FETCH_TIMEOUT_MS = 8_000;
  * and requested data. A change to any of them must start with a pending read.
  */
 export function useOutListings(
-  window: OutDayWindow,
+  window: OutDayWindow | OutDate,
   city: CityId = DEFAULT_CITY_ID,
   options: { shareCurrentNight?: boolean; vibesOnly?: boolean; enabled?: boolean } = {},
 ) {

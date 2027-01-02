@@ -11,6 +11,7 @@ import {
   isOutVenueId,
   type OutVenueMatchIndex,
 } from "@/lib/out/venueMatch";
+import { limitFixturePubs } from "@/lib/tonightOutListings";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
 import {
   bundledGeneratedAt,
@@ -432,6 +433,7 @@ function filterRowsForRequest(
     });
   }
   if (params.near) filtered = sortByNear(filtered, params.near);
+  if (params.pubOnly) filtered = limitFixturePubs(filtered, params.near !== undefined);
 
   if (params.window === "tonight") {
     return flattenGroupsBeforeLimit(

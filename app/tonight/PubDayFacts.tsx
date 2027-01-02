@@ -76,11 +76,11 @@ export default function PubDayFacts({ facts, date, now, picks = false }: {
 }
 
 /**
- * The events pubs dated for the night that is on now, in the chosen place. `wanted` is false while a
+ * The events pubs dated for the chosen night, or the one that is on now, in the chosen place. `wanted` is false while a
  * filter hides them, and then nothing is read.
  */
-export function usePubTonightEvents(now: number, destination: TonightDestination | null, wanted: boolean) {
-  const tonight = operatorServiceDay(now);
-  const { facts, settled } = usePubDayFacts(wanted ? tonight : null, "event");
-  return { tonight, events: facts.filter((event) => nearDestination(event, destination)), settled };
+export function usePubTonightEvents(now: number, destination: TonightDestination | null, wanted: boolean, chosen: string | null) {
+  const day = chosen ?? operatorServiceDay(now);
+  const { facts, settled } = usePubDayFacts(wanted ? day : null, "event");
+  return { day, events: facts.filter((event) => nearDestination(event, destination)), settled };
 }

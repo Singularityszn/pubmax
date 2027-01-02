@@ -121,6 +121,7 @@ html[data-theme="dark"] .vibesPubSky { fill: #4a3622; }
 }
 .vibesCategories > :focus-visible { outline-offset: -2px; }
 .vibesCategories > * { flex-shrink: 0; }
+.vibesDays { padding-bottom: var(--space-1); }
 .vibesDayGroup { margin-top: var(--space-3); }
 .vibesDayTitle { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: 700; }
 .vibesDayTitle span { color: var(--muted); font-weight: 500; }

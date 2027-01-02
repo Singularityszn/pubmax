@@ -4,9 +4,13 @@ import type { OutVenueMatchStatus } from "@/lib/out/venueMatch";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 export const MAX_OUT_EVENTS = 100;
+/** One chosen night also carries its quizzes and fixtures. */
+export const MAX_OUT_NIGHT_EVENTS = 200;
 export const OUT_UNMATCHED_PLACES_SHOWN = 6;
 export const OUT_DAYS = ["today", "tomorrow", "weekend"] as const;
-export type OutDay = (typeof OUT_DAYS)[number];
+/** One night by its London service date, YYYY-MM-DD. */
+export type OutDate = `${number}-${number}-${number}`;
+export type OutDay = (typeof OUT_DAYS)[number] | OutDate;
 
 export type OutQuery = {
   city: string;

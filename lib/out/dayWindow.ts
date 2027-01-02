@@ -1,6 +1,7 @@
 import { londonDayKey } from "@/lib/londonHour";
+import { isOutDate } from "@/lib/out/days";
 import type { OutDay } from "@/lib/out/types";
-import { londonServiceDayBounds, tonightServiceWindow } from "@/lib/whatsOn";
+import { londonEveningWindowForDate, londonServiceDayBounds, tonightServiceWindow } from "@/lib/whatsOn";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A service day opens at 16:00 and closes at 04:00, so a probe four hours in
@@ -9,6 +10,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENING_PROBE_MS = 4 * 60 * 60 * 1000;
 
 export function outDayWindow(day: OutDay, now: number): { startMs: number; endMs: number } {
+  if (isOutDate(day)) {
+    const night = londonEveningWindowForDate(day);
+    if (!night) throw new RangeError(`Unknown night ${day}`);
+    return night;
+  }
   if (day === "today") return tonightServiceWindow(now);
   if (day === "tomorrow") {
     const today = londonServiceDayBounds(now);

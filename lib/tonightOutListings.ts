@@ -56,6 +56,30 @@ export function filterTonightPubSurfaceRows(
   ).sort((a, b) => compareListingStartState(a, b, now));
 }
 
+const PUBS_PER_FIXTURE = 3;
+
+/**
+ * One match is on at every pub that shows sport, so a match night would bury
+ * everything else. Keep a few pubs for each match: the first ones when the rows
+ * are already nearest first, otherwise an even spread.
+ */
+export function limitFixturePubs(rows: WhatsOnRow[], nearestFirst = false): WhatsOnRow[] {
+  const fixtures = new Map<string, WhatsOnRow[]>();
+  for (const row of rows) {
+    if (!row.id.startsWith("sport-fixture-")) continue;
+    const key = `${row.title}|${row.startsAt}`;
+    const pubs = fixtures.get(key);
+    if (pubs) pubs.push(row);
+    else fixtures.set(key, [row]);
+  }
+  const kept = new Set([...fixtures.values()].flatMap((pubs, fixture) => {
+    if (nearestFirst || pubs.length <= PUBS_PER_FIXTURE) return pubs.slice(0, PUBS_PER_FIXTURE);
+    return Array.from({ length: PUBS_PER_FIXTURE }, (_, slot) =>
+      pubs[(Math.floor((slot * pubs.length) / PUBS_PER_FIXTURE) + fixture) % pubs.length]);
+  }));
+  return rows.filter((row) => !row.id.startsWith("sport-fixture-") || kept.has(row));
+}
+
 /** Count the pub listings the Tonight page can display from this feed. */
 export function tonightPubListingCount(
   rows: readonly WhatsOnRow[],

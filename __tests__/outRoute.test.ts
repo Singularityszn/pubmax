@@ -53,7 +53,9 @@ import {
   MAX_OUT_EVENTS,
   buildOutResponse,
   outDayWindow,
+  parseOutQuery,
 } from "@/lib/out/loadOut";
+import { outDates } from "@/lib/out/days";
 import {
   OUT_READY_CACHE_CONTROL,
   OUT_UNSETTLED_CACHE_CONTROL,
@@ -62,7 +64,7 @@ import {
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
-import type { OutResponse } from "@/lib/out/types";
+import type { OutDate, OutResponse } from "@/lib/out/types";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -293,6 +295,62 @@ describe("buildOutResponse", () => {
     const sundayEvening = Date.parse("2026-08-16T20:00:00.000Z");
     expect(sundayEvening).toBeGreaterThanOrEqual(weekend.startMs);
     expect(sundayEvening).toBeLessThan(weekend.endMs);
+  });
+
+  it.each([
+    ["before midnight", "2027-01-02T12:00:00Z", "2027-01-02", "2027-01-09"],
+    ["after midnight, before 04:00", "2027-01-03T03:59:00Z", "2027-01-02", "2027-01-09"],
+    ["from 04:00", "2027-01-03T04:00:00Z", "2027-01-03", "2027-01-10"],
+    ["across the year", "2026-12-28T12:00:00Z", "2026-12-28", "2027-01-04"],
+  ])("offers tonight and the next seven nights %s", (_when, at, first, last) => {
+    const now = Date.parse(at);
+    const ask = (day: string) => parseOutQuery(new URLSearchParams({ day }), now)?.day ?? null;
+    const dates = outDates(now);
+    expect(dates).toHaveLength(8);
+    expect([dates[0], dates[7]]).toEqual([first, last]);
+    expect(dates.map(ask)).toEqual(dates);
+    expect(outDayWindow(first as OutDate, now)).toEqual(outDayWindow("today", now));
+    const outside = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+    expect([outside(first, -1), outside(last, 1), "2027-02-31", "tonight", ""].map(ask)).toEqual([null, null, null, null, null]);
+  });
+
+  it("keeps a chosen night at 16:00 to 04:00 London on both sides of a clock change", () => {
+    const now = Date.parse("2027-03-26T12:00:00Z");
+    const night = (date: OutDate) => Object.values(outDayWindow(date, now)).map((ms) => new Date(ms).toISOString());
+    expect(night("2027-03-27")).toEqual(["2027-03-27T16:00:00.000Z", "2027-03-28T03:00:00.000Z"]);
+    expect(night("2027-03-28")).toEqual(["2027-03-28T15:00:00.000Z", "2027-03-29T03:00:00.000Z"]);
+  });
+
+  it("answers a chosen night with that night's pub listings, a few pubs for each match", async () => {
+    const now = Date.parse("2027-01-02T12:00:00Z");
+    const pubs = Array.from({ length: 40 }, (_, index) => ({
+      id: `venue-pub${index}`, name: `Pub ${index}`, borough: "Islington", lat: 51.53, lng: -0.11,
+    }));
+    const quiz = eventRow({
+      id: "quiz-qo-1", kind: "quiz", placeName: "Pub 1, Angel", venueId: "venue-pub1", title: "Pub quiz",
+      startsAt: "2027-01-05T19:30:00Z", observedAt: "2027-01-02T05:30:00Z",
+      source: { label: "Question One", url: "https://questionone.com/venues/1" }, sourceId: undefined,
+    });
+    const fixtures = pubs.map((pub) => ({
+      ...quiz, id: `sport-fixture-of-1-${pub.id}`, kind: "sport" as const, placeName: pub.name, venueId: pub.id,
+      title: "Arsenal v Chelsea", startsAt: "2027-01-05T20:15:00Z",
+    }));
+    const live = vi.fn(async () => []);
+    const body = await buildOutResponse({ city: "london", day: "2027-01-05", audience: "vibes" }, {
+      now,
+      loadBaseline: () => [quiz, { ...quiz, id: "quiz-other-night", startsAt: "2027-01-06T19:30:00Z" }, ...fixtures],
+      liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight: live }],
+      loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
+    });
+    expect(live).not.toHaveBeenCalled();
+    expect(body.status).toBe("ready");
+    expect(body.events.filter((row) => row.kind === "quiz").map((row) => [row.id, row.venueId])).toEqual([["quiz-qo-1", "venue-pub1"]]);
+    expect(body.events.filter((row) => row.kind === "sport")).toHaveLength(3);
+
+    const quiet = await buildOutResponse({ city: "bristol", day: "2027-01-05" }, {
+      now, loadBaseline: () => [], loadVenueMatchIndex: async () => buildOutVenueMatchIndex(pubs),
+    });
+    expect(quiet).toMatchObject({ status: "ready", events: [] });
   });
 
   it("windows a date-only row against its own stated evening", async () => {
