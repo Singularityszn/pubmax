@@ -9,7 +9,7 @@ type Match = { round?: unknown; date?: unknown; time?: unknown; team1?: unknown;
 function roundsWithoutTimes(matches: readonly Match[]): Set<unknown> {
   const rounds = new Map<unknown, string[]>();
   for (const { round, date, time } of matches) {
-    if (typeof round === "string") rounds.set(round, [...(rounds.get(round) ?? []), `${date} ${time}`]);
+    rounds.set(round, [...(rounds.get(round) ?? []), `${date} ${time}`]);
   }
   return new Set([...rounds].filter(([, times]) => times.length > 1 && new Set(times).size === 1).map(([round]) => round));
 }
