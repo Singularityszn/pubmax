@@ -320,7 +320,6 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
   for (const [index, candidate] of candidates.entries()) {
     const { pub, distanceMetres } = candidate;
     for (const price of menus[index]!) {
-      if (budget.maxPriceGbp !== undefined && price.priceGbp > budget.maxPriceGbp) break;
       if (!withinBudget(price.priceGbp, budget)) continue;
       if ("supplementalMenu" in candidate && candidate.supplementalMenu &&
           (price.category === "alcohol-free" || !nonAlcoholic(price))) continue;

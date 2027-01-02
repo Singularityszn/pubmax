@@ -312,7 +312,11 @@ describe("OpenAI directory", () => {
     ]);
     onTestFinished(() => { menu.mockRestore(); });
     expect((await pricesFor(pub))[0]).toEqual({ ...safe, drink: "Mocha", category: "coffee", priceGbp: 1 });
-    for (const query of [{ place: "Haringey" }, { place: "Haringey", drink: "coffee" }]) {
+    for (const query of [
+      { place: "Haringey" },
+      { place: "Haringey", drink: "coffee" },
+      { place: "Haringey", drink: "latte", maxPriceGbp: 3 },
+    ]) {
       const comparison = await rpc("tools/call", { name: "compare_refreshments", arguments: query });
       expect(comparison.structuredContent.results).toMatchObject([safe]);
     }
