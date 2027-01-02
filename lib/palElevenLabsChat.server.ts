@@ -229,7 +229,7 @@ export async function preparePalElevenLabsChatTurn(
   });
 }
 
-/** The validated read-only pint/menu asks that need no provider narration. */
+/** Questions the records can answer without a provider. */
 export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTurn[] = []): string | null {
   const priorAsks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
   const routedQuery = refineRoutedAskQuery(query, priorAsks.at(-1), priorAsks);
@@ -238,6 +238,7 @@ export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTur
     || needsReaderPlace(routedQuery)) return routedQuery;
   const intent = resolveAskPriceIntent(routedQuery);
   const calls = routeAskDeterministically(routedQuery);
+  if (calls.length === 1 && calls[0]?.name === "find_desk" && calls[0].args.kindFilter === "cafe") return routedQuery;
   // Listed pint discovery is local. Keep mixed requests and other tools on
   // their own paths rather than dropping a sibling request to gain speed.
   if (calls.length === 1 && calls[0]?.name === "whats_on" && /\b(?:deals?|offers?|happy hour)\b/i.test(routedQuery)

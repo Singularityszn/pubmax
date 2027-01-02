@@ -14,5 +14,7 @@ export const MESSAGE_BLOCKED_LINE = "You can't message this account.";
 export const MESSAGE_SUSPENDED_REFUSAL = "Your account is suspended, so you cannot send messages.";
 
 /** The refusal when the people in a new conversation do not all follow each other. */
-export const MESSAGE_MATES_ONLY_LINE =
-  "You can only message mates: people you follow who follow you back.";
+export const MESSAGE_MATES_ONLY_LINE = "You can only message friends. Follow each other first.";
+
+/** What a profile, a picker or a story says in place of a Message control that would be refused. */
+export const MESSAGE_FOLLOW_FIRST_LINE = "Follow each other to message.";

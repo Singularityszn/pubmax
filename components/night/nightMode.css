@@ -709,6 +709,12 @@ html:has(.nightPill) {
   }
 }
 
+/* A conversation ends in its own Send button, where this pill would float.
+   Tonight is one Back away. */
+@media (max-width: 1023px) {
+  body:has(.messageThreadShell) .nightPill { display: none; }
+}
+
 /* ── Night survival kit (U19 wake lock + U21a safe strip) ─────────────────────
    Appended as a self-contained block so it stays separable from any concurrent
    line-level tap-target / font-floor polish elsewhere in this file. Uses the

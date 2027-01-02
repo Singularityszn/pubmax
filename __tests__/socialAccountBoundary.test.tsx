@@ -385,7 +385,7 @@ describe("Social account boundary", () => {
     }));
     await act(async () => {
       root.render(createElement(SocialOutbox, {
-        draftScope: "a".repeat(43), submittedPost: null, onPostChanged: () => undefined,
+        draftScope: "a".repeat(43), submittedPost: null, onPostChanged: () => undefined, removedPostIds: new Set<string>(), onPostRemoved: () => undefined,
       }));
     });
     expect([...host.querySelectorAll("img")].map(image => [image.getAttribute("src"), image.alt])).toEqual([
@@ -401,7 +401,7 @@ describe("Social account boundary", () => {
     };
     const show = async (submittedPost: SocialPostDTO | null) => {
       await act(async () => root.render(createElement(SocialOutbox, {
-        draftScope: "a".repeat(43), submittedPost, onPostChanged: () => undefined,
+        draftScope: "a".repeat(43), submittedPost, onPostChanged: () => undefined, removedPostIds: new Set<string>(), onPostRemoved: () => undefined,
       })));
     };
     transport.authedActionFetch.mockImplementation(async () => json({ posts: [cached] }));
@@ -432,7 +432,7 @@ describe("Social account boundary", () => {
       root.render(createElement(SocialOutbox, {
         draftScope: "a".repeat(43),
         submittedPost: null,
-        onPostChanged: () => undefined,
+        onPostChanged: () => undefined, removedPostIds: new Set<string>(), onPostRemoved: () => undefined,
       }));
       await Promise.resolve();
       await Promise.resolve();

@@ -39,6 +39,16 @@ describe("GET /api/uk-base/[id]", () => {
     expect(body.pub.name.length).toBeGreaterThan(0);
   });
 
+  it("returns only the corrected address for Watergates Bar", async () => {
+    const id = "venue-uk-n5581329427";
+    const res = await GET(new Request(`http://localhost/api/uk-base/${id}`), { params: Promise.resolve({ id }) });
+    expect(res.status).toBe(200);
+    const { pub } = await res.json();
+    expect(pub.id).toBe(id);
+    expect(pub.address).toBe("11-15 Watergate Street, Chester, CH1 2LB");
+    expect(pub).not.toHaveProperty("sourceAddress");
+  });
+
   // Next already decodes an App Router dynamic param, so `%25` in the path
   // reaches the handler as a literal `%`. A second decodeURIComponent threw
   // `URIError: URI malformed`, which nothing caught: the route answered a

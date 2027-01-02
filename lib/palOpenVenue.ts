@@ -10,7 +10,7 @@ import {
   MAP_SELECTION_NOTICE_PARAM,
   UNKNOWN_MAP_SELECTION_NOTE,
 } from "@/lib/mapSelectionNotice";
-import { parseUkPlaceMapArrival, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { parseUkPlaceMapArrival, ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { SlimVenue } from "@/lib/venuesSlim";
 

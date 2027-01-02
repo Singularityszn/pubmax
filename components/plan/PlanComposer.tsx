@@ -3372,14 +3372,14 @@ function PlanComposerForm({
       setRouteStatus(dropped ? `${dropped} ${shown.routeStatus}` : shown.routeStatus);
       setRouteRevealTick((tick) => tick + 1);
       setRouteDrawKey(suggested.map((stop) => stop.venueId).join(">"));
-      if (body.inferredContext) {
+      if (body.inferredContext && query.trim()) {
         trackEvent("night_description_submitted", { area: body.inferredContext.nightArea ?? "", daypart: body.inferredContext.daypart });
       }
     } catch (caught) {
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "generation_failed" });
       givePalDraftBack(requestOwner.current);
-      const message = caughtErrorMessage(caught, "Couldn't build a route. Try another area or filter.");
+      const message = caughtErrorMessage(caught, "Your plan didn't load. Try again.");
       if (areaMismatchMessage) {
         if (editsTheArea(routeNightLink.current.edits)) {
           if (!routeSorted) setRouteStatus("");
@@ -4202,7 +4202,7 @@ function PlanComposerForm({
           aria-describedby={lockHint ? "plan-lock-hint" : undefined}
         >{submitting ? "Saving…" : "Save plan"}</button>
         {lockHint ? <p id="plan-lock-hint" className={`planComposer__lockHint${lockValidation?.message === "Add your name." && error !== lockValidation.message ? " planComposer__lockHint--quiet" : ""}`}>{lockHint}</p> : null}
-        <p className="planComposer__trust">Anyone with the link can see it. Sign in to join.</p>
+        <p className="planComposer__trust">Anyone with the link can see it and reply.</p>
       </div> : null}
         </>
       ) : null}

@@ -6,12 +6,8 @@ import {
 } from "@/lib/busyness";
 import { haversineKm } from "@/lib/haversine";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
-import {
-  walkMinutesFromKm,
-  WALKABLE_RADIUS_KM,
-  WIDENED_RADIUS_KM,
-  type NearMeScope,
-} from "@/lib/nearMeAnswer";
+import { WIDENED_RADIUS_KM, type NearMeScope } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
 import { venueKindLabel } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 

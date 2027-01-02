@@ -56,6 +56,7 @@ function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const requestId = useRef(0);
+  const total = useRef<number | null>(null);
   const more = useRef<AbortController | null>(null);
   const [view, setView] = useState("grid");
 
@@ -92,6 +93,7 @@ function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
         }
         setPosts(page.posts);
         setNextCursor(page.nextCursor);
+        total.current = page.totalCount;
         onCountChange(page.totalCount);
         setState("ready");
       })
@@ -141,11 +143,23 @@ function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
       });
   }, [load, loadingMore, nextCursor, onCountChange]);
 
+  const removePost = useCallback((postId: string) => {
+    const left = posts.filter((post) => post.id !== postId);
+    setPosts(left);
+    if (left.length === 0 && nextCursor) {
+      setState("loading");
+      setAttempt((value) => value + 1);
+      return;
+    }
+    if (total.current !== null) total.current -= 1;
+    onCountChange(total.current);
+  }, [posts, nextCursor, onCountChange]);
+
   if (state === "hidden") return null;
   const hasMedia = posts.some((post) => post.photo || post.video || post.extraPhotos?.some((photo) => photo.moderationState === "approved"));
   const postList = (
     <div className="socialPostList">
-      {posts.map((post) => <SocialPostCard key={post.id} post={post} interactive />)}
+      {posts.map((post) => <SocialPostCard key={post.id} post={post} interactive onRemoved={removePost} />)}
     </div>
   );
 

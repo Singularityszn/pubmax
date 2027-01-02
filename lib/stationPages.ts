@@ -1,6 +1,6 @@
-import { stations, type Station } from "@/lib/stationPageStations";
+import { stations, type GuidePoint, type Station } from "@/lib/stationPageStations";
 import { stationSlug } from "@/lib/stationSearch";
-export { stations, type Station } from "@/lib/stationPageStations";
+export { stations, type GuidePoint, type Station } from "@/lib/stationPageStations";
 import walkData from "@/data/station_walk_access.json";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
@@ -39,7 +39,7 @@ export const STATION_RADIUS_METRES = 1000;
 export const FEW_LISTED_PINTS = 3;
 const MORE_PLACES = 6;
 
-export function nearbyStationPubs(station: Station, venues: readonly Venue[], withinMetres = STATION_RADIUS_METRES) {
+export function nearbyStationPubs(station: GuidePoint, venues: readonly Venue[], withinMetres = STATION_RADIUS_METRES) {
   return venues.flatMap((venue) => {
     if (isNonPublicVenue(venue)) return [];
     if (!isPubVenueKind(venue.kind) && !(venue.kind === "bar" && venue.legacyOsmBar)) return [];
@@ -64,7 +64,7 @@ export function pubNameKey(name: string) {
 const REPEATED_PUB_METRES = 500;
 
 /** Most pubs mapped at an airport are past security. */
-export function isAirportStation(station: Station) {
+export function isAirportStation(station: GuidePoint) {
   return station.name.startsWith("Heathrow");
 }
 
@@ -104,7 +104,7 @@ export function nearbyStationPlaces(
 }
 
 /** The other stations, nearest first. */
-export function stationsByDistance(station: Station) {
+export function stationsByDistance(station: GuidePoint) {
   return stations
     .filter((other) => other.name !== station.name)
     .map((other) => ({ station: other, distanceMetres: haversineMeters(station.lat, station.lng, other.lat, other.lng) }))

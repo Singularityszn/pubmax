@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
-import { EARLIER_PAGE_SIZE, EARLIER_SEARCH_LENGTH, type EarlierChoice, type EarlierPage, type EarlierView } from "@/lib/earlierMenu";
+import { EARLIER_PAGE_SIZE, EARLIER_SEARCH_LENGTH, type EarlierChoice, type EarlierEdition, type EarlierPage, type EarlierView } from "@/lib/earlierMenu";
 import { formatPence } from "@/lib/formatGbp";
 import styles from "./EarlierMenus.module.css";
 
@@ -29,8 +29,11 @@ function Choice({ item }: { item: EarlierChoice }) {
   );
 }
 
-function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
-  const [date, setDate] = useState(dates[0]!);
+type MenuProps = { venueId: string; dates: EarlierEdition[] };
+
+function PastMenu({ venueId, dates }: MenuProps) {
+  const [date, setDate] = useState(dates[0]!.date);
+  const pdfNote = dates.find(edition => edition.date === date)?.pdfNote;
   const [view, setView] = useState<EarlierView>("drinks");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -73,10 +76,13 @@ function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
         <label className={styles.row}>
           Menu date
           <select value={date} onChange={event => { setDate(event.target.value); choose("drinks"); }}>
-            {dates.map(day => <option key={day} value={day}>{dayLabel(day)}</option>)}
+            {dates.map(day => <option key={day.date} value={day.date}>
+              {day.pdfNote ? "PDF created " : ""}{dayLabel(day.date)}
+            </option>)}
           </select>
         </label>
-      ) : <p>Menu from <time dateTime={date}>{dayLabel(date)}</time></p>}
+      ) : <p>{pdfNote ? "Menu PDF created " : "Menu from "}<time dateTime={date}>{dayLabel(date)}</time></p>}
+      {pdfNote && <p className="pubPage__note">{pdfNote}</p>}
       <div className={styles.tabs} role="group" aria-label="Earlier menu sections">
         <button type="button" aria-pressed={view === "drinks"} onClick={() => choose("drinks")}>Drinks</button>
         {(sameDay?.hasOffers || view === "offers") && (
@@ -86,7 +92,7 @@ function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
           <button type="button" aria-pressed={view === "changes"} onClick={() => choose("changes")}>Price changes</button>
         )}
       </div>
-      <p className="pubPage__note">{view === "offers"
+      <p className="pubPage__note">{view === "offers" && !pdfNote
         ? "Each price was for the full set."
         : "Old prices. Today’s may differ."}</p>
       <input type="search" aria-label="Search this earlier menu" placeholder="Find a drink"
@@ -111,7 +117,7 @@ function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
         </div>
       )}
       {result && result.total > 0 && (
-        <ul className="pubPage__pints" aria-label={`Earlier menu for ${dayLabel(date)}`}>
+        <ul className="pubPage__pints" aria-label={`Earlier menu ${pdfNote ? "PDF created" : "for"} ${dayLabel(date)}`}>
           {result.items.map((item, index) => <Choice key={index} item={item} />)}
         </ul>
       )}
@@ -119,7 +125,7 @@ function PastMenu({ venueId, dates }: { venueId: string; dates: string[] }) {
   );
 }
 
-export default function EarlierMenus({ venueId, dates }: { venueId: string; dates: string[] }) {
+export default function EarlierMenus({ venueId, dates }: MenuProps) {
   const [open, setOpen] = useState(false);
   return (
     <details className={`pubPage__drinkGroup ${styles.menus}`} onToggle={event => setOpen(event.currentTarget.open)}>

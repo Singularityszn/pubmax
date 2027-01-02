@@ -18,7 +18,7 @@ export async function loadBoardModules() {
     import("../lib/londonPintRanking.server.ts"),
     import("../lib/guideLinks.server.ts"),
     import("../lib/londonHour.ts"),
-    import("../lib/nearCheapestAnything.server.ts"),
+    import("../lib/listedAlcoholFree.server.ts"),
     import("../lib/pintIndexFigures.server.ts"),
     import("../lib/socialAlternatives.server.ts"),
     import("../lib/streetRound.server.ts"),

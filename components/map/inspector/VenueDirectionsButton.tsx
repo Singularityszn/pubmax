@@ -43,14 +43,15 @@ export default function VenueDirectionsButton({
   address = compact ? null : venueAddressLine(venue.address ?? ""),
 }: {
   venue: Pick<Venue, "name" | "latitude" | "longitude"> & { id: string | undefined; address?: string };
-  compact?: boolean;
+  /** `icon` is for a list, where each row has its own directions. */
+  compact?: boolean | "icon";
   address?: string | null;
   onStart?: () => void;
 }) {
   const destination = { lat: venue.latitude, lng: venue.longitude };
   return (
     <a
-      className={compact ? buttonVariants({ shape: "pill" }) : "venueHeroWhere"}
+      className={compact === "icon" ? buttonVariants({ variant: "ghost", size: "icon" }) : compact ? buttonVariants({ shape: "pill" }) : "venueHeroWhere"}
       href={venueDirectionsUrl(destination, null, { mode: "walking" })}
       target="_blank"
       rel="noopener noreferrer"
@@ -69,7 +70,7 @@ export default function VenueDirectionsButton({
       }}
     >
       <Navigation size={ICON_SIZE.inline} aria-hidden="true" />
-      <span>{compact ? "Directions" : address ? <>{address} <small>Walking directions</small></> : "Walking directions"}</span>
+      {compact !== "icon" && <span>{compact ? "Directions" : address ? <>{address} <small>Walking directions</small></> : "Walking directions"}</span>}
     </a>
   );
 }

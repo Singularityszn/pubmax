@@ -6,7 +6,7 @@ import path from "node:path";
 import { buildGuinnessZeroLanding, type GuinnessZeroLanding, type GuinnessZeroPub } from "@/lib/guinnessZero";
 import { londonDayKey } from "@/lib/londonHour";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 

@@ -84,6 +84,7 @@ import { socialConnectionStore, __resetMemorySocialConnections } from "@/lib/soc
 import { setSocialMemoryBlock, clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { GET } from "@/app/api/profiles/search/route";
 import { __resetMemoryFollows } from "@/lib/followStore";
+import { memoryMessagesStore } from "@/lib/messagesStore";
 
 function search(q: string, viewer?: string): Promise<Response> {
   const viewerQuery = viewer ? `&viewer=${encodeURIComponent(viewer)}` : "";
@@ -240,6 +241,21 @@ describe("GET /api/profiles/search with a viewer", () => {
     const body = (await res.json()) as { matches: Array<{ handle: string; relation?: unknown }> };
     return Object.fromEntries(body.matches.map((match) => [match.handle, match.relation]));
   }
+
+  it("tells only the picker, and only about the caller, whom they can message", async () => {
+    searchState.rows = rows;
+    auth.userId = "user-sam";
+    await memoryMessagesStore.openConversation("sam", "samnone");
+    const asked = async (query: string) => {
+      const res = await GET(new Request(`http://localhost/api/profiles/search?q=sam&${query}`));
+      const { matches } = (await res.json()) as { matches: Array<{ handle: string; canMessage?: boolean }> };
+      return Object.fromEntries(matches.map((match) => [match.handle, match.canMessage]));
+    };
+    expect(await asked("viewer=sam&chats=1")).toMatchObject({ samnone: true, samfans: false });
+    expect(await asked("viewer=sam")).toMatchObject({ samnone: undefined });
+    auth.userId = "user-samfans";
+    expect(await asked("viewer=sam&chats=1")).toMatchObject({ samnone: false });
+  });
 
   it("leaves the viewer's own row without a relation", async () => {
     searchState.rows = rows;
