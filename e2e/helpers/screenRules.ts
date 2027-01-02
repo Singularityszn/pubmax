@@ -88,6 +88,7 @@ export async function coveredControls(
         right: Math.min(right, box.right),
         bottom: Math.min(bottom, box.bottom),
         least: Math.min(2, box.height),
+        cut: box.top < top || box.bottom > bottom,
       })).filter((box) => box.right > box.left && box.bottom > box.top && box.bottom - box.top >= box.least);
     };
 
@@ -130,6 +131,8 @@ export async function coveredControls(
           if (!hit || element.contains(hit)) return [];
           // A rounded side can show the parent. The centre cannot.
           if (index > 0 && hit.contains(element)) return [];
+          // Cut by a scroll edge, the sides are judged at a round corner, where the picture behind shows.
+          if (index > 2 && box.cut) return [];
           if (hit.closest("label")?.control === element) return [];
           return [hit];
         });
