@@ -110,7 +110,10 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
   // The closed question stands above the figure: the beer measures, the
   // wine and spirit glasses under their own heading, and Other
   // (components/map/composer/MeasureChips.tsx).
-  const chips = submit.locator(".measureChip");
+  // The beer measures show first. One tap opens the rest.
+  const chips = submit.locator(".measureChip[role=radio]");
+  await expect(chips).toHaveCount(BEER_MEASURES.length);
+  await submit.getByRole("button", { name: "Wine, spirits, other" }).click();
   await expect(chips).toHaveCount(BEER_MEASURES.length + WINE_AND_SPIRIT_MEASURES.length + 1);
   const chipBox = await chips.first().boundingBox();
   const priceBox = await submit.locator(".priceField").boundingBox();
@@ -151,7 +154,9 @@ test("a pint logged through the same door still says pint", async ({ page }) => 
     "true",
   );
   await submit.getByLabel("What did you pay?").fill("5.50");
-  await submit.getByRole("button", { name: "Log it" }).click();
+  const logIt = submit.getByRole("button", { name: "Log it" });
+  await expect(logIt, "Log it needs no scroll after the price").toBeInViewport({ ratio: 1 });
+  await logIt.click();
 
   await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);
   expect(sent[0]).toMatchObject({ measure: "pint", priceGbp: 5.5 });

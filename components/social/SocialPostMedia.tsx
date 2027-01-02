@@ -99,7 +99,7 @@ export default function SocialPostMedia({ post, score, price, onOpenVideo, onPho
       {score}
       {count > 1 ? (
         <>
-          <span className="socialPostVisual__count"><span aria-hidden="true">{index + 1} / {count}</span><span className="srOnly">{`Picture ${index + 1} of ${count}`}</span></span>
+          <span className="socialPostVisual__count"><span aria-hidden="true">{index + 1} / {count}</span><span className="sr-only">{`Picture ${index + 1} of ${count}`}</span></span>
           <button type="button" className="socialPostVisual__step" data-step="previous" aria-label="Previous picture" disabled={index === 0} onClick={() => show(index - 1)}><ChevronLeft size={20} aria-hidden="true" /></button>
           <button type="button" className="socialPostVisual__step" data-step="next" aria-label="Next picture" disabled={index === count - 1} onClick={() => show(index + 1)}><ChevronRight size={20} aria-hidden="true" /></button>
         </>

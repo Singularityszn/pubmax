@@ -225,6 +225,9 @@ describe("a swap on a cheap plan", () => {
     expect(swapDraftStop(stop, new Set(), cheap)).toBe(stop);
     expect(heldSwapLine(stop, new Set(), cheap)?.line)
       .toBe("No cheaper pub fits nearby. GREYHOUNDS has no price yet. Swap again to take it.");
+    // Its card shows an area price, which may be the lower one.
+    expect(heldSwapLine(stop, new Set(), cheap, () => true)?.line)
+      .toBe("We can't tell if GREYHOUNDS is cheaper. Swap again to take it.");
   });
 
   it("still says a price rise on a plan that is not about price", () => {

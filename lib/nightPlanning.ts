@@ -395,3 +395,10 @@ export function cleanNightContext(value: unknown): NightContext | null {
     transportConstraints: cleanContextList(row.transportConstraints) ?? [],
   };
 }
+
+/** What a saved night asks a new route for. A saved context also holds the host's note and event times, which the generator refuses. */
+export function routeRequestContext(saved: NightContext): NightContext {
+  const asked = { ...(cleanNightContext(saved) ?? saved) };
+  delete asked.eventSchedule;
+  return asked;
+}

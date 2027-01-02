@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import DrinkIngredients from "@/components/business/DrinkIngredients";
 import InvoiceCosts from "@/components/business/InvoiceCosts";
@@ -41,7 +41,7 @@ const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "shor
 const dayName = (day: string) => shortDay.format(new Date(day));
 
 /** Cost, GP and profit for each drink the pub sells, weakest first. Only the pub's operator ever sees this. */
-export default function PubMargins({ venueId }: { venueId: string }) {
+export default function PubMargins({ venueId, ask }: { venueId: string; ask: number }) {
   const currency = currencyForVenueId(venueId);
   const { data, failed, refresh } = useBusinessRead<BusinessCosts>(`/api/business/costs?venueId=${encodeURIComponent(venueId)}`, null);
   const around = useBusinessRead<{ withinKm: number; nearby: NearbyDrinkPrice[] }>(`/api/business/prices/nearby?venueId=${encodeURIComponent(venueId)}`, null);
@@ -56,8 +56,18 @@ export default function PubMargins({ venueId }: { venueId: string }) {
     restoreFocus.current = false;
     button.focus();
   }, []);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const answered = useRef(0);
+  const read = Boolean(data) || failed;
+  // A tab can send the owner here before the costs are read. Focus waits for them, so the heading does not move after.
+  useEffect(() => {
+    if (!read || answered.current === ask) return;
+    answered.current = ask;
+    heading.current?.focus();
+  }, [read, ask]);
   const [stale, setStale] = useState<BusinessCosts | null>(null);
   const showDrinks = data?.ready && (data.products.length > 0 || nearby.size > 0 || data.drinks.some((drink) => drink.parts));
+  const unlinked = data?.drinks.filter((drink) => !drink.product && !drink.parts).length ?? 0;
   // The row whose change did not save, so the line shows where the operator is looking.
   const [failedAt, setFailedAt] = useState<string | null>(null);
 
@@ -82,7 +92,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
 
   return (
     <section className="businessCosts" aria-labelledby="business-costs">
-      <h2 id="business-costs">Profit on each drink</h2>
+      <h2 id="business-costs" ref={heading} tabIndex={-1}>Profit on each drink</h2>
       {sheetOpen ? <CostSheet venueId={venueId} currency={currency} onClose={(changed) => { restoreFocus.current = true; setSheetOpen(false); if (changed) refresh(); }} /> : null}
       {failed ? (
         <div className="businessRetry" role="status">
@@ -101,6 +111,7 @@ export default function PubMargins({ venueId }: { venueId: string }) {
                   onSave={(spiritMeasureMl) => change(MEASURE, "PATCH", { spiritMeasureMl })} />
               </>
             ) : null}
+            {unlinked > 0 ? <p>A tab takes a drink off your stock once it has a cost or ingredients here. {unlinked === 1 ? "1 drink has" : `${unlinked} drinks have`} neither.</p> : null}
             {data.drinks.length === 0 ? <p>Add your drinks under Prices first.</p>
               : !showDrinks ? <p>Add what you pay for a drink to see its profit.</p> : (
               <ul>

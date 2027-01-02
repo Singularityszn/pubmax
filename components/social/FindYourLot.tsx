@@ -276,7 +276,7 @@ export function FindYourLotBody({
       className={compact ? "findLot findLot--compact" : "findLot"}
       aria-labelledby="find-lot-title"
     >
-      <h2 id="find-lot-title" className={searchOnly ? "findLot__title" : "srOnly"}>
+      <h2 id="find-lot-title" className={searchOnly ? "findLot__title" : "sr-only"}>
         {searchOnly ? "Find a friend" : "Find friends"}
       </h2>
       <p className="findLot__body">
@@ -285,7 +285,7 @@ export function FindYourLotBody({
 
       <div className="findLot__search">
         <label className="findLot__field">
-          <span className="srOnly">Search handles</span>
+          <span className="sr-only">Search handles</span>
           <span className="findLot__at" aria-hidden="true">@</span>
           <input
             ref={searchInput}

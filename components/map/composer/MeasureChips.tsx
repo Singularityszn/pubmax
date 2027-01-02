@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import {
   BEER_MEASURES,
@@ -56,6 +56,11 @@ export default function MeasureChips({
   const [showAll, setShowAll] = useState(false);
   const canCollapse = beerFirst && BEER_MEASURES.includes(measure);
   const labelInputId = `${groupId}-label`;
+  const wineSizes = useRef<HTMLDivElement>(null);
+  // The sizes open above their button, so Tab would pass them by.
+  useEffect(() => {
+    if (showAll) wineSizes.current?.querySelector("button")?.focus();
+  }, [showAll]);
 
   const chip = (option: DrinkMeasure) => {
     const selected = measure === option;
@@ -95,6 +100,7 @@ export default function MeasureChips({
           {(!canCollapse || showAll) && (
             <>
               <div
+                ref={wineSizes}
                 className="measureChipGroup"
                 role="group"
                 aria-labelledby={`${groupId}-wine`}
@@ -117,13 +123,13 @@ export default function MeasureChips({
             disabled={disabled}
             onClick={() => setShowAll((open) => !open)}
           >
-            {showAll ? "Fewer measures" : "More measures"}
+            {showAll ? "Fewer sizes" : "Wine, spirits, other"}
           </button>
         )}
       </div>
       {measure === "other" ? (
         <label className="measureLabelField" htmlFor={labelInputId}>
-          <span className="srOnly">What size?</span>
+          <span className="sr-only">What size?</span>
           <input
             id={labelInputId}
             value={measureLabel}

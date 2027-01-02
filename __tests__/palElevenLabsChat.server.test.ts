@@ -2,7 +2,7 @@ import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { QUALIFIED_PRICE_REQUEST_SAMPLE } from "./fixtures/askPriceSubjects";
 import { INVENTED_VENUE_REPLIES } from "./fixtures/palInventedVenueReplies";
 import { settlePalRecordsLookups } from "./helpers/palRecordsLookups";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const PAL_GREETING = "Hello, I'm your Pub Pal. What kind of night are you planning?";
 const SOURCED_ANSWER = "I have a pick on the map.";
@@ -573,6 +573,8 @@ describe("runPalElevenLabsChatTurn", () => {
   });
 
   it("carries the owner's own taste read after the memories, never in the system prompt", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-10T12:00:00Z") });
+    onTestFinished(() => { vi.useRealTimers(); });
     const ownerId = "11111111-1111-4111-8111-111111111111";
     tasteMocks.readPalTaste.mockResolvedValue({
       visits: 5,

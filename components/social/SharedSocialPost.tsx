@@ -82,7 +82,7 @@ export default function SharedSocialPost({ postId, view = "shared" }: { postId: 
     <main id="main-content" className="socialPage">
       <div className="socialSharedPost">
         <Link<string> href={view === "town" ? "/social?feed=discover" : "/social"} prefetch={false}>{view === "town" ? "Back to Across town" : "Back to Social"}</Link>
-        <h1 className="srOnly">{view === "shared" ? "Shared post" : "Social post"}</h1>
+        <h1 className="sr-only">{view === "shared" ? "Shared post" : "Social post"}</h1>
         {viewer.signedOut ? (
           <Link href={`/login?mode=signin&from=${encodeURIComponent(socialPostPermalink(postId, view))}`}>Sign in to view this post</Link>
         ) : viewer.signedIn ? (

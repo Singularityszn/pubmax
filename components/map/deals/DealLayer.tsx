@@ -16,6 +16,7 @@ import { offerSlotKey, offerTimeLabel, type OfferSlot, type PubOffer } from "@/l
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { dealHref } from "./dealHref";
+import { useDialogEntry } from "@/lib/useDialogEntry";
 import type { DealMapFailure } from "./MapDeals";
 import "./dealLayer.css";
 
@@ -108,7 +109,8 @@ export default function DealLayer({ map, mapFailure, london, open, active, close
   const nearest = london && view ? nearestNightAreaForViewport("london", view.center) : null;
   const suggestion = nearest && view && haversineKm(view.center, [nearest.centre.lng, nearest.centre.lat]) <= nearest.radiusKm
     ? nearest : null;
-  const dismiss = () => { setAlerts(false); close(active); };
+  // After the effect above, so the entry under the dialog loses the alert request too.
+  const dismiss = useDialogEntry(open, () => { setAlerts(false); close(active); });
   const rows = live.length ? live : upcoming;
   return <>
     {active && map && ready && <DealMarkers map={map} live={live} />}

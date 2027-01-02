@@ -110,6 +110,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const { token } = await params;
   const resolved = await resolveClassicInvitePlan(token, status === "declined" ? undefined : body.startTime);
   if ("response" in resolved) return resolved.response;
+  if (resolved.over) return publicApiError("This night is over, so replies are closed.", "PLAN_CLOSED", 409, { retryable: false });
 
   const guest = "guestName" in replier ? guestReplier(request, resolved.planId) : null;
   const userId = "account" in replier ? replier.account.userId : undefined;

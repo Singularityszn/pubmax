@@ -47,11 +47,11 @@ const DRAFT: PintDropDraft = {
 describe("pint drop drafts", () => {
   it("carries a drink and serving together without seeding the amount paid", () => {
     const serving = { drink: "Fixture lime soda", measure: "other", measureLabel: "330 ml" } as const;
-    expect(seededPintDropDraftForm(null, null, "Guinness", serving)).toMatchObject({
+    expect(seededPintDropDraftForm(null, null, serving)).toMatchObject({
       ...serving,
       price: "",
     });
-    expect(seededPintDropDraftForm(DRAFT.form, null, null, serving)).toEqual(DRAFT.form);
+    expect(seededPintDropDraftForm(DRAFT.form, null, serving)).toEqual(DRAFT.form);
   });
 
   it("offers the named beer only at the requested pub and preserves a saved serving", () => {
@@ -59,8 +59,8 @@ describe("pint drop drafts", () => {
     const beer = (search: string) => pintDropBeerFromSearch(new URLSearchParams(search), "pub-a");
     const seed = beer(query);
     expect(seed).toEqual({ drink: "Guinness", measure: "pint", measureLabel: "" });
-    expect(seededPintDropDraftForm(null, null, "Last beer", seed)).toMatchObject({ drink: "Guinness", price: "" });
-    expect(seededPintDropDraftForm(DRAFT.form, null, null, seed)).toEqual(DRAFT.form);
+    expect(seededPintDropDraftForm(null, null, seed)).toMatchObject({ drink: "Guinness", price: "" });
+    expect(seededPintDropDraftForm(DRAFT.form, null, seed)).toEqual(DRAFT.form);
     for (const search of ["sel=pub-a&brand=guinness", "log=1&brand=guinness", "sel=pub-b&brand=guinness&log=1",
       "sel=pub-a&brand=sipsmith&log=1", "sel=pub-a&brand=unknown&log=1",
       query + "&drink=wine", query + "&brand=pravha", query + "&logMeasure=bogus", query + "&price=6.50"]) {
@@ -191,16 +191,19 @@ describe("seededPintDropDraftForm", () => {
   });
 });
 
-it("prefills only the last logged drink of the same account", () => {
+it("prefills the last logged drink of the same account with its measure", () => {
   const storage = makeStorage();
-  writeLastLoggedDrink(storage, "account-a", "Guinness");
-  expect(readLastLoggedDrink(storage, "account-a")).toBe("Guinness");
+  const wine = { drink: "House red", measure: "175ml", measureLabel: "" } as const;
+  writeLastLoggedDrink(storage, "account-a", wine);
+  expect(readLastLoggedDrink(storage, "account-a")).toEqual(wine);
+  expect(seededPintDropDraftForm(null, null, readLastLoggedDrink(storage, "account-a"))).toMatchObject(wine);
   expect(readLastLoggedDrink(storage, "account-b")).toBeNull();
   expect(readLastLoggedDrink(storage, null)).toBeNull();
-  writeLastLoggedDrink(storage, "account-a", "");
-  expect(readLastLoggedDrink(storage, "account-a")).toBe("Guinness");
-  writeLastLoggedDrink(storage, "account-a", "   ");
-  expect(readLastLoggedDrink(storage, "account-a")).toBe("Guinness");
+  writeLastLoggedDrink(storage, "account-a", { ...wine, drink: "   " });
+  expect(readLastLoggedDrink(storage, "account-a")).toEqual(wine);
+  // An older record holds no measure. The drink would come back as a pint.
+  storage.setItem("pubmax:last-logged-drink:v1", JSON.stringify({ accountId: "account-a", drink: "House red" }));
+  expect(readLastLoggedDrink(storage, "account-a")).toBeNull();
 });
 
 it("carries an entry to the chosen pub after sign-in, once", () => {

@@ -20,7 +20,7 @@ import {
   type PlanIntakeStep,
 } from "@/lib/planIntake";
 import type { NightContext } from "@/lib/nightPlanning";
-import { palPlanStartInput, planDayChoices, planStartLabel } from "@/lib/planWhen";
+import { palPlanStartInput, planDayChoices, planStartFromWords, planStartLabel } from "@/lib/planWhen";
 
 const NOW = Date.parse("2026-07-20T12:00:00.000Z");
 
@@ -85,11 +85,111 @@ describe("a start time sent from Pub Pal", () => {
   it("leaves unclear, unrelated, invalid and past times alone", () => {
     for (const words of [
       "tomorrow at 8", "at 8pm", "tonight at 4pm", "tomorrow at 13pm", "tomorrow at 24:00",
-      "tomorrow at 7:30", "tomorrow at 8:00 in the evening", "day after tomorrow at 8pm",
+      "tomorrow at 7:30", "tomorrow at 8:00 in the evening",
       "3 pubs in Shoreditch, wrapping up tomorrow at 10pm", "wrap up the crawl tomorrow at 10pm", "tonight, 11pm finish",
       "7-9pm tomorrow", "tomorrow at 7pm to 9", "tomorrow at 7:00pm or 9pm", "tomorrow at 19:80",
     ]) expect(palPlanStartInput(words, now), words).toBeNull();
     expect(palPlanStartInput("tomorrow at 01:30", new Date("2026-03-28T14:00:00Z"))).toBeNull();
+  });
+});
+
+describe("the night that a description names", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+  const friday = "2027-01-01T16:40:00Z";
+  const saturday = "2027-01-02T10:00:00Z";
+
+  const saturdayLate = "2027-01-02T23:40:00Z";
+
+  // One table. Null leaves the start on screen alone: saying nothing is right, and a wrong day is not.
+  it.each<[string, string, string | null]>([
+    [friday, "Tomorrow night in Clapham for 4", "2027-01-02T19:00"],
+    [friday, "Saturday in Soho", "2027-01-02T19:00"],
+    [friday, "this weekend, 3 pubs", "2027-01-02T19:00"],
+    [friday, "next Friday in Soho", "2027-01-08T19:00"],
+    [friday, "next weekend", "2027-01-09T19:00"],
+    [friday, "day after tomorrow", "2027-01-03T19:00"],
+    [friday, "Saturday afternoon in Camden", "2027-01-02T14:00"],
+    [friday, "Thursday after work", "2027-01-07T17:30"],
+    [friday, "Saturday at 8pm in Soho", "2027-01-02T20:00"],
+    [friday, "Friday in Soho", "2027-01-01T17:00"],
+    [friday, "Sunday roast pub tonight", "2027-01-01T17:00"],
+    [friday, "Clapham tonight for 4, under £45 each, wine with friends", "2027-01-01T17:00"],
+    [friday, "birthday drinks in Leeds on Saturday for 12 people", "2027-01-02T19:00"],
+    [friday, "Plan a pub crawl with 3 pubs in Shoreditch tomorrow at 8pm", "2027-01-02T20:00"],
+    [friday, "Soho on Saturday night please", "2027-01-02T19:00"],
+    [friday, "one pub in E8 tomorrow, not pricey", "2027-01-02T19:00"],
+    // Ordinary wording. People, a budget or a place beside the day is not doubt.
+    [friday, "let's go out Friday", "2027-01-01T17:00"],
+    [saturday, "let's go out Friday", "2027-01-08T19:00"],
+    [saturday, "let's go out Friday at 8pm", "2027-01-08T20:00"],
+    [friday, "we're going out Saturday", "2027-01-02T19:00"],
+    [saturday, "pints Friday", "2027-01-08T19:00"],
+    [friday, "drinks with Sam Saturday", "2027-01-02T19:00"],
+    [saturday, "8pm on Friday in Camden", "2027-01-08T20:00"],
+    [saturday, "Friday 8pm Camden for 6", "2027-01-08T20:00"],
+    [friday, "meet at 7 on Saturday", "2027-01-02T19:00"],
+    [friday, "meet at 8 on Saturday", "2027-01-02T20:00"],
+    [friday, "Soho tomorrow, 4 of us", "2027-01-02T19:00"],
+    [friday, "birthday Saturday night under £30", "2027-01-02T19:00"],
+    [friday, "pub crawl in Leeds this Saturday", "2027-01-02T19:00"],
+    [friday, "out tomorrow with work", "2027-01-02T19:00"],
+    [saturday, "4 of us Friday", "2027-01-08T19:00"],
+    [saturday, "a few pints with two mates Friday", "2027-01-08T19:00"],
+    [saturday, "cheap pints near Bank Thursday after work", "2027-01-07T17:30"],
+    ...["Friday near Seven Dials", "Friday near Seven Sisters", "Friday in zone 1", "Friday but cheap", "a cheap one on Friday", "not too pricey on Friday",
+      "Friday night not too late", "Friday for my 30th", "maybe Friday"].map((words): [string, string, string] => [saturday, words, "2027-01-08T19:00"]),
+    // "tonight" before and after midnight is the same night. "tomorrow" is the next date.
+    ["2027-01-01T23:40:00Z", "tonight in Soho", "2027-01-02T00:00"],
+    ["2027-01-02T00:30:00Z", "tonight", "2027-01-02T00:45"],
+    ["2027-01-02T05:30:00Z", "tonight", "2027-01-02T18:00"],
+    ["2027-01-01T23:40:00Z", "tomorrow in Soho", "2027-01-02T19:00"],
+    ["2027-01-02T00:20:00Z", "tomorrow in Soho", "2027-01-03T19:00"],
+    ["2027-01-02T00:20:00Z", "Saturday in Soho", "2027-01-02T19:00"],
+    // Half past midnight in London on 1 July, while UTC is still on 30 June.
+    ["2026-06-30T23:30:00Z", "tomorrow", "2026-07-02T19:00"],
+    // Saturday at ten in the morning.
+    [saturday, "tomorrow", "2027-01-03T19:00"],
+    [saturday, "Saturday", "2027-01-02T18:00"],
+    [saturday, "this weekend", "2027-01-02T18:00"],
+    [saturday, "next Friday", "2027-01-08T19:00"],
+    [saturday, "next Sat night", "2027-01-09T19:00"],
+    [saturday, "Saturday at 8pm", "2027-01-02T20:00"],
+    [saturday, "Sat 8pm in Soho", "2027-01-02T20:00"],
+    [saturday, "Saturday afternoon", "2027-01-02T14:00"],
+    [saturday, "Saturday lunch in Soho", "2027-01-02T14:00"],
+    [saturday, "this afternoon in Soho", "2027-01-02T14:00"],
+    [saturday, "tomorrow at noon", "2027-01-03T12:00"],
+    [saturday, "tomorrow for 4 people", "2027-01-03T19:00"],
+    // Late on Saturday the weekend still has Sunday.
+    [saturdayLate, "this weekend", "2027-01-03T19:00"],
+    // The time has gone today, and another week would be a guess.
+    [friday, "Friday at 3pm", null],
+    ["2027-01-02T15:00:00Z", "Saturday lunch", null],
+    [saturdayLate, "Saturday in Soho", null],
+    // No coming day.
+    ...["Clapham for 4", "like last Friday", "a beer garden in the sun", "sat outside in Soho"].map((words): [string, string, null] => [friday, words, null]),
+    ...[
+      "Sunday at 1", "Sunday 1-5", "Sunday at one", "Sunday at half 7", "tomorrow at 8", "tomorrow 3pm to 6pm", "tomorrow morning", "tomorrow, home by 11",
+      "Friday 15 January", "Friday 15 of January", "8pm Friday 15 January", "Friday January 15", "Friday the 15th", "Friday 15/1", "Friday 15.1.27",
+      "Friday 2027-01-15", "Friday, 15 January", "Friday in February", "Friday in May", "Easter Sunday", "Good Friday", "Christmas Eve, Friday",
+      "Friday after next", "weekend after next", "Friday next week", "a week on Friday", "Friday in 2 weeks", "Saturday in a fortnight", "the following Friday",
+      "can't do Friday", "I can’t make Saturday", "anything but Friday", "any day except Friday", "not Friday or Saturday", "Not tonight, Friday in Soho",
+      "can't do Friday at 8pm", "Friday or Saturday", "Fri-Sun", "Fri or Sat", "first Friday in Soho", "Friday if I can",
+      "cancel Friday", "none of us can do Friday", "yesterday was Friday", "Friday is out", "any Friday", "from Friday", "Friday when I'm back",
+      "Pancake Tuesday", "Mother's Day Sunday", "Friday the fifteenth", "nothing on Friday", "Friday's pub again", "Friday, not this one but the next",
+      "forget Friday", "without Friday", "excluding Friday", "ruling out Friday", "anything other than Friday", "Friday? no", "previous Friday",
+      "Friday just gone", "next next Friday", "Saturday next", "Valentine's weekend", "St Patrick's weekend", "Remembrance Sunday",
+      "Notting Hill Carnival Sunday", "Sheffield Wednesday fans pub",
+    ].map((words): [string, string, null] => [saturday, words, null]),
+  ])("at %s, %s", (now, words, start) => {
+    for (const zone of ["Europe/London", "America/Los_Angeles", "Pacific/Auckland"]) {
+      process.env.TZ = zone;
+      expect(planStartFromWords(words, new Date(now)), zone).toBe(start);
+    }
   });
 });
 

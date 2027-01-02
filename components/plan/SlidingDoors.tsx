@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { PlanState } from "@/lib/plan";
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { slidingDoorsOptions, type SlidingDoorsKind, type SlidingDoorsOption } from "@/lib/slidingDoors";
 import { slidingDoorsGenerationBody, slidingDoorsJson, venuePoints } from "@/lib/slidingDoorsClient";
+import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { currencyForVenueId, formatMoneyPence } from "@/lib/formatGbp";
+import { selectedPlanBeer } from "@/lib/planDrinkServing";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
-import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
+import { NO_PRICE_YET, planDrinkName, planStopDrinkPence, savedPlanDrink } from "@/lib/planStopDrinkPrice";
+import { usePlanRoutePriceEstimates } from "@/components/plan/usePlanRoutePriceEstimates";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { Button } from "@/components/ui/button";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
@@ -25,6 +30,25 @@ const TITLES: Record<SlidingDoorsKind, string> = {
   "shorter-walk": "A shorter walk",
   "plot-twist": "Plot twist",
 };
+
+/** The price line of each stop, the same as on the saved route. */
+function useComparedPrices(planState: PlanState, options: readonly SlidingDoorsOption[] | undefined) {
+  const drink = savedPlanDrink(planState);
+  const pints = planUsesPintPrices(drink);
+  const stops = useMemo(() => (options ?? []).flatMap((option) => option.stops.map((stop) => ({
+    venueId: stop.venueId,
+    hasSelectedDrinkPriceEvidence: Boolean(stop.selectedDrinkPriceEvidence),
+    listedPint: option.listedPints.get(stop.venueId) ?? null,
+  }))), [options]);
+  const cityId = cityIdFromVenueId(planState.stops[0]?.venueId ?? "") ?? "london";
+  const { estimates, loadingVenueIds } = usePlanRoutePriceEstimates(stops, cityId, pints && !selectedPlanBeer(drink));
+  return (option: SlidingDoorsOption, stop: PlanState["stops"][number]): string => {
+    if (!pints) return selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence, stop.venueId) ?? NO_PRICE_YET;
+    const pence = planStopDrinkPence({ listedPint: option.listedPints.get(stop.venueId), estimatedPintPricePence: estimates.get(stop.venueId) }, drink);
+    if (pence !== null) return `${planDrinkName(drink)} · ${formatMoneyPence(pence, currencyForVenueId(stop.venueId))}`;
+    return loadingVenueIds.has(stop.venueId) ? "Checking price…" : NO_PRICE_YET;
+  };
+}
 
 export default function SlidingDoors(props: Props) {
   return <SlidingDoorsContent key={`${props.planState.plan.id}:${props.memberToken}:${props.ownerKey ?? "device"}`} {...props} />;
@@ -45,6 +69,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
   const revision = String(planState.plan.routeRevision ?? 1);
   const options = comparison?.revision === revision ? comparison.options : [];
   const choice = options.find((option) => option.kind === selected);
+  const priceLine = useComparedPrices(planState, comparison?.options);
   const ended = isPlanTerminal(planState.plan.status);
 
   useEffect(() => {
@@ -83,7 +108,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
       if (incomplete) setError("Couldn't check every walk. Compare again.");
       setMessage(next.length === 1 ? "No better route found." : "Your route stays the same until the host agrees to a change.");
     } catch (caught) {
-      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Couldn't compare routes. Try again."));
+      if (!controller.signal.aborted && alive.current) setError(caughtErrorMessage(caught, "Couldn't compare routes. Try again."));
     } finally {
       inFlight.current = false;
       if (alive.current) setBusy(false);
@@ -119,7 +144,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
       setMessage("Sent. Everyone can vote below. The host decides.");
       onProposalCreated();
     } catch (caught) {
-      if (!controller.signal.aborted && alive.current) setError(offlineOrMessage(caught instanceof Error ? caught.message : "Couldn't send this. Try again."));
+      if (!controller.signal.aborted && alive.current) setError(caughtErrorMessage(caught, "Couldn't send this. Try again."));
     } finally {
       inFlight.current = false;
       if (alive.current) setBusy(false);
@@ -138,7 +163,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
         <div className="slidingDoors__grid">{options.map((option) => <label className="slidingDoors__option" key={option.kind} data-selected={selected === option.kind}>
           <span className="slidingDoors__name"><input type="radio" name={radioName} value={option.kind} checked={selected === option.kind} onChange={() => setSelected(option.kind)} /><strong>{TITLES[option.kind]}</strong></span>
           {option.kind === "plot-twist" ? <p>Pubs with more history.</p> : null}
-          <ol>{option.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}<small className="slidingDoors__price">{selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence, stop.venueId) ?? "No price yet"}</small></li>)}</ol>
+          <ol>{option.stops.map((stop) => <li key={stop.venueId}>{stop.venueName}<small className="slidingDoors__price">{priceLine(option, stop)}</small></li>)}</ol>
           <p className="slidingDoors__distance">{option.straightLineKm === null ? "No walk distance." : `${option.straightLineKm.toFixed(1)} km in a straight line.`}</p>
         </label>)}</div>
         {choice && choice.stops.length >= 2 ? <div aria-label={`${TITLES[choice.kind]} map`}>

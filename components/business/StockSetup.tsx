@@ -38,7 +38,7 @@ export default function StockSetup({ lines, ordersReady, pending, onClose, onCos
           {ordersReady ? <button type="button" className="businessLink" aria-controls={ORDERS_HEADING_ID} onClick={() => jump(ORDERS_HEADING_ID)}>Review orders</button> : null}
         </>
       )}
-      {lines.length > 0 && <button type="button" className="businessLink" onClick={onCosts}>Bring in supplier costs under Prices</button>}
+      {lines.length > 0 && <button type="button" className="businessLink" onClick={onCosts}>Add supplier costs in Prices, so tabs take drinks off your stock</button>}
     </section>
   );
 }

@@ -37,6 +37,7 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetPubCosts, pubCostsStore } from "@/lib/pubCostsStore";
 import { pubStaffStore } from "@/lib/pubStaffStore";
 import { __resetPubStock, pubStockStore } from "@/lib/pubStockStore";
+import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { TABS_OPEN_MAX, type BusinessTabs } from "@/lib/pubTabs";
 import { __resetPubTabs, pubTabsStore } from "@/lib/pubTabsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
@@ -343,6 +344,40 @@ describe("a pub's tabs", () => {
     expect((await moves()).slice(5)).toEqual(["sale:-0.340908"]);
   });
 
+  it("names a drink that came off no stock to an operator who keeps a stock list, until its cost is linked and that product has a stock line", async () => {
+    state.caller = "alice";
+    const keg = "guinness|11 gal keg";
+    const sell = async (tab: Tab) => (await (await change(tab, { type: "add", lines: [GUINNESS] })).json()) as { tab: Tab; notInStock?: unknown[] };
+    const still = async () => ((await (await GET(new Request(`http://x/api/business/tabs?venueId=${PUB}&tabs=open&stock=${encodeURIComponent(GUINNESS.field)}`))).json()) as { notInStock?: unknown[] }).notInStock;
+    // No stock list, so there is nothing to say.
+    const first = await sell(await open("Table 1"));
+    expect(first.notInStock).toEqual([]);
+    await pubStockStore().add(PUB, "alice", [{ name: "Lager", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
+    const second = await sell(first.tab);
+    expect(second.notInStock).toEqual([{ field: GUINNESS.field, why: "no_cost" }]);
+    // The round saved and its answer was lost, so the phone sends the same attempt again. It still names the drink.
+    const lost = () => change(second.tab, { type: "add", lines: [GUINNESS] }, PUB, attempt);
+    const attempt = randomUUID();
+    await lost();
+    const again = (await (await lost()).json()) as typeof second;
+    expect(again.tab.lines).toMatchObject([{ quantity: 6 }]);
+    expect(again.notInStock).toEqual(second.notInStock);
+    expect(await still()).toEqual(second.notInStock);
+    // The stock or the recipes cannot be read. That is no answer, so a line on screen stays.
+    for (const broken of [vi.spyOn(pubStockStore(), "read"), vi.spyOn(pubCostsStore(), "pours")]) {
+      broken.mockRejectedValue(new Error("unavailable"));
+      expect(await still()).toBeUndefined();
+      broken.mockRestore();
+    }
+    // Its cost is linked to a keg that the stock list does not hold, so a round still books nothing.
+    await pubCostsStore().linkDrink(PUB, "alice", GUINNESS.field, keg);
+    const third = await sell(again.tab);
+    expect(third.notInStock).toEqual([{ field: GUINNESS.field, why: "no_line" }]);
+    await pubStockStore().add(PUB, "alice", [{ name: "Guinness", supplier: "Fennel & Hart", pack: "11 gal keg", parTenths: 20, tied: false }]);
+    expect(await still()).toEqual([]);
+    expect((await sell(third.tab)).notInStock).toEqual([]);
+  });
+
   it("gives back what a drink's own round booked, and nothing after a count, a rename or a delete of the stock line", async () => {
     state.caller = "alice";
     const keg = "guinness|11 gal keg";
@@ -462,6 +497,30 @@ describe("a pub gives another account only the work it accepts", () => {
     expect((await staff("remove", { id })).ok).toBe(true);
     state.caller = member;
     expect((await readMenu()).status).toBe(403);
+  });
+
+  it("says what was wrong with an invitation, and gives a blocked or suspended account the answer of a handle nobody has", async () => {
+    await join("bartender");
+    state.caller = "alice";
+    const [owner, blocker] = await Promise.all(["alice", "blocker", "colleague"].map((name) => profileStore().createOwned(name, name)));
+    await verify("colleague", PUB);
+    const invite = async (handle: string) => {
+      const response = await staff("invite", { role: "bartender", handle });
+      return { status: response.status, body: await response.json() };
+    };
+    const nobody = await invite("nobody_here");
+    setSocialMemoryBlock(blocker!.id, owner!.id, true);
+    expect(await invite("blocker")).toEqual(nobody);
+    expect(await invite("pubmaxx_smoke")).toEqual(nobody);
+    const answers = [nobody, await invite("alice"), await invite("barcrew"), await invite("colleague"), await invite("bar crew")].map((row) => row.body.error);
+    expect(answers).toEqual([
+      expect.stringContaining("can’t find anyone"), expect.stringContaining("That’s you"), expect.stringContaining("already on your staff list"),
+      expect.stringContaining("already run this pub"), expect.stringContaining("only letters, numbers"),
+    ]);
+    // A private account's work at the pub is not told either.
+    await profileStore().update("colleague", { visibility: "private" });
+    expect(await invite("colleague")).toEqual(nobody);
+    setSocialMemoryBlock(blocker!.id, owner!.id, false);
   });
 
   it("binds an invitation to one account and pub, and keeps the pub’s tabs after removal", async () => {

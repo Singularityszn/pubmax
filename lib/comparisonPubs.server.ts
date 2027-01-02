@@ -11,7 +11,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { currencyForVenueId } from "@/lib/formatGbp";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
-import { ukPlaceNear } from "@/lib/ukPlaceIndex.server";
+import { ukPlaceNear, ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
 import { lookupCanonicalVenue, readCityVenueIndex, type VenueRef } from "@/lib/venueIndex";
 import { isBusinessVenueKind, isNonPublicVenue, isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
@@ -104,6 +104,12 @@ function nearLine({ lat, lng }: VenueRef): string {
   return place ? `Near ${place.name}` : "";
 }
 
+type PickedPub = { id: string; name: string; area: string; town?: true };
+
+function pickedPub({ canonicalId, venue, address }: FoundPub, branches: Map<string, string>): PickedPub {
+  return { id: canonicalId, name: venue.name, area: address || branches.get(canonicalId) || venue.borough || nearLine(venue) };
+}
+
 export async function searchComparisonPubs(query: string, limit: number, scope: "pub-comparison" | "business" = "pub-comparison") {
   const [hits, branches] = await Promise.all([
     searchCuratedVenues(query, limit * 3, scope === "business" ? "all" : scope), loadComparisonAddresses(),
@@ -119,7 +125,7 @@ export async function searchComparisonPubs(query: string, limit: number, scope: 
   const extra = lookups.flatMap((lookup) => {
     if (!(scope === "business" ? isBusinessVenue : isComparisonPub)(lookup) || seen.has(lookup.canonicalId)) return [];
     seen.add(lookup.canonicalId);
-    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || branches.get(lookup.canonicalId) || lookup.venue.borough || nearLine(lookup.venue) }];
+    return [pickedPub(lookup, branches)];
   });
   const name = normaliseUkPlaceQuery(query);
   return [...curated, ...extra].sort((a, b) =>
@@ -151,4 +157,38 @@ export async function nearbyComparisonPubs(origin: { id?: string; point: LngLat 
     excluded.add(venue.id);
     return [{ lookup, distance }];
   });
+}
+
+/** Rows kept for the less likely meaning of a name that is both a town and a pub, such as The Brighton in Liverpool. */
+const NAMESAKE_ROWS = 2;
+
+/**
+ * The pubs in the towns with exactly this name, closest to the centre first. Towns that share a name take turns.
+ * An area of London is not a town here, because pub search already matches its boroughs and streets.
+ */
+async function townPubs(query: string, limit: number): Promise<PickedPub[]> {
+  const towns = ukPlacesNamed(query).filter(({ kind, name }) => kind !== "suburb" && name !== "London");
+  if (!towns.length) return [];
+  const [branches, ...found] = await Promise.all([
+    loadComparisonAddresses(),
+    ...towns.map(({ lat, lng }) => nearbyComparisonPubs({ point: [lng, lat] }, new Set())),
+  ]);
+  const byTown = found.map((pubs) => (pubs ?? []).sort((a, b) => a.distance - b.distance));
+  return Array.from({ length: limit }, (_, turn) => byTown.flatMap((pubs) => pubs[turn] ?? []))
+    .flat().slice(0, limit).map(({ lookup }) => ({ ...pickedPub(lookup, branches), town: true }));
+}
+
+/** For a picker that takes a pub name or a town. */
+export async function searchPubsToPick(query: string, limit: number): Promise<PickedPub[]> {
+  const [named, town] = await Promise.all([searchComparisonPubs(query, limit), townPubs(query, limit).catch(() => [])]);
+  if (!town.length) return named;
+  const bare = (name: string) => normaliseUkPlaceQuery(name).replace(/^the /, "");
+  const isNamesake = ({ name }: { name: string }) => bare(name) === bare(query);
+  const inTown = new Set(town.map(({ id }) => id));
+  const others = named.filter(({ id }) => !inTown.has(id)).sort((a, b) => Number(isNamesake(b)) - Number(isNamesake(a)));
+  // Royal Oak is a village near Filey, but hundreds of pubs have the name. Enough of them to fill the list come first.
+  const namesFill = searchUkNationalPubs(query, 1000).hits.filter(isNamesake).length >= limit;
+  const [first, second] = namesFill ? [others, town] : [town, others];
+  const kept = second.slice(0, Math.max(NAMESAKE_ROWS, limit - first.length));
+  return [...first.slice(0, limit - kept.length), ...kept];
 }

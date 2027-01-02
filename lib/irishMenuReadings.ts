@@ -68,6 +68,11 @@ export function reviewedIrishWineMeasure(row: Item): boolean {
     return row.observedAt === "2026-12-31" && row.publisher === "thegreen1918.ie" && row.sourceUrl === greenBarMenu &&
       row.drinkLabel === "Maschio dei Cavalieri Prosecco Frizzante" && row.servingSize === "Snipe" && row.priceGbp === 8;
   }
+  if (row.venueId === "venue-ie-n8986676856") {
+    return row.observedAt === "2026-12-31" && row.publisher === "beachhousepub.ie" &&
+      row.sourceUrl === "https://www.beachhousepub.ie/uploads/1/9/5/9/19595363/published/beach-drinksmenu-dec26-web.jpg?1796814119" &&
+      row.drinkLabel === "Porta Leone Frizzante" && row.servingSize === "Snipe" && row.priceGbp === 10;
+  }
   if (row.venueId === "venue-ie-w466122827") {
     return row.observedAt === "2026-12-31" && row.publisher === "thethatchedcottage.ie" &&
       row.sourceUrl === "https://thethatchedcottage.ie/wp-content/uploads/2026/09/Thatch-Menu-Final-17.5.26-V1.1.pdf" &&

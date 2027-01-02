@@ -198,11 +198,17 @@ describe("POST /api/plans/generate", () => {
     const locked = await memoryPlanStore.get(created.plan.plan.id);
     if (!locked) throw new Error("Locked Plan was not stored");
     expect(locked.context?.areaFocus).toBe(focus);
+    const start = Date.parse(locked.plan.startTime);
+    const edited = { ...locked, context: {
+      ...locked.context!,
+      note: "Bring cash",
+      eventSchedule: { meet: start, start, finish: start + 3_600_000, walk: null, venues: locked.stops.map((stop) => stop.venueId) },
+    } };
 
     for (const body of [
-      planSummaryGenerationBody(locked),
-      slidingDoorsGenerationBody(locked, "shorter-walk"),
-      slidingDoorsGenerationBody(locked, "plot-twist"),
+      planSummaryGenerationBody(edited),
+      slidingDoorsGenerationBody(edited, "shorter-walk"),
+      slidingDoorsGenerationBody(edited, "plot-twist"),
     ]) {
       loadConciergeVenuesMock.mockResolvedValueOnce(candidates);
       const regenerated = await generate(body);
