@@ -40,7 +40,6 @@ import {
   buildMusicResidencyRows,
   MUSIC_RESIDENCIES,
 } from "../scripts/whatson/musicRefresh.mjs";
-import { fixturePair } from "@/lib/sport/fixtureIdentity";
 import { dedupeFixtures, fetchLiveSportFixtures, NIGHTS_AHEAD_MS } from "@/lib/sport/liveFixtures";
 import { fetchOpenFootballFixtures } from "@/lib/sport/openFootballFixtures";
 import { buildSportFixtureRows } from "../scripts/whatson/sportFixtures.mjs";
@@ -271,7 +270,8 @@ async function refreshProvider(
       if (unreadIds?.length) console.warn(`[whats-on] ${provider.name}: ${unreadIds.length} listings unreadable, old rows kept`);
     }
     else if (provider.fetchTonight) {
-      raw = await provider.fetchTonight({ now, city: "london", window, cache: "bypass" });
+      const result = await provider.fetchTonight({ now, city: "london", window, cache: "bypass" });
+      raw = Array.isArray(result) ? result : result.rows;
     } else raw = [];
     const dateValid = filterNotPast(raw, now);
     const cityOf = new Map<WhatsOnRow, CityId | "uk">();
@@ -440,6 +440,7 @@ export type QuizRefreshNetwork = {
 export async function refreshQuestionOneQuiz(
   now: number,
   network: QuizRefreshNetwork = {},
+  store?: WhatsOnListingStore,
 ): Promise<WhatsOnRow[]> {
   const permission = permittedHarvestSource(QUESTION_ONE_SOURCE_ID);
   if (!permission.allowed) throw new HarvestRefusal(permission.message);
@@ -447,7 +448,7 @@ export async function refreshQuestionOneQuiz(
 
   const observedAt = new Date(now).toISOString();
   // The walk starts at the ROW's url, never at a constant of this module.
-  const { cards, detailsByUrl } = await readQuestionOneDirectory({
+  const { cards, detailsByUrl, unreadUrls } = await readQuestionOneDirectory({
     sourceUrl: permission.source.url,
     permittedFetch,
     init: () => ({
@@ -457,7 +458,15 @@ export async function refreshQuestionOneQuiz(
   });
 
   const venueIndex = loadCanonicalVenueIndex();
-  return buildQuestionOneRows({ cards, detailsByUrl, observedAt, venueIndex }).rows as WhatsOnRow[];
+  const rows = buildQuestionOneRows({ cards, detailsByUrl, observedAt, venueIndex }).rows as WhatsOnRow[];
+  if (!store || unreadUrls.size === 0) return rows;
+  // A venue it still names, with a slot or place we cannot read, keeps its stored night and that night's check date.
+  const stored = await store.readAll({ kind: "quiz", city: "all" });
+  if (stored.failed) throw new Error("stored quizzes could not be read");
+  const placed = new Set(rows.filter((row) => row.venueId).map((row) => row.id));
+  const kept = stored.rows.filter((row) => unreadUrls.has(row.source.url) && !placed.has(row.id));
+  const keptIds = new Set(kept.map((row) => row.id));
+  return [...rows.filter((row) => !keptIds.has(row.id)), ...kept];
 }
 
 /** The builders state a weekly slot's next date. This adds its later dates inside the horizon. */
@@ -484,7 +493,7 @@ function defaultKindRefreshers(now: number, failed: string[], store: WhatsOnList
 
   return {
     event: async () => [],
-    quiz: async () => weeklyDates(await refreshQuestionOneQuiz(now), now),
+    quiz: async () => weeklyDates(await refreshQuestionOneQuiz(now, {}, store), now),
     // No deal source is read here, so the refresh clears the kind. Deals come
     // back only from a fresh, permitted harvest.
     deal: async () => [],
@@ -499,34 +508,38 @@ function defaultKindRefreshers(now: number, failed: string[], store: WhatsOnList
         now,
         endMs: now + NIGHTS_AHEAD_MS,
       };
-      const [live, file] = await Promise.all([
-        fetchLiveSportFixtures(options),
-        fetchOpenFootballFixtures(options).then((fixtures) => ({ fixtures, error: null }), (error: unknown) => ({ fixtures: [], error: errorText(error) })),
-      ]);
+      const live = await fetchLiveSportFixtures(options);
       for (const { competition, reason } of live.failed) failed.push(`football-data.org ${competition}: ${reason}`);
 
-      // football-data.org says when a match moved or was called off. The file does not, so it only fills in
-      // where football-data.org gave no Premier League answer.
-      const fileError = live.premierLeagueListed ? null : file.error;
-      if (fileError !== null) failed.push(`OpenFootball: ${fileError}`);
+      // football-data.org says when a match moved or was called off. The file does not. So the file only fills in
+      // where football-data.org listed no Premier League match. When that read failed, the stored matches stand
+      // and the file adds none, because it could bring back a match that was called off.
+      const leagueFailed = live.failed.some(({ competition }) => competition === "Premier League");
+      let fromFile: Awaited<ReturnType<typeof fetchOpenFootballFixtures>> = [];
+      let fileFailed = false;
+      if (!live.premierLeagueListed && !leagueFailed) {
+        try {
+          fromFile = await fetchOpenFootballFixtures(options);
+        } catch (error) {
+          fileFailed = true;
+          failed.push(`OpenFootball: ${errorText(error)}`);
+        }
+      }
       let kept: WhatsOnRow[] = [];
-      if (live.failed.length > 0 || fileError !== null) {
+      if (live.failed.length > 0 || fileFailed) {
         const stored = await store.readAll({ kind: "sport", city: "all" });
         if (stored.failed) throw new Error("stored fixtures could not be read");
-        kept = stored.rows;
+        kept = stored.rows.filter((row) => row.id.startsWith("sport-fixture-fd-")
+          ? live.failed.some(({ competition }) => row.title.endsWith(` - ${competition}`))
+          : row.id.startsWith("sport-fixture-of-") && (leagueFailed || fileFailed));
       }
-      const keptLive = kept.filter((row) => row.id.startsWith("sport-fixture-fd-")
-        && live.failed.some(({ competition }) => row.title.endsWith(` - ${competition}`)));
-      const pairs = new Set(keptLive.map((row) => fixturePair(row.title)));
-      const keptFile = fileError === null ? [] : kept.filter((row) => row.id.startsWith("sport-fixture-of-") && !pairs.has(fixturePair(row.title)));
-      const fromFile = live.premierLeagueListed ? [] : file.fixtures.filter((fixture) => !pairs.has(fixturePair(fixture.title)));
       const fixtures = dedupeFixtures([...live.fixtures, ...fromFile]);
       return [...buildSportFixtureRows({
         attributeRows: attributes,
         fixtures,
         observedAt,
         venueIndex,
-      }) as WhatsOnRow[], ...keptLive, ...keptFile];
+      }) as WhatsOnRow[], ...kept];
     },
   };
 }

@@ -115,13 +115,13 @@ type FootballDataMatch = {
   id?: number;
   utcDate?: string;
   status?: string;
-  homeTeam?: { name?: string };
-  awayTeam?: { name?: string };
-  competition?: { name?: string };
+  /** A tie with no teams drawn yet names them null. */
+  homeTeam?: { name?: string | null };
+  awayTeam?: { name?: string | null };
   venue?: string;
 };
 
-function normaliseFootballDataMatch(match: FootballDataMatch): SportFixture | null {
+function normaliseFootballDataMatch(match: FootballDataMatch, competition: string): SportFixture | null {
   const utcDate = match.utcDate;
   const home = match.homeTeam?.name;
   const away = match.awayTeam?.name;
@@ -130,7 +130,6 @@ function normaliseFootballDataMatch(match: FootballDataMatch): SportFixture | nu
   if (status === "FINISHED" || status === "CANCELLED" || status === "POSTPONED") return null;
   const wall = londonWallClockFromUtc(utcDate);
   if (!wall || isFootballBlackoutKickoff(wall)) return null;
-  const competition = match.competition?.name ?? "Football";
   const venue = typeof match.venue === "string" && match.venue.length > 0 ? match.venue : "TBC";
   const id = typeof match.id === "number" ? `fd-${match.id}` : `fd-${home}-${away}-${wall.date}`;
   return {
@@ -167,11 +166,12 @@ async function fetchFootballDataCompetition(opts: LaneOpts, key: string, code: C
   }
   const payload = (await res.json()) as { matches?: FootballDataMatch[] } | null;
   const matches = payload?.matches;
-  if (!Array.isArray(matches) || matches.some((match) => typeof match?.utcDate !== "string")) {
+  if (!Array.isArray(matches) || matches.some((match) =>
+    typeof match?.utcDate !== "string" || match.homeTeam?.name === undefined || match.awayTeam?.name === undefined)) {
     throw new Error("match list unreadable");
   }
   return {
-    fixtures: matches.flatMap((match) => normaliseFootballDataMatch(match) ?? [])
+    fixtures: matches.flatMap((match) => normaliseFootballDataMatch(match, FOOTBALL_DATA_COMPETITIONS[code]) ?? [])
       .filter((fixture) => inWindow(fixture, opts.startMs, opts.endMs)),
     listed: matches.length > 0,
   };

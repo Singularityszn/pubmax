@@ -403,7 +403,6 @@ describe("live sport for a London reader", () => {
     { licensed: "ready", openFootball: "ready" },
     { licensed: "empty", openFootball: "ready" },
     { licensed: "unconfigured", openFootball: "ready" },
-    { licensed: "failed", openFootball: "ready" },
     { licensed: "ready", openFootball: "empty" },
     { licensed: "ready", openFootball: "failed" },
   ])("stores each match once per pub with its source: %j", async ({ licensed, openFootball }) => {
@@ -474,6 +473,8 @@ describe("live sport for a London reader", () => {
   it.each<{
     licensedFailure: "all" | "PL" | "none";
     openFootballFails: boolean;
+    /** The file still lists a match that football-data.org called off before it went down. */
+    calledOff?: boolean;
     footballKickoff?: string;
     rugbyKickoff?: string;
   }>([
@@ -482,6 +483,7 @@ describe("live sport for a London reader", () => {
     { licensedFailure: "all", openFootballFails: true },
     { licensedFailure: "none", openFootballFails: false },
     { licensedFailure: "PL", openFootballFails: false },
+    { licensedFailure: "PL", openFootballFails: false, calledOff: true },
     { licensedFailure: "PL", openFootballFails: false, footballKickoff: "2026-08-24T17:00:00Z" },
     { licensedFailure: "PL", openFootballFails: false, footballKickoff: "2026-09-04T19:00:00Z" },
     { licensedFailure: "PL", openFootballFails: false, footballKickoff: "2026-08-29T14:00:00Z" },
@@ -490,7 +492,7 @@ describe("live sport for a London reader", () => {
     { licensedFailure: "none", openFootballFails: false, rugbyKickoff: "2026-08-25T19:00:00Z" },
     { licensedFailure: "all", openFootballFails: false, rugbyKickoff: "2026-08-24T17:00:00Z" },
     { licensedFailure: "all", openFootballFails: false, rugbyKickoff: "2026-09-04T19:00:00Z" },
-  ])("keeps only the failed league's stored matches: %j", async ({ licensedFailure, openFootballFails, footballKickoff, rugbyKickoff }) => {
+  ])("keeps only the failed league's stored matches: %j", async ({ licensedFailure, openFootballFails, calledOff, footballKickoff, rugbyKickoff }) => {
     vi.stubEnv("FOOTBALL_DATA_API_KEY", "test-key");
     vi.stubEnv("THESPORTSDB_API_KEY", rugbyKickoff ? "paid-test-key" : "");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -498,9 +500,10 @@ describe("live sport for a London reader", () => {
       const url = String(input);
       if (url.includes("api.github.com")) {
         if (openFootballFails) throw new Error("provider unavailable");
-        if (url.includes("/contents/")) return new Response(JSON.stringify({ matches: [] }));
+        if (url.includes("/contents/")) return new Response(JSON.stringify({ matches: calledOff
+          ? [{ round: "Matchday 2", date: "2026-08-25", time: "20:00", team1: "Arsenal", team2: "Chelsea" }] : [] }));
         return new Response(JSON.stringify([
-          { sha: "a".repeat(40), commit: { committer: { date: "2026-08-01T10:00:00Z" } } },
+          { sha: "a".repeat(40), commit: { committer: { date: calledOff ? "2026-08-24T10:00:00Z" : "2026-08-01T10:00:00Z" } } },
         ]));
       }
       if (url.includes("football-data.org")) {
@@ -543,13 +546,15 @@ describe("live sport for a London reader", () => {
       expect(named).toEqual([
         ...(licensedFailure === "none" ? [] : ["football-data.org Premier League"]),
         ...(licensedFailure === "all" ? ["football-data.org UEFA Champions League", "football-data.org Championship"] : []),
-        ...(openFootballFails ? ["OpenFootball"] : []),
+        ...(openFootballFails && licensedFailure === "none" ? ["OpenFootball"] : []),
       ]);
-      const left = (await store.readAll()).rows.filter((row) => [league, europe, file].some((old) => old.id === row.id));
+      const after = (await store.readAll()).rows;
+      expect(after.filter((row) => row.title.startsWith("Arsenal v Chelsea") && licensedFailure !== "none")).toEqual([]);
+      const left = after.filter((row) => [league, europe, file].some((old) => old.id === row.id));
       expect(left).toEqual([
         ...(licensedFailure === "none" ? [] : [league]),
         ...(licensedFailure === "all" ? [europe] : []),
-        ...(openFootballFails ? [file] : []),
+        ...(openFootballFails || licensedFailure !== "none" ? [file] : []),
       ]);
     } finally {
       warn.mockRestore();

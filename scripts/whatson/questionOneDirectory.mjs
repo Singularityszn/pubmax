@@ -48,7 +48,7 @@ function statedTotalPages(response) {
 /**
  * Every page of the directory, parsed. Throws on a non-2xx page, on a body
  * that is not a JSON array, on a directory most of whose venues state no quiz
- * night, and on one longer than QUESTION_ONE_MAX_PAGES, so a part read never replaces a full one.
+ * night at a place, and on one longer than QUESTION_ONE_MAX_PAGES, so a part read never replaces a full one.
  */
 export async function readQuestionOneDirectory({
   sourceUrl,
@@ -86,11 +86,18 @@ export async function readQuestionOneDirectory({
     totalPages ??= statedTotalPages(response);
     const lastPage = totalPages !== null ? page >= totalPages : body.length < PAGE_SIZE;
     if (lastPage) {
-      const readable = new Set(cards.filter((card) => card.day && card.time).map((card) => card.url)).size;
+      const timed = cards.filter((card) => card.day && card.time);
+      const placed = timed.filter((card) => {
+        const place = detailsByUrl.get(card.url);
+        return place?.postcode || (place?.lat != null && place.lng != null);
+      });
+      const readable = new Set(placed.map((card) => card.url)).size;
       if (listed === 0 || readable * 2 < listed) {
         throw new Error(`Question One directory states a quiz night for ${readable} of ${listed} venues`);
       }
-      return { cards, detailsByUrl, pages: page };
+      // Still listed, with a slot or a place we could not read. A venue with no slot at all has no quiz.
+      const unreadUrls = new Set(cards.filter((card) => card.unread || (timed.includes(card) && !placed.includes(card))).map((card) => card.url));
+      return { cards, detailsByUrl, unreadUrls, pages: page };
     }
   }
 }
