@@ -79,7 +79,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `@${handle}`;
   if (accountHasLeft) {
     const description =
-      "This account was deleted. Nobody else can take the handle.";
+      "This profile is unavailable.";
 
     return {
       title,

@@ -33,7 +33,7 @@ describe("profile route metadata", () => {
 
     expect(metadata.title).toBe("@old_departed_sam");
     expect(metadata.description).toBe(
-      "This account was deleted. Nobody else can take the handle.",
+      "This profile is unavailable.",
     );
     expect(JSON.stringify(metadata)).not.toContain("private_departed_sam");
     expect(metadata.robots).toEqual({ index: false, follow: false });
