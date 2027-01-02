@@ -207,11 +207,6 @@
   cursor: pointer;
 }
 
-.inviteRsvp__statusButton[data-primary]:enabled {
-  background: var(--color-action-primary);
-  color: var(--color-on-primary);
-}
-
 .inviteRsvp__statusButton[aria-pressed="true"] {
   background: var(--color-text);
   color: var(--color-surface);

@@ -110,7 +110,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   // This device knows which reply is its own, so a reload does not ask again.
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "You’re going, Priya" })).toBeVisible();
-  await page.getByRole("button", { name: "Create an account to vote", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in or join", exact: true }).click();
   const back = `/invite/${token}?rsvp=going`;
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("from") === back);
   expect(posts).toHaveLength(1);

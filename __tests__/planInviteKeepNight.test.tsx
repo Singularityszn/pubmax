@@ -47,18 +47,6 @@ import { peekPendingPlanInviteRsvp } from "@/lib/planInviteRsvpReturn";
 const token = "a".repeat(32);
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-  configurable: true,
-  value(this: HTMLDialogElement) { this.setAttribute("open", ""); },
-});
-Object.defineProperty(HTMLDialogElement.prototype, "close", {
-  configurable: true,
-  value(this: HTMLDialogElement) {
-    this.removeAttribute("open");
-    this.dispatchEvent(new Event("close"));
-  },
-});
-
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
@@ -97,11 +85,15 @@ async function guestReply(name: string, choice: "Going" | "Maybe" | "Can't go") 
     planId: "plan-1",
     initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
     title: "Friday",
+    actions: createElement("a", { href: "/calendar" }, "Add to calendar"),
     nextPub: { venueId: "venue-1yd70c7", venueName: "The Lamb" },
     hostHandle: "@alder",
   })));
   expect(container.querySelector('a[href*="via=repeat"]')).toBeNull();
+  expect(container.querySelectorAll('[aria-pressed="false"]')).toHaveLength(3);
+  expect(container.querySelector("[data-primary]")).toBeNull();
   await act(async () => namedButton(choice).click());
+  expect(namedButton(choice).getAttribute("aria-pressed")).toBe("true");
   const field = container.querySelector<HTMLInputElement>('input[autocomplete="given-name"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, name);
@@ -114,11 +106,10 @@ async function guestReply(name: string, choice: "Going" | "Maybe" | "Can't go") 
 it("offers to keep the night after a first-name reply, and keeps the reply on the way to sign-in", async () => {
   const send = await guestReply("Priya", "Going");
   expect(send).toHaveBeenCalledTimes(1);
-  const sheet = container!.querySelector("dialog");
-  expect(sheet?.textContent).toContain("Save this night");
-  expect(sheet?.textContent).toContain("Friday");
-  expect(sheet?.textContent).toContain("You’re going, Priya");
-  expect(sheet?.textContent).toContain("Your reply is sent. Sign in to find this plan again.");
+  expect(container!.querySelector("dialog")).toBeNull();
+  expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
+  expect(container!.textContent).toContain("Friday");
+  expect(container!.querySelector('a[href="/calendar"]')?.textContent).toBe("Add to calendar");
   await act(async () => namedButton("Sign in or join").click());
   expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
@@ -127,7 +118,6 @@ it("offers to keep the night after a first-name reply, and keeps the reply on th
 
 it("continues as a guest without an account and does not ask a decline to keep the night", async () => {
   await guestReply("Priya", "Going");
-  await act(async () => namedButton("Continue as a guest").click());
   expect(container!.querySelector("dialog")).toBeNull();
   expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
   expect(document.activeElement).toBe(container!.querySelector("h1"));
@@ -144,6 +134,7 @@ it("continues as a guest without an account and does not ask a decline to keep t
   root = null;
   await guestReply("Tom", "Can't go");
   expect(container!.querySelector("h1")?.textContent).toBe("You can’t go, Tom");
+  expect(container!.textContent).not.toContain("Sign in or join");
   expect(container!.querySelector('a[href*="via=repeat"]')?.textContent).toBe("Plan a night at The Lamb");
   expect(container!.querySelector("dialog")).toBeNull();
 });
