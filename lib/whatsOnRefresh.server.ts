@@ -479,7 +479,7 @@ function defaultKindRefreshers(now: number, failed: string[]): Record<WhatsOnKin
     music: async () =>
       weeklyDates(buildMusicResidencyRows({
         residencies: MUSIC_RESIDENCIES,
-        observedAt,
+        from: observedAt,
         venueIndex,
       }) as WhatsOnRow[], now),
     sport: async () => {

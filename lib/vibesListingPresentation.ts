@@ -1,5 +1,6 @@
 import { londonWallParts } from "@/lib/londonWallTime";
 import { isBeforeNightServiceEnd } from "@/lib/nightServiceDay";
+import { listingHasStarted } from "@/lib/listingTiming";
 import { normaliseEventTitle, type WhatsOnRow } from "@/lib/whatsOn";
 
 const DATE_PARTS = { timeZone: "Europe/London", day: "numeric" } as const;
@@ -10,41 +11,34 @@ const SHORT_DATE = new Intl.DateTimeFormat("en-GB", { ...DATE_PARTS, weekday: "s
 const VIBES_EVENING_START_HOUR = 17;
 
 /** Child and family genres come from the listing source's detail, never its title. */
-export function isVibesListingForTonight(row: WhatsOnRow): boolean {
-  if (row.kind === "event" && /\b(child(?:ren)?|family|families|kids?)\b/i.test(row.detail ?? "")) return false;
-  if (!row.startsAt || row.kind === "deal") return true;
+export function isVibesListing(row: WhatsOnRow): boolean {
+  return row.kind !== "event" || !/\b(child(?:ren)?|family|families|kids?)\b/i.test(row.detail ?? "");
+}
+
+/** Tonight also keeps a daytime event that is still on. */
+export function isVibesListingForTonight(row: WhatsOnRow, now: number): boolean {
+  if (!isVibesListing(row)) return false;
+  if (!row.startsAt || row.kind === "deal" || (row.endsAt && listingHasStarted(row, now))) return true;
   const { hour } = londonWallParts(new Date(row.startsAt));
   return hour >= VIBES_EVENING_START_HOUR || isBeforeNightServiceEnd(new Date(row.startsAt));
 }
 
-const plain = (text: string) => normaliseEventTitle(text).toLowerCase().replace(/^the\s+/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-
 /**
- * One row for each show, whichever sources list it and whatever kind they file
- * it under. The same show has one title, one start and one place. The row that
- * names a pub on our map wins, then the latest read.
+ * Two sources list one show when both name the same pub on our map and the same
+ * start. Anything less certain stays as two rows: a pub can run two rooms, and
+ * a quiz is not a gig. A match that a pub may show is not a show of its own.
  */
-export function oneRowPerShow(rows: readonly WhatsOnRow[]): WhatsOnRow[] {
-  const shown: WhatsOnRow[] = [];
-  const shows = new Map<string, number[]>();
-  for (const row of rows) {
-    const start = row.startsAt ? Date.parse(row.startsAt) : row.startsDate;
-    const key = start === undefined ? row.id : `${start}|${plain(row.title)}`;
-    const held = shows.get(key) ?? [];
-    const at = held.find((index) => samePlace(shown[index]!, row));
-    if (at === undefined) {
-      shows.set(key, [...held, shown.push(row) - 1]);
-    } else if (rank(row, shown[at]!) > 0) shown[at] = row;
-  }
-  return shown;
+function isSameShow(a: WhatsOnRow, b: WhatsOnRow): boolean {
+  return Boolean(a.venueId && a.startsAt && b.startsAt) && a.venueId === b.venueId &&
+    Date.parse(a.startsAt!) === Date.parse(b.startsAt!) && a.source.label !== b.source.label &&
+    (a.kind === b.kind || a.kind === "event" || b.kind === "event") &&
+    a.confidence !== "derived" && b.confidence !== "derived";
 }
 
-function samePlace(a: WhatsOnRow, b: WhatsOnRow): boolean {
-  return a.venueId && b.venueId ? a.venueId === b.venueId : plain(a.placeName) === plain(b.placeName);
-}
-
-function rank(next: WhatsOnRow, held: WhatsOnRow): number {
-  return Number(Boolean(next.venueId)) - Number(Boolean(held.venueId)) || Date.parse(next.observedAt) - Date.parse(held.observedAt);
+/** Run this inside the chosen filter, so a show stays under each kind its sources give it. */
+export function oneRowPerShow<T extends { listing?: WhatsOnRow }>(picks: readonly T[]): T[] {
+  return picks.filter(({ listing }, index) =>
+    !listing || !picks.slice(0, index).some((held) => held.listing && isSameShow(held.listing, listing)));
 }
 
 /** Pub quiz, music and sport rows lead, then other pub listings, then general events. */

@@ -40,12 +40,12 @@ const OUT_FETCH_TIMEOUT_MS = 8_000;
 export function useOutListings(
   window: OutDayWindow | OutDate,
   city: CityId = DEFAULT_CITY_ID,
-  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; everyPub?: boolean; enabled?: boolean } = {},
+  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; near?: string | null; enabled?: boolean } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
   const audience = options.shareCurrentNight || options.vibesOnly ? "&audience=vibes" : "";
   const eventsOnly = (window === "tonight" ? options.shareCurrentNight : options.vibesOnly) === true;
-  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${audience}${eventsOnly ? "&only=events" : ""}${options.everyPub ? "&pubs=all" : ""}`;
+  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${audience}${eventsOnly ? "&only=events" : ""}${options.near ? `&near=${options.near}` : ""}`;
   const { accountRevision, providerAuthState } = useAuth();
   const authenticated = providerAuthState === "authenticated";
   const viewer = `${providerAuthState}:${accountRevision}`;

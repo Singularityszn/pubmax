@@ -18,6 +18,7 @@ const db = vi.hoisted(() => ({
   generations: [] as Array<{ kind: string; generated_at: string }>,
   failWrite: false,
   failRead: false,
+  failKind: "",
   configured: true,
   requiresStore: false,
   boundFilters: [] as string[],
@@ -49,8 +50,10 @@ vi.mock("@/lib/supabase", () => ({
       select() {
         if (table === "whats_on_listings") {
           const filters: Array<(row: Row) => boolean> = [];
+          let kind = "";
           const query = {
             eq(field: string, value: string) {
+              if (field === "kind") kind = value;
               filters.push((row) => (field.includes("->>") ? payloadText(row, field) : row[field]) === value);
               return query;
             },
@@ -84,7 +87,7 @@ vi.mock("@/lib/supabase", () => ({
             order(column: string) {
               return {
                 range(from: number, to: number) {
-                  if (db.failRead) {
+                  if (db.failRead || (kind && db.failKind === kind)) {
                     return Promise.resolve({
                       data: null,
                       error: { message: "read boom" },
@@ -138,6 +141,7 @@ beforeEach(() => {
   db.generations = [];
   db.failWrite = false;
   db.failRead = false;
+  db.failKind = "";
   db.configured = true;
   db.requiresStore = false;
   db.boundFilters = [];
@@ -383,5 +387,13 @@ describe("supabaseWhatsOnListingStore", () => {
       failed: true,
       failure: "read boom",
     });
+  });
+
+  it("keeps the other kinds when one kind cannot be read, and still says it failed", async () => {
+    await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("kept")], GENERATED);
+    db.failKind = "sport";
+    const snap = await supabaseWhatsOnListingStore.readAll();
+    expect(snap).toMatchObject({ failed: true, failure: "read boom" });
+    expect(snap.rows.map((row) => row.id)).toEqual(["kept"]);
   });
 });

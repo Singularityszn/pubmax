@@ -120,9 +120,9 @@ export async function loadServedWhatsOnListingsWithFreshness(
     ? await (opts.store ?? whatsOnListingStore()).readAll(query)
     : await readHeldListings(query);
   if (snap.failed) {
-    console.warn("[whats-on] durable listing read failed; using bundled fallback.");
+    console.warn("[whats-on] durable listing read failed; using bundled fallback for what is missing.");
   }
-  const durable = snap.failed ? [] : snap.rows.filter((row) => matchesQuery(row, query));
+  const durable = snap.rows.filter((row) => matchesQuery(row, query));
   const activeDurable = filterNotPast(durable, opts.now);
   const observedDurable =
     opts.window === "tonight" ? filterTonight(activeDurable, opts.now) : activeDurable;

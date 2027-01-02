@@ -183,6 +183,8 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
       if ((key === "lat" || key === "lng") && /^-?\d{1,3}(?:\.\d+)?$/.test(value)) continue;
       if (key === "occasion" && parsePlanOccasionIdFromSearch(params.toString()) === value) continue;
       if (key === "mode" && value === "last-orders") continue;
+      if ((key === "category" || key === "vibe") && /^[a-z-]{1,30}$/.test(value)) continue;
+      if (key === "joinable" && value === "1") continue;
       return null;
     }
     return `/tonight?${params.toString()}` as Route;

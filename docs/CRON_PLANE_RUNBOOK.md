@@ -123,7 +123,7 @@ candidate sweep and no review route.
   [`questionOneDirectory.mjs`](../scripts/whatson/questionOneDirectory.mjs)
   owns pagination and the page limit. A failed or over-limit read keeps
   the stored quiz rows. Music uses first-party definitions and bundled venue
-  inputs. Sport joins live fixtures to bundled venue attributes.
+  inputs. Each programme keeps the day a person last read it, and lapses 30 days later. Sport joins live fixtures to bundled venue attributes.
   [`openFootballFixtures.ts`](../lib/sport/openFootballFixtures.ts) supplies
   keyless Premier League fixtures through the registered GitHub API source.
   [`liveFixtures.ts`](../lib/sport/liveFixtures.ts) supplies football-data.org fixtures
@@ -133,10 +133,10 @@ candidate sweep and no review route.
   fixture attribution retained first.
 
   OpenFootball reads the latest file-change commit and fetches that exact revision.
-  Unverifiable, future-dated or expired source updates fail that loader.
-  The file changes about once a quarter. A round whose matches all share one
-  kickoff has no published times yet, so it is skipped. A week with only such
-  rounds fails that loader. A postponement after the last file change is not seen.
+  Unverifiable or future-dated source updates fail that loader.
+  The file changes about once a quarter. An expired file is normal, so it gives
+  no matches and logs a warning. It sends no alert. A round whose matches all
+  share one kickoff has no published times yet, so it is skipped. A postponement after the last file change is not seen.
   Its rows retain the source-update date rather than the cron time.
   [`OPEN_FOOTBALL_SOURCE_MAX_AGE_MS`](../lib/whatsOn.ts) controls source expiry
   during loading and serving. Completed and Saturday blackout matches are excluded.
