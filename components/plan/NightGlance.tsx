@@ -83,18 +83,18 @@ export function NightGlance({ meeting, checkedIn, here, hero, next, visited, onD
   </div>;
 }
 
-/** Leaves from the last pub somebody reached. Before the first check-in the maps app uses where the person is. */
-export function NightHome({ from, visited }: { from: PlanStopDTO | null; visited: readonly number[] }) {
-  const [open, setOpen] = useState(false);
-  const { pub, point, loading } = usePubPoint(open ? from : null, visited);
-  const links = open && pub && point ? buildGetHomeHandoffLinks({
+/** `from` answers at the tap, and the way home stays there while it is open. Before the first check-in the maps app uses where the person is. */
+export function NightHome({ from, visited }: { from: () => PlanStopDTO | null; visited: readonly number[] }) {
+  const [sheet, setSheet] = useState<{ from: PlanStopDTO | null } | null>(null);
+  const { pub, point, loading } = usePubPoint(sheet?.from ?? null, sheet?.from ? [...visited, sheet.from.position] : visited);
+  const links = pub && point ? buildGetHomeHandoffLinks({
     name: pub.venueName, latitude: point.lat, longitude: point.lng, addressLine: "",
   }) : [];
   return <>
-    <button type="button" className="nightCrawl__escape" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+    <button type="button" className="nightCrawl__escape" aria-haspopup="dialog" onClick={() => setSheet({ from: from() })}>
       <House size={ICON_SIZE.control} aria-hidden="true" /> Get home
     </button>
-    {open ? <NightSheet title="Get home" onClose={() => setOpen(false)}>
+    {sheet ? <NightSheet title="Get home" onClose={() => setSheet(null)}>
       {loading ? <p role="status">Checking the pub…</p> : links.length ? <>
         <p>From {pub?.venueName}</p>
         {links.map(link => <a key={link.kind} className="nightAction" href={link.href} target="_blank" rel="noreferrer">

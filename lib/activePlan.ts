@@ -47,6 +47,8 @@ export type ActivePlanRef = {
   arrivedFrom?: number;
   /** The pub where the server last confirmed this person's own check-in. The plan's log does not say whose a check-in is. */
   checkedInAt?: string;
+  /** When they tapped there. Answers can come back in another order. */
+  checkedInTapAt?: number;
   ownerId?: string | null;
   /** Safe continuity only; never grants host/guest mutation authority. */
   role?: PlanMemberRole | null;
@@ -120,15 +122,16 @@ export function parseActivePlan(raw: string | null | undefined): ActivePlanRef |
   const palContext = rawPal && typeof rawPal.id === "string" && rawPal.id.length <= 120 && typeof rawPal.name === "string" && rawPal.name.length <= 80
     ? { id: rawPal.id, name: rawPal.name }
     : null;
-  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), ...arrivedFromOf(row.arrivedFrom), ...checkedInAtOf(row.checkedInAt), role, endingPreview, ...leavingFromOf(row.leavingFrom), palContext };
+  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), ...arrivedFromOf(row.arrivedFrom), ...checkedInAtOf(row), role, endingPreview, ...leavingFromOf(row.leavingFrom), palContext };
 }
 
 function arrivedFromOf(value: unknown): Pick<ActivePlanRef, "arrivedFrom"> {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? { arrivedFrom: value } : {};
 }
 
-function checkedInAtOf(value: unknown): Pick<ActivePlanRef, "checkedInAt"> {
-  return typeof value === "string" && value && value.length <= 120 ? { checkedInAt: value } : {};
+function checkedInAtOf({ checkedInAt: pub, checkedInTapAt: tapAt }: { checkedInAt?: unknown; checkedInTapAt?: unknown }): Pick<ActivePlanRef, "checkedInAt" | "checkedInTapAt"> {
+  if (typeof pub !== "string" || !pub || pub.length > 120) return {};
+  return { checkedInAt: pub, ...(typeof tapAt === "number" && Number.isFinite(tapAt) ? { checkedInTapAt: tapAt } : {}) };
 }
 
 function leavingFromOf(value: unknown): Pick<ActivePlanRef, "leavingFrom"> {
@@ -145,7 +148,7 @@ export function serializeActivePlan(ref: ActivePlanRef): string {
     startTime: ref.startTime,
     stopIndex: cleanStopIndex(ref.stopIndex),
     ...arrivedFromOf(ref.arrivedFrom),
-    ...checkedInAtOf(ref.checkedInAt),
+    ...checkedInAtOf(ref),
     role: ref.role === "host" || ref.role === "guest" ? ref.role : null,
     endingPreview: ref.endingPreview === "food" || ref.endingPreview === "get_home" || ref.endingPreview === "keep_going" ? ref.endingPreview : null,
     ...leavingFromOf(ref.leavingFrom),
@@ -243,7 +246,7 @@ export function markActivePlan(id: string, startTime: string, now: number = Date
     return;
   }
   const continuity = current && current.id === id
-    ? { stopIndex: current.stopIndex, ...arrivedFromOf(current.arrivedFrom), ...checkedInAtOf(current.checkedInAt), role: current.role ?? null, endingPreview: current.endingPreview ?? null, ...leavingFromOf(current.leavingFrom), palContext: current.palContext ?? null }
+    ? { stopIndex: current.stopIndex, ...arrivedFromOf(current.arrivedFrom), ...checkedInAtOf(current), role: current.role ?? null, endingPreview: current.endingPreview ?? null, ...leavingFromOf(current.leavingFrom), palContext: current.palContext ?? null }
     : { stopIndex: 0, role: null, endingPreview: null, palContext: null };
   writeActivePlan({ version: ACTIVE_PLAN_VERSION, ownerId, id, startTime, ...continuity });
 }
@@ -276,10 +279,11 @@ export function setActivePlanStopIndex(index: number): void {
   writeActivePlan({ ...current, stopIndex: cleanStopIndex(index), arrivedFrom: undefined });
 }
 
-export function setActivePlanCheckedInAt(planId: string, venueId: string): void {
+/** The server has this person's tap at that pub. An earlier tap never takes the place of a later one. */
+export function setActivePlanCheckedInAt(planId: string, venueId: string, tapAt: number): void {
   const current = readActivePlan();
-  if (!current || current.id !== planId) return;
-  writeActivePlan({ ...current, checkedInAt: venueId });
+  if (!current || current.id !== planId || tapAt < (current.checkedInTapAt ?? -Infinity)) return;
+  writeActivePlan({ ...current, checkedInAt: venueId, checkedInTapAt: tapAt });
 }
 
 export function setActivePlanRole(planId: string, role: PlanMemberRole | null): void {

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NightCrawlMode from "@/components/plan/NightCrawlMode";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
-import { markActivePlan, readActivePlan } from "@/lib/activePlan";
+import { markActivePlan, readActivePlan, setActivePlanEndingPreview } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ROUTE_CHANGED_NOTE } from "@/lib/nightCrawl";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
 import { __resetPlanMutationOutboxForTests, enqueueNightCrawlAction, listPlanMutationOutbox } from "@/lib/planMutationOutbox";
@@ -258,6 +258,30 @@ describe("Night mode action permissions and recovery", () => {
       expect(listPlanMutationOutbox(planId)).toEqual([]);
       expect(host.textContent).not.toContain("Saved on this phone");
     });
+  });
+
+  it("keeps the way home at one pub when the check-in there is refused", async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
+    actionStatus = "network";
+    const api = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => String(input).includes("/api/venue/")
+      ? Response.json({ venue: { latitude: 51.5, longitude: -0.1, kind: "pub" } }) : api(input, init));
+    await render("host", true);
+    await tap("We are here");
+    await settle(() => expect(host.textContent).toContain("Saved on this phone"));
+    const wayHome = () => host.querySelector("dialog")?.textContent;
+    await act(async () => action("Get home")!.click());
+    await settle(() => expect(wayHome()).toContain("From First Arms"));
+    actionStatus = 403;
+    await act(async () => window.dispatchEvent(new Event("online")));
+    await settle(() => expect(host.textContent).not.toContain("Saved on this phone"));
+    expect(wayHome()).toContain("From First Arms");
+    await act(async () => root.render(null));
+    setActivePlanEndingPreview(planId, "get_home", { venueId: "second", venueName: "Second Arms" });
+    await render("host", true);
+    await act(async () => action("Get home")!.click());
+    await settle(() => expect(wayHome()).toContain("From Second Arms"));
   });
 
   it.each(["removed", "removed, and the server has it", "for a replaced pub", "unstamped", "a guest's, and an account signs in", "a guest's, and the page opens again"])("a held check-in that is %s", async (how) => {

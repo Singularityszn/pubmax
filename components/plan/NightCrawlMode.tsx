@@ -491,6 +491,12 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const { meeting, checkedIn, cursor, actions, reached, skippedAll, finishedRoute } = nightProgress(withHeldActions(plan, mine), canUpdatePlan ? 0 : localCursor);
   const here = checkedIn && meeting !== null
     && (ownCheckIn === meeting.venueId || mine.some((row) => row.body.type === "arrived" && row.body.venueId === meeting.venueId));
+  /** Where the host chose Get home on the Night card, or the last pub somebody reached. */
+  const homeStart = (): PlanStopDTO | null => {
+    const ref = role === "host" ? readOwnedActivePlan(accountId) : null;
+    const saved = ref?.id === planId && ref.endingPreview === "get_home" ? ref.leavingFrom : undefined;
+    return saved ? { ...saved, position: stops.find((stop) => stop.venueId === saved.venueId)?.position ?? -1 } : reached;
+  };
   const stack = nightCrawlStack(stops, cursor, actions);
   const hero = nightCrawlHero(stops, cursor);
   const changeTarget = !copy && role === "host" && memberToken ? stopChangeTarget(plan, cursor) : null;
@@ -762,7 +768,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         ) : null}
       </div>
 
-      {copy ? null : <NightHome from={reached} visited={visitedPositions} />}
+      {copy ? null : <NightHome from={homeStart} visited={visitedPositions} />}
     </section>
     </PlanNightPresentation>
   );

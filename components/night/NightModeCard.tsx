@@ -802,7 +802,7 @@ function NightModeSheet({
     ) => {
       if (!plan || endingSavingRef.current) return;
       endingSavingRef.current = true;
-      keepArrivals(id);
+      const endingOver = keepArrivals(id);
       setEndingSaving(true);
       setEndingError("");
       try {
@@ -928,6 +928,7 @@ function NightModeSheet({
           `${caughtErrorMessage(caught, "Couldn't save.")} Nothing changed.`,
         );
       } finally {
+        endingOver();
         endingSavingRef.current = false;
         setEndingSaving(false);
       }

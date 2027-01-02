@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
-import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
+import { markActivePlan, readActivePlan, setActivePlanStopIndex, writeActivePlan } from "@/lib/activePlan";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import {
@@ -10,6 +10,7 @@ import {
   enqueueNightCrawlAction,
   flushPlanMutationOutbox,
   hasPendingPlanMutation,
+  keepArrivals,
   listPlanMutationOutbox,
   releaseUndoableArrivals,
   subscribePlanMutationOutbox,
@@ -215,6 +216,51 @@ describe("planMutationOutbox", () => {
       unsubscribe();
       vi.useRealTimers();
     }
+  });
+
+  it("keeps the one check-in the night ends with, whatever is tapped while it ends", async () => {
+    const planId = "22222222-2222-4222-8222-222222222222";
+    const bar = { ...stop, position: 2 };
+    const tap = (at: typeof stop, revision: number) => enqueueNightCrawlAction({
+      planId, type: "arrived", stop: at, expectedRouteRevision: revision, previousCursor: 0, optimisticCursor: 1, undoable: true,
+      idempotencyKey: `${at.venueId}-${revision}`, fingerprint: `${at.venueId}-${revision}`,
+    });
+    const kept = await tap(bar, 1);
+    const ended = keepArrivals(planId);
+    // The host moved the pub, so this tap does not look like the first one.
+    expect((await tap({ ...bar, position: 1 }, 2)).id).toBe(kept.id);
+    const next = await tap({ venueId: "venue-2", venueName: "The Crown", position: 2 }, 2);
+    expect(undoHeldArrival(planId, kept.id)).toBeNull();
+    expect(undoHeldArrival(planId, next.id)).toBeNull();
+    expect(listPlanMutationOutbox(planId).map((row) => row.id)).toEqual([kept.id, next.id]);
+    ended();
+    const later = await tap({ venueId: "venue-3", venueName: "The Ship", position: 3 }, 2);
+    expect(undoHeldArrival(planId, later.id)?.id).toBe(later.id);
+  });
+
+  it("the pub this person is at follows their taps, not the order of the answers", async () => {
+    const planId = "22222222-2222-4222-8222-222222222222";
+    markActivePlan(planId, new Date().toISOString());
+    // Saved by an app that kept no time.
+    writeActivePlan({ ...readActivePlan()!, checkedInAt: "venue-0" });
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const tap = (venueId: string, position: number) => enqueueNightCrawlAction({
+      planId, type: "arrived", stop: { venueId, venueName: venueId, position }, expectedRouteRevision: 1,
+      idempotencyKey: venueId, fingerprint: venueId, previousCursor: 0, optimisticCursor: position,
+    });
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("offline"));
+    await tap("venue-b", 1);
+    await flushPlanMutationOutbox();
+    now.mockReturnValue(2_000);
+    await tap("venue-c", 2);
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("offline"));
+    await flushPlanMutationOutbox();
+    expect(readActivePlan()?.checkedInAt).toBe("venue-c");
+    now.mockReturnValue(60_000);
+    await flushPlanMutationOutbox();
+    now.mockRestore();
+    expect(listPlanMutationOutbox()).toEqual([]);
+    expect(readActivePlan()?.checkedInAt).toBe("venue-c");
   });
 
   it("marks 409 as conflict without deleting the row", async () => {

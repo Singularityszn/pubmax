@@ -55,6 +55,8 @@ type UnsavedRow = {
 };
 let unsaved: UnsavedRow[] = [];
 let flushPromise: Promise<PlanMutationFlushResult[]> | null = null;
+/** The plans whose ending this page is saving. */
+const endingPlans = new Set<string>();
 
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let subscriberCount = 0;
@@ -223,10 +225,12 @@ async function enqueuePlanMutation(input: {
     createdAt: Date.now(),
     attempts: 0,
     status: "pending",
-    ...(input.undoable ? { undoable: true as const, retryAt: Date.now() + ARRIVAL_UNDO_MS } : {}),
+    ...(input.undoable ? { undoable: true as const } : {}),
+    ...(endingPlans.has(input.planId) ? { kept: true as const } : input.undoable ? { retryAt: Date.now() + ARRIVAL_UNDO_MS } : {}),
   };
   const existing = listPlanMutationOutbox().find((row) => sameTap(row, entry) && row.status === "pending");
-  if (existing && existing.fingerprint === entry.fingerprint) return existing;
+  // The night ends with a kept tap, so a new one does not take its place, also when the route moved meanwhile.
+  if (existing && (existing.kept || existing.fingerprint === entry.fingerprint)) return existing;
   const others = readAll().filter((row) => !sameTap(row, entry));
   // A new tap at the same pub is this person's, whoever made the one before it.
   unsaved = unsaved.filter((held) => !sameTap(held.row, entry));
@@ -285,12 +289,17 @@ export function releaseUndoableArrivals(): void {
   writeAll(rows.map(released));
 }
 
-/** The night ends from here, so the chance to undo ends too. Stored, so a reload or another tab cannot bring it back. */
-export function keepArrivals(planId: string): void {
+/**
+ * The night ends from here, so the chance to undo ends too. Stored, so a reload or another tab cannot bring it back.
+ * A tap made before the returned function is called is kept as well.
+ */
+export function keepArrivals(planId: string): () => void {
+  endingPlans.add(planId);
   endActivePlanUndo(planId);
   const rows = readAll();
   const ends = (row: PlanMutationOutboxEntry) => row.planId === planId && isMine(row) && canUndoArrival(row);
   if (rows.some(ends)) writeAll(rows.map((row) => ends(row) ? { ...released(row), kept: true as const } : row));
+  return () => { endingPlans.delete(planId); };
 }
 
 /**
@@ -450,7 +459,7 @@ export function flushPlanMutationOutbox(options?: {
             const notAnswered = !body || (status === 401 && typeof entry.owner === "string");
             const outcome = notAnswered ? "offline" : classifyActionOutcome(status);
             if (outcome === "confirmed") {
-              if (entry.body.type === "arrived" && entry.body.venueId) setActivePlanCheckedInAt(entry.planId, entry.body.venueId);
+              if (entry.body.type === "arrived" && entry.body.venueId) setActivePlanCheckedInAt(entry.planId, entry.body.venueId, entry.createdAt);
               removePlanMutationOutboxEntry(entry.id);
               results.push(
                 resultFromEntry(
@@ -566,6 +575,7 @@ export function __resetPlanMutationOutboxForTests(): void {
   retryTimer = undefined;
   unsaved = [];
   flushPromise = null;
+  endingPlans.clear();
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(PLAN_MUTATION_OUTBOX_KEY);
