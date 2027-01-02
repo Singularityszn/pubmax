@@ -282,8 +282,8 @@ function buildPubPins(
     ? frame.features : null;
   const data = {
     type: "FeatureCollection" as const,
-    ...(drinkCategory === "wine" && !spoonsValue && lensPrices?.size &&
-      venues.some((venue) => lensPrices.has(venue.id)) ? { pricedWine: true } : {}),
+    ...(!spoonsValue && lensPrices?.size &&
+      venues.some((venue) => lensPrices.has(venue.id)) ? { pricedDrink: true } : {}),
     features: venues.map((venue, index) => {
       // Beer favorite-pint path: re-price + dim non-servers. Other selected
       // drinks arrive through the trusted category lens below.

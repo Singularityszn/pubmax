@@ -8,7 +8,7 @@ import { formatPrice, type Venue } from "@/lib/venues";
 import { drinkMeasureName, measureFromServingSize } from "@/lib/drinkMeasure";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import type { DrinkCategory } from "@/lib/drinks";
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
 import {
   drinkLensEmptyVenueNote,
   drinkLensPriceNoun,

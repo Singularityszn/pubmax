@@ -480,7 +480,7 @@ it.each(["/map", "/map?utm_source=group-chat", "/map/london?utm_source=group-cha
   const { MAP_FIRST_VISIT_ARRIVAL_KEY } = await import("@/lib/mapFirstVisitArrival");
   localStorage.clear(); history.replaceState(null, "", path); writeBudgetChoice("seven");
   const host = document.createElement("aside"); host.dataset.fairPrelude = "true"; host.hidden = true;
-  host.innerHTML = '<output></output><input type="range" min="300" max="800" step="10"><button aria-label="Close"></button>';
+  host.innerHTML = '<output></output><input type="range" min="200" max="800" step="10"><button aria-label="Close"></button>';
   document.body.append(host);
   bootFairPintCard({ priceKey: FAIR_PINT_KEY, budgetKey: BUDGET_KEY, dismissalKey: MAP_FIRST_VISIT_ARRIVAL_KEY, changeEvent: "pubmax:map-first-visit-arrival",
     pathPattern: FAIR_PINT_PATH_PATTERN, intentKeys: FAIR_PINT_INTENT_PARAMS, budgets: Object.fromEntries(BUDGET_CHOICES.map(({ id }) => [id, Math.round((budgetCeiling(id) ?? 8) * 100)])) }, validFairPint, searchHasArrivalParam, fairPintValueText, fairPintArrivalPence, appliedPintPriceCap);

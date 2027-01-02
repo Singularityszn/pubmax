@@ -9,7 +9,7 @@ export const supportsFairPint = (cityId: string) => cityId === "london";
 export const FAIR_PINT_PATH_PATTERN = "^/map(?:/london)?/?$";
 export const FAIR_PINT_INTENT_PARAMS = [
   ...CRAWL_ARRIVAL_PARAMS.filter((key) => key !== "max"),
-  ...TRUSTED_HANDOFF_ARRIVAL_PARAMS, ...PLAN_HANDOFF_PARAMS, "place", "uk",
+  ...TRUSTED_HANDOFF_ARRIVAL_PARAMS, ...PLAN_HANDOFF_PARAMS, "place", "uk", "brand",
 ];
 export const fairPintSearchSuppresses = (search: string) => searchHasArrivalParam(search, FAIR_PINT_INTENT_PARAMS);
 
@@ -17,12 +17,12 @@ export type FairPintEvidence = readonly [unknown, unknown, unknown];
 export type FairPintPin = { fairPint?: FairPintEvidence };
 export const FAIR_PINT_KEY = "pubmax:fair-pint:v1";
 export function validFairPint(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 300 && value <= 800 && value % 10 === 0;
+  return typeof value === "number" && Number.isInteger(value) && value >= 200 && value <= 800 && value % 10 === 0;
 }
 export function fairPintArrivalPence(search: string, valid: typeof validFairPint, applyCap = appliedPintPriceCap): number | null {
   const raw = new URLSearchParams(search).get("max");
   if (raw === null || !Number.isFinite(Number(raw))) return null;
-  const pence = Math.round(applyCap(Math.min(10, Math.max(3, Number(raw)))) * 100);
+  const pence = Math.round(applyCap(Math.min(10, Math.max(2, Number(raw)))) * 100);
   return valid(pence) ? pence : null;
 }
 export function fairPintValueText(pence: number): string {
@@ -227,7 +227,7 @@ export function bootFairPintCard(
     range.addEventListener("keydown", (event) => {
       if (event.key !== "PageUp" && event.key !== "PageDown") return;
       event.preventDefault();
-      early.pence = Math.min(800, Math.max(300, early.pence + (event.key === "PageUp" ? 50 : -50)));
+      early.pence = Math.min(800, Math.max(200, early.pence + (event.key === "PageUp" ? 50 : -50)));
       early.dragging = true;
       dirty = true;
       paint();
