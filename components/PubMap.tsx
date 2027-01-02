@@ -212,6 +212,7 @@ createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairPintBridge";
+import { suggestedCrawlsMayOpen } from "@/lib/budgetCardVisit";
 import { supportsFairPint } from "@/lib/fairPint";
 import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceChrome";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
@@ -244,7 +245,6 @@ shouldShowCuratedOnboarding,
 } from "@/lib/bandOnboardingChip";
 import { hasSeenTour } from "@/lib/firstRunTour";
 import {
-locationAllowsInterruptivePrompt,
 subscribePromptBudget,
 } from "@/lib/promptBudget";
 import {
@@ -582,7 +582,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, []);
   const locationAllowsOnboarding = useSyncExternalStore(
     subscribePromptBudget,
-    locationAllowsInterruptivePrompt,
+    suggestedCrawlsMayOpen,
     () => false,
   );
   const drawerSideLaneViewport = useSyncExternalStore(

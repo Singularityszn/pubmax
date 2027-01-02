@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
-import { settleMapLocationAsk } from "@/lib/mapLocationPrompt";
+import { noteBudgetCardShown } from "@/lib/budgetCardVisit";
 import { formatPence } from "@/lib/formatGbp";
 import FairPintFrame, { FAIR_PINT_LOADING_LINE } from "./FairPintFrame";
 
@@ -61,8 +61,7 @@ export default function FairPintCard({
     node?.addEventListener("change", change);
     return () => node?.removeEventListener("change", change);
   }, []);
-  // "Use my location" is on this card, so it is the visit's location question.
-  useEffect(settleMapLocationAsk, []);
+  useEffect(noteBudgetCardShown, []);
   const dirty = useRef(false);
   const count = counts(pence),
     draw = drawCounts(pence);

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { fairPence } from "@/lib/fairPintPricing";
 import FairPintCard from "@/components/map/fairpint/FairPintCard";
+import { suggestedCrawlsMayOpen } from "@/lib/budgetCardVisit";
 import { FAIR_PINT_KEY, readFairPint, writeFairPint } from "@/lib/fairPint";
 import { getMapLocationControlAvailable } from "@/lib/mapLocationPrompt";
 import { appliedPintPriceCap, pintPriceCapsFor } from "@/lib/pintPriceCaps";
@@ -32,7 +33,7 @@ it("updates the slider's spoken price after a keyboard change", () => {
   }
 });
 
-it("counts as the visit's location question, so closing the card brings no second one", () => {
+it("counts as the visit's location question, so closing the card brings no second one and no crawls popup", () => {
   // A new visit, seven hours after any card the tests above have shown.
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 7 * 60 * 60 * 1000 });
   sessionStorage.clear();
@@ -49,6 +50,7 @@ it("counts as the visit's location question, so closing the card brings no secon
     ));
     act(() => root.unmount());
     expect(getMapLocationControlAvailable()).toBe(false);
+    expect(suggestedCrawlsMayOpen()).toBe(false);
     expect(sessionStorage.getItem("pubmax:citySuggestDismiss:v1")).not.toBeNull();
   } finally {
     vi.useRealTimers();
