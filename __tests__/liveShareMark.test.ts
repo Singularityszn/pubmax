@@ -52,6 +52,18 @@ describe("the note of a running share", () => {
     expect(geo.watchPosition).not.toHaveBeenCalled();
   });
 
+  it("warns the next account only when no tab's Stop went through", async () => {
+    const share = { geolocation: fakeGeolocation().geolocation, request: async () => new Response("{}", { status: 401 }), endsAt: new Date(Date.now() + 3_600_000).toISOString() };
+    for (const [confirmedElsewhere, warnings] of [[true, 0], [false, 1]] as const) {
+      setProviderIdentity("supabase", `tab-${warnings}-a`);
+      startLiveLocationShare(SEAT, share);
+      await stopLiveLocationShare(SEAT);
+      if (confirmedElsewhere) localStorage.removeItem("pubmax_live_share");
+      setProviderIdentity("supabase", `tab-${warnings}-b`);
+      expect(liveSharesLeftLive()).toHaveLength(warnings);
+    }
+  });
+
   it("keeps a new account's share when the last account's warning runs out", async () => {
     vi.useFakeTimers();
     setProviderIdentity("supabase", "left-a");
