@@ -49,7 +49,7 @@ export default function TonightBoard({
             <span className="tonightRank" aria-hidden="true">
               {entry.rank}
             </span>
-            <span className="srOnly">Rank {entry.rank}</span>
+            <span className="sr-only">Rank {entry.rank}</span>
 
             <span className="tonightMain">
               <Link<string> prefetch={false}

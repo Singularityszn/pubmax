@@ -28,7 +28,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
-import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
+import { explicitPlanArea, explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
 import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit, type RouteNightLink } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
@@ -39,7 +39,7 @@ import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
-import { planStopPrice } from "@/components/plan/planStopPrice";
+import { planStopPrice, swapStopWithShownPrices } from "@/components/plan/planStopPrice";
 import { planCostPerHead } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
@@ -57,13 +57,13 @@ import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import { planNewYearHoursNote } from "@/lib/planPresentation";
 import PlanWhen from "@/components/plan/PlanWhen";
-import { matchingEvent, matchingEventEnd } from "@/lib/planWhen";
+import { matchingEvent, matchingEventEnd, planStartFromWords } from "@/lib/planWhen";
 import { goesByTrain } from "@/components/plan/planWalkLeg";
 import { trackPlanStopAddition } from "@/lib/planAnalytics";
-import { planLockFailureText, serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
+import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
 import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
 import { planNightPlace } from "@/components/plan/planNightPlace";
-import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
+import { EMPTY_PLAN_NIGHT, isPlanNightIntake, planNightIntake, planNightTitle, savedPlanNight, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, isUneditedRoute, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanDrinkPrices, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -105,7 +105,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, timedPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, resumeTimedPlanLink, savedPlanOpensRequest, startPlanLink, timedPlanLink, usePlanLinkStart } from "@/components/plan/planLinkRequest";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -186,7 +186,7 @@ import { markPalRouteActivation } from "@/lib/pubPal";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
-import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import {
   buildPlanGenerationIntakeBody,
@@ -1004,7 +1004,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "startPicked" | "eventSchedule" | "trainCrawl" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource" | "cityId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2115,7 +2115,11 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState((manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk && !uneditedRoute));
+  const nightFromAnotherTab = hasDurableIntakeDraft && !recoveredDraft && !recoveredRouteDraft && !heldVenueId && !urlAsk
+    && isPlanNightIntake(planIntake, recoveredIntent.explicitNightContext?.nightArea);
+  // A link that names an area is newer than the area another tab saved.
+  const [linkArea] = useState(() => nightFromAnotherTab && canPersist ? explicitPlanArea(window.location.search) : null);
+  const [ownCrawl, setOwnCrawl] = useState(nightFromAnotherTab || (manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk && !uneditedRoute));
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -2126,12 +2130,7 @@ function PlanComposerForm({
   // One door, one sheet: a blank start is the builder itself (issue #3913).
   // It becomes the reader's own crawl, and reads the pub list, on first use.
   const building = ownCrawl || showPlanEntry;
-  const [night, setNight] = useState<PlanNightAnswers>(() => ownCrawl && !urlAsk ? {
-    area: recoveredIntent.explicitNightContext?.nightArea ?? null,
-    groupSize: planIntake.answers.groupSize,
-    budgetLimitPence: planIntake.answers.budgetLimitPence,
-    description: conciergeQuery,
-  } : EMPTY_PLAN_NIGHT);
+  const [night, setNight] = useState(() => ownCrawl && !urlAsk ? savedPlanNight(planIntake, linkArea ?? recoveredIntent.explicitNightContext?.nightArea, conciergeQuery) : EMPTY_PLAN_NIGHT);
   const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || isOwnCrawlTitle(title)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
@@ -2164,6 +2163,7 @@ function PlanComposerForm({
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
   const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(() => {
     if (urlAsk) return {};
+    if (linkArea) return { ...recoveredExplicitNightContext, nightArea: linkArea, areaFocus: undefined };
     const drink = manualArrival.intent?.drinkCategory;
     if (!drink || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft) return recoveredExplicitNightContext;
     const zeroProof = drink === "alcohol-free";
@@ -2262,6 +2262,8 @@ function PlanComposerForm({
     }
   }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
+  // A start the person picked always beats the words. An older draft did not say, so there a later night counts when neither the words nor the late default explain it.
+  const startPicked = useRef((recoveredDraft?.startTime === startTime ? recoveredDraft.startPicked : undefined) ?? (Boolean(recoveredDraft?.eventSchedule) || (londonNightsAhead(startTime)?.nights ?? 0) > 0 && ![nextEvening(), planStartFromWords(conciergeQuery)].includes(startTime)));
   const timedPal = useRef<ReturnType<typeof timedPlanLink>>(null);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
@@ -2573,7 +2575,7 @@ function PlanComposerForm({
       title,
       creatorName: previousSession?.draft.creatorName ?? "",
       ...(persistedCityId ? { cityId: persistedCityId } : {}),
-      startTime,
+      startTime, startPicked: startPicked.current,
       eventSchedule: matchingEvent(recoveredDraft, startTime, stops),
       trainCrawl: recoveredDraft?.trainCrawl,
       conciergeQuery,
@@ -2728,6 +2730,7 @@ function PlanComposerForm({
     const exactStartInput = next.answers.exactStartIso
       ? londonDateTimeInputFromIso(next.answers.exactStartIso)
       : null;
+    if (next.answers.exactStartIso !== planIntake.answers.exactStartIso) startPicked.current = true;
     if (exactStartInput) setStartTime(exactStartInput);
     // A step change through the wizard itself (including "Tune details"
     // reopening a settled step) always means the wizard is the active
@@ -2814,6 +2817,8 @@ function PlanComposerForm({
     // while this effect must run only when the URL handoff changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPersist, allowUrlPrefill, urlPrefill.handoffAsk]);
+
+  usePlanLinkStart(canPersist && allowUrlPrefill, (start) => { pendingDraftSave.current = true; setStartTime(start); });
 
   function updatePlanStartTime(value: string) {
     if (value !== startTime) {
@@ -3111,7 +3116,7 @@ function PlanComposerForm({
     if (routeSorted || routeStale) setNightContext(reconciled.context);
     setPlanIntake(reconciled.draft);
     const exactStartInput = reconciled.draft.answers.exactStartIso && londonDateTimeInputFromIso(reconciled.draft.answers.exactStartIso);
-    if (patch.daypart !== undefined && exactStartInput) setStartTime(exactStartInput);
+    if (patch.daypart !== undefined && exactStartInput) { startPicked.current = true; setStartTime(exactStartInput); }
     setExplicitNightContext((current) => ({ ...current, ...patch }));
     if (!user || patch.drinkCategory !== undefined || patch.zeroProof !== undefined) {
       writeDeviceNightContext(reconciled.context ?? next, acceptedCityId, undefined, editableContext);
@@ -3131,14 +3136,16 @@ function PlanComposerForm({
     const usedByOtherStops = new Set(stops.filter((stop) => stop.key !== key).map((stop) => stop.venueId));
     const held = heldSwap.current?.stops === stops && heldSwap.current.key === key ? heldSwap.current.venueId : null;
     const ask = { priceLed: isPriceLedAsk(nightContext), confirmedVenueId: held };
-    const next = swapDraftStop(current, usedByOtherStops, ask);
-    if (next === current) {
-      const waiting = heldSwapLine(current, usedByOtherStops, ask);
+    const priced = swapStopWithShownPrices(current, venueById, allowPintPrices);
+    const areaPriced = (venueId: string) => stopZoneEstimate({}, venueById.get(venueId), displayZoneIndex) !== null;
+    const next = swapDraftStop(priced, usedByOtherStops, ask);
+    if (next === priced) {
+      const waiting = heldSwapLine(priced, usedByOtherStops, ask, areaPriced);
       heldSwap.current = waiting ? { stops, key, venueId: waiting.venueId } : null;
       setRouteStatus(waiting?.line ?? "No other pub near that stop yet.");
       return;
     }
-    const swapped = `Stop ${index + 1} swapped to ${next.venueName}${swapPriceNote(current, next)}.`;
+    const swapped = `Stop ${index + 1} swapped to ${next.venueName}${swapPriceNote(priced, next, areaPriced)}.`;
     applyStopIdentityMutation(
       stops.map((stop) => stop.key === key ? next : stop),
       `${swapped} Refresh the route.`,
@@ -3218,23 +3225,28 @@ function PlanComposerForm({
     if (attempt) trackEvent("plan_step", { step: attempt });
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
     if (!request) return trackEvent("plan_step", { step: "generation_blocked" });
-    const { query, intake, submittedContext } = request;
+    const { query, submittedContext } = request;
     routeNightLink.current.edits = NO_NIGHT_EDITS;
-    if (query.trim() !== routeNightLink.current.words.trim()) routeNightLink.current.routeFits = false;
+    const newWords = query.trim() !== routeNightLink.current.words.trim();
+    if (newWords) routeNightLink.current.routeFits = false;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
     // A pub the drinker added from What's on pins the stops, and the Pal draft stays held.
     const pinned = handPickedAttempt({
       stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: handPickedSource,
       firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
-      countFollowsCards: intake.answers.stopCountSource === "route-edit",
-    }, intake.answers.stopCount ?? null);
+      countFollowsCards: request.intake.answers.stopCountSource === "route-edit",
+    }, request.intake.answers.stopCount ?? null);
     const startAnchor = handoff?.acceptedAnchor ?? (nightForm && stops[0]?.venueId
       ? { venueId: stops[0].venueId, source: "map-search" as const, acceptedArea: null, startsAt: null } : null);
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
-    let submittedStart = firstPint ?? startTime;
+    if (startHasPassed(startTime)) startPicked.current = false;
+    const newDay = firstPint || startPicked.current || (stops.length && !newWords) ? null : planStartFromWords(query);
+    let submittedStart = firstPint ?? newDay ?? startTime;
+    const intake = reconcilePlanStart(request.intake, submittedStart);
+    if (newDay) { setStartTime(newDay); setPlanIntake(intake); }
     if (startHasPassed(submittedStart)) {
       submittedStart = nextEvening();
       setStartTime(submittedStart);
@@ -3367,7 +3379,7 @@ function PlanComposerForm({
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "generation_failed" });
       givePalDraftBack(requestOwner.current);
-      const message = caught instanceof Error ? caught.message : "Couldn't build a route. Try another area or filter.";
+      const message = caughtErrorMessage(caught, "Your plan didn't load. Try again.");
       if (areaMismatchMessage) {
         if (editsTheArea(routeNightLink.current.edits)) {
           if (!routeSorted) setRouteStatus("");
@@ -3566,7 +3578,7 @@ function PlanComposerForm({
     } catch (caught) {
       if (signal.aborted) return;
       trackEvent("plan_step", { step: "save_failed" });
-      setError(planLockFailureText(caught));
+      setError(caughtErrorMessage(caught, "Couldn't save the plan. Try again."));
       // The save bar is pinned and the message is not. A refused save must never look like a dead tap.
       setRouteRevealTick((tick) => tick + 1);
     } finally {
@@ -3793,7 +3805,7 @@ function PlanComposerForm({
   const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
-  const pickStart = (value: string) => { startOwnCrawl(); setError(""); updatePlanStartTime(value); };
+  const pickStart = (value: string) => { startPicked.current = true; startOwnCrawl(); setError(""); updatePlanStartTime(value); };
   // The create sheet shows the refused time in place of the hint, so the field names the line on screen.
   const timeNoteId = lockHint !== PLAN_START_TIME_HINT ? undefined : building && error === PLAN_START_TIME_ERROR ? "plan-composer-error" : "plan-lock-hint";
   const timeZoneCity = stops.find((stop) => stop.venueId)?.venueId.startsWith(IE_BASE_ID_PREFIX) ? "Dublin" : "London";
@@ -4190,7 +4202,7 @@ function PlanComposerForm({
           aria-describedby={lockHint ? "plan-lock-hint" : undefined}
         >{submitting ? "Saving…" : "Save plan"}</button>
         {lockHint ? <p id="plan-lock-hint" className={`planComposer__lockHint${lockValidation?.message === "Add your name." && error !== lockValidation.message ? " planComposer__lockHint--quiet" : ""}`}>{lockHint}</p> : null}
-        <p className="planComposer__trust">Anyone with the link can see it. Sign in to join.</p>
+        <p className="planComposer__trust">Anyone with the link can see it and reply.</p>
       </div> : null}
         </>
       ) : null}

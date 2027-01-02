@@ -90,7 +90,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
   <a id="opening-map-search"></a>
 
-  On bare `/map` visits, browsers with native popovers offer a search box before React hydrates. The opening button stays until the phone toolbar appears or the larger screen finishes showing its loading screen. The panel offers priced central London pubs when available. Typing replaces them with the answer: the cheapest London pubs for a beer or a pint price, or areas, towns and pubs by name. London pubs show the pint their pin prints. A pub elsewhere in the UK answers when London has no match. A pub opens its own page, which shows several seconds before the map can, and a place opens its map.
+  On bare `/map` visits, browsers with native popovers offer a search box before React hydrates. The opening button stays until the phone toolbar appears or the larger screen finishes showing its loading screen. The panel offers priced central London pubs when available. Typing replaces them with the answer: the cheapest London pubs for a beer or a pint price, or areas, stations, towns and pubs by name. A station opens its own page, because a map link cannot aim at one. London pubs show the pint their pin prints. A pub elsewhere in the UK answers when London has no match. A pub opens its own page, which shows several seconds before the map can, and a place opens its map.
 
   On a phone, `/map?sel=<London pub>` names that pub and its pint in a card (`.mapOpeningPub`) from `GET /api/map-search?opening=1&sel=...` until the app opens the pub's sheet.
 

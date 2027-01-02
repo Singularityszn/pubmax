@@ -1,7 +1,9 @@
-// WP7 find-your-lot: prefix search over claimed, non-tombstoned public handles.
+// WP7 find-your-lot: search over claimed, non-tombstoned public handles and
+// display names.
 // Returns ONLY the public projection fields - never email, DOB, userId, or
 // tombstone/ownership internals. Rate-limited; errors via publicApiError.
 
+import { isProfileNameQuery } from "@/lib/profileNameSearch.server";
 import { readProfileSearch } from "@/lib/profileSearch.server";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -43,11 +45,11 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const url = new URL(request.url);
-  const raw = (url.searchParams.get("q") ?? "").trim().replace(/^@+/, "").toLowerCase();
-  const q = /^[a-z0-9._-]{2,100}$/.test(raw) ? raw : "";
+  const raw = (url.searchParams.get("q") ?? "").trim().replace(/^@+/, "").replace(/\s+/g, " ").toLowerCase();
+  const q = /^[a-z0-9._-]{2,100}$/.test(raw) || isProfileNameQuery(raw) ? raw : "";
   if (!q || q.length < MIN_PREFIX) {
     return publicApiError(
-      "Type at least two characters of a handle.",
+      "Type at least two characters of a name or handle.",
       "INVALID_REQUEST",
       400,
     );

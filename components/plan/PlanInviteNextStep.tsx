@@ -25,6 +25,7 @@ import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import GuestPlanInvitation, { GuestPlanKeyLost } from "@/components/plan/GuestPlanInvitation";
 import { useGuestPlans } from "@/components/plan/useGuestPlans";
+import { useShareLanding } from "@/components/plan/useShareLanding";
 import PlanTimeVote, { useTimeVote } from "@/components/plan/PlanTimeVote";
 import "./planInviteNext.css";
 import PlanChatSend from "@/components/plan/PlanChatSend";
@@ -131,6 +132,7 @@ export default function PlanInviteNextStep({
   const memberPlan = useMemberPlanForShare(planId, memberToken, `${user?.id ?? "guest"}:${accountRevision ?? 0}`);
   const canInvite = !closed && accountHost && inviteToken && memberPlan;
   const ballot = useTimeVote(planId, undefined, Boolean(canInvite));
+  useShareLanding(Boolean(inviteToken));
   const fullStart = memberPlan ? formatPlanStartLabel(memberPlan.plan.startTime).replace(", ", " at ") : null;
   const shareText = ballot.options ? `${title}. Vote for a time on the invite.` : fullStart && fullStart !== "Time to be confirmed" && startClock
     ? text.replace(` · ${startClock} ·`, ` · ${fullStart} ·`) : text;

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "PUBMAXX",
   "short_name": "PUBMAXX",
-  "description": "Find the cheapest drink in the UK and Ireland. Compare pub prices on a map and plan a crawl with your mates.",
+  "description": "Find the cheapest drink in the UK and Ireland. Compare pub prices on a map and plan a crawl with your friends.",
   "lang": "en-GB",
   "dir": "ltr",
   "start_url": "/app-entry",

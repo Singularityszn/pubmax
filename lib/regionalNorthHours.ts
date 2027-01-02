@@ -4,6 +4,18 @@ import * as regional from "@/lib/regionalOfferTerms";
 
 export const regionalNorthHours: PubOffer[] = [
   {
+    venueId: "venue-uk-n7178141759", name: "Vocation",
+    area: "Hebden Bridge", town: "Hebden Bridge",
+    address: "10 New Road, Hebden Bridge, HX7 8AD",
+    lat: 53.7406749, lng: -2.0115384,
+    checkedAt: "2026-12-31T19:28:11.000Z",
+    source: "https://www.vocationbrewery.com/pages/todays-tap-list",
+    title: "A pint of Vocation Crush Hour for £4",
+    terms: "Thursdays from 5pm to 7pm at Vocation Hebden Bridge. Ask the bar which taps are on.",
+    windows: [{ days: [4], start: "17:00", end: "19:00", pintDeal: true }],
+    exceptions: holidays,
+  },
+  {
     venueId: "venue-uk-w315645377", name: "The Old Swan",
     area: "Atherstone", town: "Atherstone",
     address: "147 Long Street, Atherstone, Warwickshire, CV9 1AH",

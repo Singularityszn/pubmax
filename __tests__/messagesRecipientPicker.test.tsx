@@ -238,6 +238,20 @@ describe("message recipient picker", () => {
     expect(onOpened).toHaveBeenCalledWith("conversation-direct");
   });
 
+  it("offers Chat to somebody who is not a friend only when the server says that a chat can open", async () => {
+    requests.searchRespond = async () => Response.json({ matches: [
+      { handle: "hari", relation: "none", canMessage: true },
+      { handle: "harriet", relation: "none", canMessage: false },
+    ] });
+    await mount();
+    await typeInto(searchInput()!, "har");
+    await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
+    expect(buttonNamed("Message @harriet")).toBeNull();
+    expect(buttonNamed("Add @hari")).toBeNull();
+    await click(buttonNamed("Message @hari")!);
+    expect(postBodies()).toEqual([{ action: "open", handle: "ken", other: "hari" }]);
+  });
+
   it("searches public profiles, starts a selected direct message, and ignores unselected text", async () => {
     const onOpened = vi.fn();
     await mount({ onOpened });
@@ -252,7 +266,7 @@ describe("message recipient picker", () => {
     await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
     expect(
       requests.searchCalls.find((call) => call.method === "GET")?.url,
-    ).toBe("/api/profiles/search?q=hari");
+    ).toBe("/api/profiles/search?q=hari&viewer=ken&chats=1");
     expect(
       requests.searchCalls.find((call) => call.method === "GET")?.cache,
     ).toBe("no-store");

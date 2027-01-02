@@ -11,6 +11,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { InviteFace, repliesLine } from "@/components/plan/InviteReplySummary";
 import { NightFact, NightSheet } from "@/components/plan/nightScreen";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
+import { usePlanInviteReplies } from "@/components/plan/usePlanInviteReplies";
 import { useTimeVote } from "@/components/plan/PlanTimeVote";
 import { readPlanMemberResult } from "@/components/plan/usePlanMemberRead";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -25,7 +26,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { INVITE_TEXT_MAX, invitedNight, inviteMessageId, mateNames, onAskToInviteMates } from "@/lib/inviteMates";
 import { openExternalTab } from "@/lib/openExternalTab";
 import type { PlanState } from "@/lib/plan";
-import { isPlanInviteRsvpSummary, type PlanInviteRsvpSummary } from "@/lib/planInvite";
+import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { planChatHref } from "@/lib/planChatSent";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { finishPlanActionShare } from "@/lib/planSignIn";
@@ -40,7 +41,6 @@ import "./planInviteMates.css";
 
 const InviteQr = dynamic(() => import("@/components/ui/qr-code"), { ssr: false });
 
-const REPLIES_EVERY_MS = 15_000;
 const LATEST_PLAN_WAIT_MS = 5_000;
 
 type Mates = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; handles: string[] };
@@ -139,29 +139,6 @@ async function sendInvite({ hostId, handle, mate, inviteToken, body, signal, sou
   return false;
 }
 
-/** Who has replied, read again while the sheet is on screen. A failed read keeps the last answer. */
-function useReplies(inviteToken: string): PlanInviteRsvpSummary | null {
-  const [replies, setReplies] = useState<PlanInviteRsvpSummary | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const read = async () => {
-      if (document.visibilityState === "hidden") return;
-      try {
-        const response = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) return discardBody(response);
-        const { summary } = await response.json() as { summary?: unknown };
-        if (!controller.signal.aborted && isPlanInviteRsvpSummary(summary)) setReplies(summary);
-      } catch {
-        // The next read asks again.
-      }
-    };
-    void read();
-    const timer = setInterval(() => void read(), REPLIES_EVERY_MS);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, [inviteToken]);
-  return replies;
-}
-
 export function InviteSheet({ state: held, inviteToken, link, invited, onInvited, onClose, previous, onShared, voting }: InviteProps & {
   previous?: string[];
   onShared?: (line: string) => void;
@@ -186,7 +163,7 @@ export function InviteSheet({ state: held, inviteToken, link, invited, onInvited
     ? groupNightView({ id: group.id, kind: group.kind, title: group.title ?? null, handles: group.memberHandles }, handle, group.memberHandles)
     : null;
   const choices: Mates = people ? { kind: "ready", handles: people.invitees } : mates;
-  const replies = useReplies(inviteToken);
+  const replies = usePlanInviteReplies(inviteToken);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");

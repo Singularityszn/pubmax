@@ -1,4 +1,4 @@
-import { Map, MapPin, Plus } from "lucide-react";
+import { Map, MapPin, Navigation, Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -12,19 +12,19 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import type { Venue } from "@/lib/venues";
 
-function PubCover({ venue }: { venue: Venue }) {
+function PubCover({ venue, area }: { venue: Venue; area: string }) {
   return (
     <header className="pubCover">
       <div className="pubCover__frame">
         <VenueImage
           sources={[{ url: venue.imageUrl, provenance: "chain" }]} alt={`Photo of ${venue.name}`}
           fill frame="cover" credit="icon" className="venueImage--header"
-          venueName={venue.name} venueArea={venueAreaLabel(venue)}
+          venueName={venue.name} venueArea={area}
           sizes="(width < 44rem) 72px, (width < 64rem) 360px, 550px"
           maxWidth={1080} priority
         />
         <div className="pubCover__caption">
-          <Kicker><MapPin aria-hidden="true" size={ICON_SIZE.inline} /> {venueAreaLabel(venue)}</Kicker>
+          {area ? <Kicker><MapPin aria-hidden="true" size={ICON_SIZE.inline} /> {area}</Kicker> : null}
           <h1 id="pub-title">{venue.name}</h1>
         </div>
       </div>
@@ -33,10 +33,13 @@ function PubCover({ venue }: { venue: Venue }) {
   );
 }
 
-export default function PubVisit({ venue, mapHref, planHref, price, dogPolicy, children }: {
+/** `directionsHref` takes the place of "Add to plan" where the planner has no city pub list for this pub. */
+export default function PubVisit({ venue, area = venueAreaLabel(venue), mapHref, planHref, directionsHref, price, dogPolicy, children }: {
   venue: Venue;
+  area?: string;
   mapHref: Route;
   planHref: Route | null;
+  directionsHref?: string;
   price: ReactNode;
   dogPolicy: ReactNode;
   children: ReactNode;
@@ -55,7 +58,7 @@ export default function PubVisit({ venue, mapHref, planHref, price, dogPolicy, c
   if (!planHref) {
     return (
       <>
-        <Screen as="section" kicker={venueAreaLabel(venue)} title={venue.name} titleId="pub-title"
+        <Screen as="section" kicker={area || undefined} title={venue.name} titleId="pub-title"
           answer={<div className="pubPage__answer">{dogPolicy}{price}{children}</div>} />
         <div className="pubPage__doors">
           <nav className="pubPage__visit" aria-label="Visit this pub">{map}</nav>
@@ -65,7 +68,7 @@ export default function PubVisit({ venue, mapHref, planHref, price, dogPolicy, c
   }
   return (
     <>
-      <PubCover venue={venue} />
+      <PubCover venue={venue} area={area} />
       <div className="pubPage__answer">
         <div className="pubVisit__invite">
           {price}
@@ -77,9 +80,15 @@ export default function PubVisit({ venue, mapHref, planHref, price, dogPolicy, c
         <nav className="pubPage__visit" aria-label="Visit this pub">
           {map}
           <Button asChild size="large" variant="secondary">
-            <PlanDoorLink data-pub-action="plan" href={planHref}>
-              <Plus aria-hidden="true" size={ICON_SIZE.control} /> Add to plan
-            </PlanDoorLink>
+            {directionsHref ? (
+              <a data-pub-action="directions" href={directionsHref} target="_blank" rel="noopener noreferrer">
+                <Navigation aria-hidden="true" size={ICON_SIZE.control} /> Directions
+              </a>
+            ) : (
+              <PlanDoorLink data-pub-action="plan" href={planHref}>
+                <Plus aria-hidden="true" size={ICON_SIZE.control} /> Add to plan
+              </PlanDoorLink>
+            )}
           </Button>
         </nav>
         <div className="pubVisit__details">{children}{dogPolicy}</div>

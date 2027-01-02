@@ -38,6 +38,19 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("Sliding Doors controls", () => {
+  it("shows each pub's listed pint on every route, as the saved route does", async () => {
+    const listed = (venueId: string, position: number, pence: number) => ({ venueId, venueName: `Pub ${venueId}`, position,
+      estimatedPintPricePence: pence, priceServing: "pint", priceEvidence: { pence, confidenceState: "fresh", source: { label: "Menu", url: "https://pub.example/menu", observedAt: null } } });
+    fetchMock.mockImplementationOnce(async () => Response.json({ grounded: true, groundingProof: "signed", operationKey: "generation-one",
+      stops: [listed("a", 0, 500), listed("d", 1, 650), listed("b", 2, 550)] }));
+    const planState: PlanState = { ...state, stops: state.stops.map((stop) => ({ ...stop, listedPint: { pence: 500, sourceUrl: null, sourceLabel: null, observedAt: null } })) };
+    await act(async () => root.render(createElement(SlidingDoors, { planState, memberToken: "guest-token", onProposalCreated: vi.fn() })));
+    await act(async () => button("Compare routes").click());
+    expect([...container.querySelectorAll(".slidingDoors__price")].slice(0, 6).map((line) => line.textContent)).toEqual([
+      "Pints · £5.00", "Pints · £5.00", "Pints · £5.00", "Pints · £5.00", "Pints · £6.50", "Pints · £5.50",
+    ]);
+  });
+
   it("compares without saving, then sends one proposal after an explicit choice", async () => {
     const submitted = vi.fn();
     await act(async () => root.render(createElement(SlidingDoors, { planState: state, memberToken: "guest-token", onProposalCreated: submitted })));
@@ -51,7 +64,7 @@ describe("Sliding Doors controls", () => {
     await act(async () => { const send = button("Suggest route"); send.click(); send.click(); });
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/proposals"))).toHaveLength(1);
     expect(submitted).toHaveBeenCalledTimes(1);
-    for (const [url, init] of fetchMock.mock.calls) {
+    for (const [url, init] of fetchMock.mock.calls.filter(([url]) => url.startsWith("/api/"))) {
       expect(init?.cache).toBe("no-store");
       expect(new Headers(init?.headers).get("authorization")).toBe(String(url).endsWith("/proposals") ? "Bearer guest-token" : null);
     }

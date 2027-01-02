@@ -156,7 +156,8 @@ test("host sends the invite first after Lock and meets Night mode on the next vi
   const nightMode = page.getByRole("dialog", { name: "Night mode" });
   await expect(page.getByRole("region", { name: "Night mode" })).toBeVisible();
   await expect(nightMode).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The route", exact: true })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeInViewport();
 
   // The host holds capability from the moment the plan is created
   // (PlanComposer's writePlanCapability call, role "host"), and the plan is on
