@@ -889,7 +889,15 @@ it("Plan time votes belong to one signed-in invite holder and never grant attend
     const headers = { "x-plan-invite": token };
     const host = (body: Record<string, unknown>) => POST(request(path, { bearer: seat, readAs: ALICE, body }), ctx);
     const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0,10);
-    const opened = await host({ starts: [date + "T19:00", date + "T20:00"] });
+    const starts = [date + "T19:00", date + "T20:00"];
+    truth(`insert into public.plan_invite_rsvps(plan_id,submitter_hash,display_name,status) values ('${id}',repeat('a',64),'Sam','maybe')`);
+    const tooLate = await host({ starts });
+    expect(tooLate.status).toBe(409);
+    expect(await tooLate.json()).toMatchObject({ code: "PLAN_HAS_REPLIES" });
+    expect(await (await GET(request(path, { bearer: seat, readAs: ALICE }), ctx)).json()).toMatchObject({ poll: null, replied: true });
+    expect(await (await GET(request(path, { headers }), ctx)).json()).not.toHaveProperty("replied");
+    truth(`delete from public.plan_invite_rsvps where plan_id='${id}'`);
+    const opened = await host({ starts });
     expect(opened.status, await opened.clone().text()).toBe(200);
     const choice = (await opened.json()).poll.options[1].label;
     const body = { vote: 1, choice };

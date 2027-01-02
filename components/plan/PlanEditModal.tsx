@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import PlanCoverImage from "@/components/plan/PlanCoverImage";
 import { X } from "lucide-react";
 
@@ -19,6 +19,7 @@ import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEdito
 import { selectedPlanBeer } from "@/lib/planDrinkServing";
 import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { caughtErrorMessage, errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { onAskToEditPlan } from "@/lib/planEditAsk";
 import { planEditSaveInFlight, transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { Button } from "@/components/ui/button";
@@ -117,6 +118,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const ownerRef = useRef({ planId, memberToken, isHost, onSaved });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  /** The control that opened the editor, so closing goes back to it. */
+  const openerRef = useRef<Element | null>(null);
 
   const dispatchSave = useCallback((event: PlanEditSaveEvent) => {
     const next = transitionPlanEditSave(saveLifecycleRef.current, event);
@@ -155,6 +158,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     const attempt = ++attemptRef.current;
     coverRef.current = { cover: null };
     setCoverSlotKey((key) => key + 1);
+    openerRef.current = document.activeElement;
     setOpen(true);
     dispatchSave({ type: "reset" });
     setLoading(true);
@@ -183,13 +187,21 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     }
   }
 
+  const openFromPage = useEffectEvent(() => void openEditor());
+  useEffect(() => onAskToEditPlan(planId, () => openFromPage()), [planId]);
+
+  function returnFocus() {
+    const opener = openerRef.current;
+    (opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : triggerRef.current)?.focus();
+  }
+
   function closeEditor() {
     if (planEditSaveInFlight(saveLifecycleRef.current) && saveLifecycleRef.current.phase !== "slow") return;
     attemptRef.current++;
     coverRef.current = { cover: null };
     dialogRef.current?.close();
     setOpen(false);
-    triggerRef.current?.focus();
+    returnFocus();
   }
 
   const startTime = draft && londonDateTimeInputToIso(draft.startInput);
@@ -293,7 +305,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         className="planEditModal"
         onCancel={(event) => { event.preventDefault(); closeEditor(); }}
         onClick={(event) => { if (event.target === event.currentTarget) closeEditor(); }}
-        onClose={() => { setOpen(false); triggerRef.current?.focus(); }}
+        onClose={() => { setOpen(false); returnFocus(); }}
       >
         <form className="planEditModal__form" onSubmit={save}>
             <header className="planEditModal__header">
