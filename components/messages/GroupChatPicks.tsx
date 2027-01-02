@@ -98,10 +98,11 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
   }
   // The chat only refreshes its latest page, so each refresh reads the earlier pages again.
   // If that fails they close, because a pub in them may have been withdrawn.
-  const reread = useEffectEvent(async (signal: AbortSignal) => {
-    if (!extra.rows.length) return;
+  const readAgain = useEffectEvent(async (signal: AbortSignal) => {
+    const { rows: held, run } = extra;
+    if (!held.length) return;
     try {
-      const last = BigInt(firstSequence(extra.rows));
+      const last = BigInt(firstSequence(held));
       const fresh: MessageDTO[] = [];
       let before = firstSequence(messages);
       let more = true;
@@ -112,16 +113,19 @@ function SharedCards({ controls, messages, conversationId, viewer, older, onClos
         more = page.hasOlderMessages;
         if (page.messages.length) before = firstSequence(page.messages);
       }
-      setPages(now => now.run === extra.run ? replaceEarlier(now, fresh, last) : now);
+      return { failed: false, next: (now: SharePages) => now.run === run ? replaceEarlier(now, fresh, last) : now };
     } catch {
       if (signal.aborted) return;
-      setPages(now => now.run === extra.run ? { ...now, rows: [], more: true, run: now.run + 1 } : now);
-      setError(true);
+      return { failed: true, next: (now: SharePages) => now.run === run ? { ...now, rows: [], more: true, run: run + 1 } : now };
     }
   });
   useEffect(() => {
     const controller = new AbortController();
-    void reread(AbortSignal.any([readProviderAccountSignal(), controller.signal]));
+    void readAgain(AbortSignal.any([readProviderAccountSignal(), controller.signal])).then(result => {
+      if (!result || controller.signal.aborted) return;
+      setPages(result.next);
+      if (result.failed) setError(true);
+    });
     return () => controller.abort();
   }, [messages]);
 
