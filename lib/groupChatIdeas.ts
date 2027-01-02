@@ -81,24 +81,33 @@ export function pubChoice(card: MessageVenueCard) {
   return where ? `${card.name} · ${where}` : card.name;
 }
 
-export function wherePoll(cards: readonly MessageVenueCard[]) {
-  const labels = cards.map(pubChoice);
-  const counts = new Map<string, number>();
-  for (const label of labels) counts.set(label.toLowerCase(), (counts.get(label.toLowerCase()) ?? 0) + 1);
-  const clear = labels.filter(label => label.length <= POLL_OPTION_MAX && counts.get(label.toLowerCase()) === 1);
-  const options = cleanPollOptions(clear.slice(0, POLL_MAX_OPTIONS));
-  return options ? { question: "Where shall we meet?", options } : null;
+/** Leaves out pubs that our records cannot tell apart by name and place. Each still has its own card. */
+export function distinctPubs(cards: readonly MessageVenueCard[]) {
+  const label = (card: MessageVenueCard) => pubChoice(card).toLowerCase();
+  return cards.filter(card => !cards.some(other => other !== card && label(other) === label(card)));
 }
 
-/** `pubs` are the choices the chat filled in. The person wrote everything else. */
-export type PollDraft = { poll: MessagePollWrite; pubs: readonly string[] };
+/** `pubs` holds the venue id behind each option the chat filled in. An option the person wrote has none. */
+export type PollDraft = MessagePollWrite & { pubs: readonly (string | undefined)[] };
+
+export function wherePoll(cards: readonly MessageVenueCard[]): PollDraft | null {
+  const clear = distinctPubs(cards).filter(card => pubChoice(card).length <= POLL_OPTION_MAX).slice(0, POLL_MAX_OPTIONS);
+  const options = clear.map(pubChoice);
+  return cleanPollOptions(options) ? { question: "Where shall we meet?", options, pubs: clear.map(card => card.venueId) } : null;
+}
+
+/** A change to an option makes it the person's own. */
+export function editPoll(draft: PollDraft, next: MessagePollWrite): PollDraft {
+  return { ...next, pubs: next.options.map((option, i) => option === draft.options[i] ? draft.pubs[i] : undefined) };
+}
 
 /** A withdrawn pub leaves the unsent poll. A choice the person wrote or changed stays. */
-export function currentPoll({ poll, pubs }: PollDraft, cards: readonly MessageVenueCard[]): MessagePollWrite {
-  const shared = new Set(cards.map(pubChoice));
-  const options = poll.options.filter(option => !pubs.includes(option) || shared.has(option));
-  while (options.length < POLL_MIN_OPTIONS) options.push("");
-  return { ...poll, options };
+export function currentPoll({ question, options, pubs }: PollDraft, cards: readonly MessageVenueCard[]): PollDraft {
+  const shared = new Set(cards.map(card => card.venueId));
+  const stays = pubs.map(id => !id || shared.has(id));
+  const left = options.filter((_, i) => stays[i]);
+  while (left.length < POLL_MIN_OPTIONS) left.push("");
+  return { question, options: left, pubs: pubs.filter((_, i) => stays[i]) };
 }
 
 /** London areas where the coffee search has an answer. It knows neither the City of London nor Lambeth. */

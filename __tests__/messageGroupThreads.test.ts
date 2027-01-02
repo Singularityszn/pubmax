@@ -11,6 +11,7 @@
 // members table, and every refusal a 1:1 made it still makes.
 
 import { listCaption, sharedLists } from "@/lib/chatCollections";
+import { composedBody } from "@/lib/messageComposer";
 import { groupPicks, refreshShares } from "@/lib/groupPicks";
 import { activityPoll, pollActivity, sharedRoute, wherePoll, groupMemories, groupPalPrompt } from "@/lib/groupChatIdeas";
 import { routeAskDeterministically } from "@/lib/ask/router";
@@ -391,6 +392,10 @@ it("keeps list names and distinct supporters with the same visible pub card and 
     { ...saved, id: "g", body: "Fancy summer ideas?", senderHandle: "sam" },
   ];
   expect(listCaption(" ")).toBe("");
+  const named = (...bodies: string[]) => [...sharedLists("group", bodies.map((body, i) => ({ ...saved, id: `n${i}`, body }))).values()].map(list => list.name);
+  expect(named("List · Birthday", "List · Birthday · Sunday", "List · Lunch·Dinner")).toEqual(["Birthday", "Birthday · Sunday", "Lunch·Dinner"]);
+  const noted = composedBody("Bring cash · and a coat", { kind: "venue", venue: { id: "v", name: "V", area: "" }, caption: listCaption("Birthday · Sunday") });
+  expect(named("List · Birthday", noted)).toEqual(["Birthday", "Birthday · Sunday"]);
   const lists = sharedLists("group", rows);
   expect([...lists.keys()]).toEqual(["summer ideas"]);
   expect(lists.get("summer ideas")?.name).toBe("Summer ideas");

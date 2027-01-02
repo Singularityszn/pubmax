@@ -49,6 +49,7 @@ import {
   type MessageVenueCard,
 } from "@/lib/messageAttachments";
 import type { MessageDTO } from "@/lib/messages";
+import { loadOpeningIndex } from "@/lib/mapOpeningSearch.server";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { buildPlanPrivacyPreview } from "@/lib/planPrivacy";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -68,9 +69,13 @@ import { venueStreetLine } from "@/lib/venueStreetLine";
 import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
-function venueStreet(slim: SlimVenue): string {
+async function venueStreet(slim: SlimVenue): Promise<string> {
   if (!slim.name || typeof slim.borough !== "string") return "";
-  return venueStreetLine({ address: addressFromSlimSearchText(slim), name: slim.name, borough: slim.borough });
+  const street = venueStreetLine({ address: addressFromSlimSearchText(slim), name: slim.name, borough: slim.borough });
+  if (street) return street;
+  // The search index holds a street where two pubs share a name and an area.
+  const index = await loadOpeningIndex().catch(() => null);
+  return index?.venues.find(({ id }) => id === slim.id)?.street ?? "";
 }
 
 /** The same door the pub's own page offers: a pub anyone can walk into, held by the curated index. */
@@ -105,7 +110,7 @@ export async function resolveMessageVenueCard(
     typeof slimVenue.cheapestPrice === "number" &&
     Number.isFinite(slimVenue.cheapestPrice) &&
     slimVenue.cheapestPrice > 0;
-  const street = venueStreet(slimVenue);
+  const street = await venueStreet(slimVenue);
   const planUrl = venuePlanUrl(canonicalId, slimVenue);
   return {
     venueId: canonicalId,

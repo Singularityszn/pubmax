@@ -11,6 +11,8 @@
 //    capability, so no venue, no stop and no crew member may cross.
 
 import type { Route } from "next";
+import { distinctPubs, pubChoice, wherePoll } from "@/lib/groupChatIdeas";
+import { resolveMessageVenueCard } from "@/lib/messageAttachmentCards.server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -248,4 +250,12 @@ describe("the store round-trips every kind, and a report takes it down", () => {
     const afterEvent = await memoryMessagesStore.listConversations("sam");
     expect(afterEvent.conversations[0]?.lastBody).toBe("Plan");
   });
+});
+
+it("tells two pubs with one name and area apart by street, and never offers a pair it cannot", async () => {
+  const cards = (await Promise.all(["venue-3h52h", "venue-1toipc1"].map(resolveMessageVenueCard))).map(card => card!);
+  expect(cards.map(pubChoice)).toEqual(["The Elephant Inn · 283 Ballards Ln", "The Elephant Inn · Barnet"]);
+  const twins = cards.map(card => ({ ...card, street: undefined }));
+  expect(distinctPubs(twins)).toEqual([]);
+  expect(wherePoll(twins)).toBeNull();
 });

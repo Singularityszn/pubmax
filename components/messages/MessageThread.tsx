@@ -567,7 +567,8 @@ export default function MessageThread({
     recovery: sameThreadReadKey(failedRead, conversationId, accountRevision),
   });
 
-  const over = Math.max(draft.length, composedBody(draft, pending).length) > MAX_MESSAGE_BODY;
+  const length = Math.max(draft.length, composedBody(draft, pending).length);
+  const over = length > MAX_MESSAGE_BODY;
   const hasSomething = draft.trim().length > 0 || pending !== null;
   const composerBusy = sending || preparing;
   const canSend = hasSomething && !over && !composerBusy;
@@ -934,7 +935,7 @@ export default function MessageThread({
     );
   }
 
-  const showCounter = draft.length >= COUNTER_FROM;
+  const showCounter = length >= COUNTER_FROM;
   const isGroup = identity?.kind === "group";
   const acceptsMessages = conversationAcceptsMessages({ kind: identity?.kind, otherHandle });
   // ONE naming rule for every kind (`threadHeaderPrimaryLine`), the same one
@@ -1163,7 +1164,7 @@ export default function MessageThread({
                 className={over ? "composerCount composerCountOver" : "composerCount"}
                 aria-live="polite"
               >
-                {draft.length}/{MAX_MESSAGE_BODY}
+                {length}/{MAX_MESSAGE_BODY}
               </span>
             ) : null}
           </div>
