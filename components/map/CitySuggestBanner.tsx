@@ -47,24 +47,26 @@ export default function CitySuggestBanner({
       <p className="citySuggestBannerCopy">
         {blocked ? nearMeLocationMessage("denied") : "Find the cheapest drinks near you"}
       </p>
-      <button
-        type="button"
-        className={`${buttonVariants({ variant: "secondary" })} citySuggestBannerSwitch`}
-        onClick={(event) => {
-          settle(event);
-          (blocked ? onChooseArea : onUseLocation)();
-        }}
-      >
-        {blocked ? "Choose an area" : <><LocateFixed size={ICON_SIZE.inline} aria-hidden="true" /> Use my location</>}
-      </button>
-      <button
-        type="button"
-        className="citySuggestBannerDismiss"
-        aria-label="Not now"
-        onClick={settle}
-      >
-        <X size={ICON_SIZE.control} aria-hidden="true" />
-      </button>
+      <div className="citySuggestBannerActions">
+        <button
+          type="button"
+          className={buttonVariants({ variant: "secondary" })}
+          onClick={(event) => {
+            settle(event);
+            (blocked ? onChooseArea : onUseLocation)();
+          }}
+        >
+          {blocked ? "Choose an area" : <><LocateFixed size={ICON_SIZE.inline} aria-hidden="true" /> Use my location</>}
+        </button>
+        <button
+          type="button"
+          className="citySuggestBannerDismiss"
+          aria-label="Not now"
+          onClick={settle}
+        >
+          <X size={ICON_SIZE.control} aria-hidden="true" />
+        </button>
+      </div>
     </aside>
   );
 }
