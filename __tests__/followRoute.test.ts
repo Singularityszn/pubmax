@@ -109,7 +109,7 @@ describe("POST /api/profiles/[handle]/follow", () => {
     const response = await follow("sam", { action: "follow_back" });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ following: true });
+    expect(await response.json()).toMatchObject({ following: true, mutual: true });
     expect(await followStore().listMutuals("ken")).toEqual(["sam"]);
   });
 
@@ -203,6 +203,7 @@ describe("POST /api/profiles/[handle]/follow", () => {
     expectNoStore(res);
     expect(await res.json()).toEqual({
       following: true,
+      mutual: false,
       counts: { followers: 1, following: 0 },
     });
   });
@@ -263,6 +264,7 @@ describe("follow auth ownership — linked handle wins over body.follower", () =
     expectNoStore(res);
     expect(await res.json()).toEqual({
       following: true,
+      mutual: false,
       counts: { followers: 1, following: 0 },
     });
 

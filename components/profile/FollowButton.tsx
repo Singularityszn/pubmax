@@ -33,8 +33,8 @@ import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 // only knows their own edge, and "Follows you" is invisible entirely. The
 // resolution lives in lib/followRelation.ts, so the button holds state, never
 // policy. Only the viewer's own edge is optimistic - a tap cannot make somebody
-// else follow back, so `followsViewer` is never guessed.
-export type FollowUpdate = { following: boolean; counts?: FollowCounts } | "recheck" | "uncertain";
+// else follow back, so `followsViewer` is never guessed. The follow answer names it.
+export type FollowUpdate = { following: boolean; counts?: FollowCounts; mutual?: boolean } | "recheck" | "uncertain";
 
 type FollowButtonProps = {
   targetHandle: string;
@@ -152,10 +152,10 @@ export default function FollowButton({
         return;
       }
       // Reconcile with the server's truth (handles already-following, races).
-      const result = body as { following?: boolean; counts?: FollowCounts } | null;
+      const result = body as { following?: boolean; counts?: FollowCounts; mutual?: boolean } | null;
       if (typeof result?.following !== "boolean") throw new Error("Follow state missing");
       setFollowing(result.following);
-      changed({ following: result.following, counts: result.counts });
+      changed({ following: result.following, counts: result.counts, mutual: result.mutual });
     } catch {
       if (accountSignal.aborted) return;
       setFollowing(!next); // roll back on network error

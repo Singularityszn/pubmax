@@ -1095,6 +1095,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
             return;
           }
           setFollowing(update.following);
+          if (update.mutual !== undefined) setFollowsViewer(update.mutual);
           setCounts(update.counts);
         }}
       />

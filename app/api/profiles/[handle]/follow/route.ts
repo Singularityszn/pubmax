@@ -153,11 +153,8 @@ export async function POST(
       }
       following = outcome !== "self";
     }
-    const counts = await s.counts(target);
-    const inviteResult = body.token !== undefined
-      ? { mutual: following && await s.isFollowing(target, follower), inviteStatus: "fallback" }
-      : {};
-    return jsonNoStore({ following, counts, ...inviteResult }, { status: 200 });
+    const [counts, mutual] = await Promise.all([s.counts(target), following && s.isFollowing(target, follower)]);
+    return jsonNoStore({ following, counts, mutual, ...(body.token !== undefined ? { inviteStatus: "fallback" } : {}) }, { status: 200 });
   } catch {
     return publicApiError("Something went wrong. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }

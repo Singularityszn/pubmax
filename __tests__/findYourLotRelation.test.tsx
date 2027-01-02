@@ -100,7 +100,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", search);
   follow.request.mockReset();
   follow.request.mockImplementation((href: string, init: RequestInit) =>
-    href.startsWith("/api/profiles/search") ? search(href, init) : Promise.resolve(json({ following: true })),
+    href.startsWith("/api/profiles/search") ? search(href, init) : Promise.resolve(json({ following: true, mutual: true })),
   );
   follow.mayKnow.mockReset();
   follow.mayKnow.mockResolvedValue(json({ people: [] }));
