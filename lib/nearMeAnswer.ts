@@ -5,7 +5,7 @@ import type { Venue, VenueKind } from "@/lib/venues";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { LONGEST_SHOWN_WALK_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
+import { LONGEST_SHOWN_WALK_KM, WALKABLE_RADIUS_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
 import { addressFromSlimSearchText } from "@/lib/slimPins";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 
@@ -22,11 +22,6 @@ import { readableVenueAddress } from "@/lib/venueDisplay";
 // for price ranking only when its price is a comparable, sourced and dated pint.
 // The slim index has no per-venue "closed" flag, so a priced pub is the whole
 // of the quality bar here; when a closed flag lands, extend `qualifies`.
-
-// ~12 min walk ≈ 960 m. The "walkable right now" ring the persona actually
-// cares about. Kept as 1 km so the arithmetic reads cleanly and a card at the
-// edge still quotes ~12–13 min.
-export const WALKABLE_RADIUS_KM = 1;
 
 // When fewer than MIN_ANSWERS priced pubs sit inside the walkable ring we widen
 // honestly (labelled "a bit further") rather than showing a hollow one-card
@@ -254,8 +249,10 @@ export type NearMeAnswer = {
   qualifyingWithinWalk: number;
   /**
    * The nearest priced pub inside the walkable ring, whatever its price: the
-   * pub a reader would walk into without the answer. Null outside the
-   * "walkable" scope, where the cards are already the nearest ones.
+   * pub a reader would walk into without the answer. With `compareFrom` it is
+   * the nearest whose price is recent enough, and null when the first card's is
+   * not. Null outside the "walkable" scope, where the cards are already the
+   * nearest ones.
    */
   nearest: NearMeCard | null;
 };
@@ -265,6 +262,8 @@ export type RankNearMeOptions = {
   maxAnswers?: number;
   walkableRadiusKm?: number;
   widenedRadiusKm?: number;
+  /** The first day a price can be read on and still be compared with the nearest pub's. */
+  compareFrom?: string;
 };
 
 function qualifies(point: PricedPoint): boolean {
@@ -354,8 +353,10 @@ export function rankNearMe(
   // Enough cheap pints within the walk — the happy path.
   if (walkable.length >= min) {
     const cards = walkable.map(toCard).sort(byPriceThenDistance).slice(0, max);
+    const recent = ({ priceObservedAt = "" }: Pick<PricedPoint, "priceObservedAt">) => !options.compareFrom || priceObservedAt.slice(0, 10) >= options.compareFrom;
+    const nearest = cards[0] && recent(cards[0]) ? walkable.find(({ point }) => recent(point)) : undefined;
     return {
-      ...nameNearMeBranches(cards, walkable[0] ? toCard(walkable[0]) : null),
+      ...nameNearMeBranches(cards, nearest ? toCard(nearest) : null),
       scope: "walkable",
       radiusKm: walkRadius,
       qualifyingWithinWalk: walkable.length,
@@ -505,8 +506,7 @@ export const NEAR_GUINNESS_HREF = "/drink/guinness" as const;
 /**
  * One venue's listed Guinness: [venue id, price in pounds, the day the row
  * was last read as `YYYY-MM-DD`, or null when the row records no read, and
- * the publisher of that row when it names one]. The publisher rides along for
- * the Cheapest anything chips (lib/nearCheapestAnything.ts), which print it.
+ * the publisher of that row when it names one].
  */
 export type NearGuinnessPrice = readonly [
   venueId: string,

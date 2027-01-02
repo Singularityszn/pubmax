@@ -100,7 +100,7 @@
       "jsDecodedKB": 900,
       "requests": 25,
       "lcpMs": 350,
-      "weighedKB": 2342
+      "weighedKB": 2324
     },
     {
       "path": "/tools",
@@ -430,7 +430,7 @@
       "jsDecodedKB": 980,
       "requests": 43,
       "lcpMs": 300,
-      "weighedKB": 2360
+      "weighedKB": 2340
     },
     {
       "path": "/rounds",
@@ -527,7 +527,7 @@
       "jsDecodedKB": 960,
       "requests": 43,
       "lcpMs": 400,
-      "weighedKB": 2310
+      "weighedKB": 2292
     },
     {
       "path": "/guides",
@@ -737,7 +737,7 @@
       "jsDecodedKB": 1050,
       "requests": 48,
       "lcpMs": 800,
-      "weighedKB": 2342
+      "weighedKB": 2324
     },
     {
       "path": "/area/piccadilly-soho",
@@ -780,7 +780,7 @@
       "jsDecodedKB": 1050,
       "requests": 48,
       "lcpMs": 900,
-      "weighedKB": 2342
+      "weighedKB": 2324
     },
     {
       "path": "/pint-index/2026-06",

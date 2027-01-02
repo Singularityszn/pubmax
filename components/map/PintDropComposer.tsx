@@ -423,21 +423,6 @@ function AccountPintDropComposer({
         priceInputRef={priceInputRef}
       />
 
-      {needsAccount ? null : ratingField}
-
-      {/* THE BILL, under the price and never behind the disclosure, because it
-          is evidence about this figure and nothing else. OPTIONAL since
-          captain decision 9 (1 Nov 2026): Log it never waits for it, and its
-          one line says what it buys rather than asking twice. */}
-      {canAttachPhotos && isPricedWrite(dropForm.price) ? (
-        <SpillReceiptStep
-          receiptPhoto={receiptPhoto}
-          pickPhoto={pickPhoto}
-          removePhoto={removePhoto}
-          setDropMsg={setDropMsg}
-        />
-      ) : null}
-
       {/* Author identity, compact. An account handle is the authority-bearing
           value (spec 3.3) and is shown, never edited. The typed handle input
           exists only on the keyless demo path. */}
@@ -494,6 +479,21 @@ function AccountPintDropComposer({
           <PintDropMessage msg={dropMsg} />
         ) : null}
       </div>
+
+      {needsAccount ? null : ratingField}
+
+      {/* THE BILL, under the price and never behind the disclosure, because it
+          is evidence about this figure and nothing else. OPTIONAL since
+          captain decision 9 (1 Nov 2026): Log it never waits for it, and its
+          one line says what it buys rather than asking twice. */}
+      {canAttachPhotos && isPricedWrite(dropForm.price) ? (
+        <SpillReceiptStep
+          receiptPhoto={receiptPhoto}
+          pickPhoto={pickPhoto}
+          removePhoto={removePhoto}
+          setDropMsg={setDropMsg}
+        />
+      ) : null}
 
       {needsAccount ? (
         <>

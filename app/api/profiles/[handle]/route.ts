@@ -16,7 +16,8 @@ import { isLimited } from "@/lib/pintDrops";
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxDisplayName } from "@/lib/pubmaxxIdentity";
 import { gateHandleAction } from "@/lib/profileOwnership";
-import { verifyCallerAuth } from "@/lib/authServer";
+import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
+import { messageableHandles } from "@/lib/messageSafety.server";
 import { projectionCarriesSocialLinks } from "@/lib/profileVisibility";
 import { resolveProfileProjection } from "@/lib/profileVisibilityBoundary.server";
 import {
@@ -75,6 +76,16 @@ async function publicLinksFor(profile: ProfileRecord | null): Promise<PublicSoci
   } catch {
     return [];
   }
+}
+
+// Two people who stopped following each other can still open their old chat.
+// Who somebody has chatted with is private, so the answer is for the verified
+// caller and never for `?viewer=`.
+async function callerCanMessage(request: Request, handle: string): Promise<boolean | undefined> {
+  const userId = await callerUserId(request);
+  const caller = userId ? await profileStore().getHandleByUserId(userId) : null;
+  if (!caller || caller === handle) return undefined;
+  return (await messageableHandles(caller, [handle])).has(handle);
 }
 
 // Trust boundary for profile edits — the request body is untrusted. cleanText
@@ -170,6 +181,9 @@ export async function GET(
           return [edges.following.has(handle), edges.followers.has(handle)];
         })
       : Promise.resolve([false, false]);
+    const canMessageRead = socialEnabled && viewer && viewer !== handle
+      ? callerCanMessage(request, handle).catch(() => undefined)
+      : undefined;
     const [profile, counts, [viewerFollowing, followsViewer]] = await Promise.all([
       profiles.getByHandle(handle),
       socialEnabled ? follows.counts(handle) : Promise.resolve(null),
@@ -256,6 +270,7 @@ export async function GET(
     // exactly as private as the bio beside them.
     const carriesLinks =
       socialEnabled && projectionCarriesSocialLinks(projection.projection);
+    const canMessage = await canMessageRead;
     return jsonNoStore(
       {
         profile: projection.profile && verifiedContributor
@@ -266,6 +281,7 @@ export async function GET(
         counts,
         viewerFollowing,
         followsViewer,
+        ...(canMessage === undefined ? {} : { canMessage }),
       },
       { status: 200 },
     );

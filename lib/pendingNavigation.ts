@@ -1,5 +1,4 @@
 import type { Route } from "next";
-import type { useRouter } from "next/navigation";
 
 let destination: string | null = null;
 
@@ -14,20 +13,22 @@ export function noteNavigationStart(url: string): void {
 }
 
 /**
- * Put a late answer in this page's address. A router replace discards any
- * navigation in flight, so while the reader is on the way elsewhere only the
- * history entry changes: their tap wins, and Back still opens the answer.
+ * Put an answer in this page's address without asking the server for the page.
+ * Next follows a plain history write and discards any navigation in flight. So
+ * while the reader is on the way elsewhere, the write carries Next's own state,
+ * which Next ignores: their tap wins, and Back still opens the answer.
  */
-export function replaceAnswerUrl(
-  router: Pick<ReturnType<typeof useRouter>, "replace">,
-  href: Route,
-): void {
+export function replaceAnswerUrl(href: Route): void {
   if (destination !== null && destination !== withoutHash(window.location.href)) {
-    // Next's own state object keeps this write out of the router queue.
     window.history.replaceState(window.history.state, "", href);
     return;
   }
-  router.replace<string>(href, { scroll: false });
-  // This write is not the reader leaving, so a newer answer may replace it.
+  window.history.replaceState(null, "", href);
+  destination = null;
+}
+
+/** The reader tapped for an answer on this page, so discard any navigation still in flight. */
+export function stayOnPage(): void {
+  window.history.replaceState(null, "", window.location.href);
   destination = null;
 }

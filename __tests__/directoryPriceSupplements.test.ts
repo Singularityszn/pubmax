@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { directoryPriceRows } from "@/lib/harvest/directoryListings";
-import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
+import { isReviewedGapRead, listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
 import { isPubWatchMenuWine, publishablePubWatchRows } from "@/lib/harvest/pubwatch";
 import { isClubMenuPrice } from "@/lib/ukBaseClubs";
 
@@ -41,6 +41,33 @@ it("keeps the dated Guinness quote on the Peterborough branch", () => {
     venueId: "venue-uk-w1582106548", sourceUrl: "https://guinndex.co.uk/pub/the-fayre-spot-peterborough",
     drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 5.25, observedAt: "2026-04-11T14:31:16.789Z",
   }));
+});
+
+it("keeps the six year-end Guinness reports separate from the Dungannon page read", () => {
+  const gaps = pack("guinndex_gaps");
+  const rows = listingPackRows(pack("guinndex"), gaps);
+  for (const [venueId, slug, priceGbp, observedAt] of [
+    ["venue-uk-w326328749", "the-bunch-of-grapes-london-city-of-london", 7.9, "2026-12-30T11:01:43.896Z"],
+    ["venue-uk-w166109853", "tailors-eating-house-cheltenham", 7.05, "2026-12-30T19:22:18.932Z"],
+    ["venue-uk-n9814153454", "the-holland-inn-holyhead", 4.5, "2026-12-28T15:25:37.514Z"],
+    ["venue-uk-n6290793223", "greyfriars-cocktail-bar-perth", 4.9, "2026-12-31T00:38:35.041Z"],
+    ["venue-uk-w591189448", "the-boathouse-shrewsbury", 6.3, "2026-12-28T21:43:01.902Z"],
+    ["venue-uk-w169250289", "the-boat-inn-pub-rugby", 5.8, "2026-12-28T19:05:09.091Z"],
+    ["venue-uk-w684542220", "forbes-bar-dungannon", 5.66, "2026-12-31T18:10:06.535Z"],
+  ] as const) {
+    const branch = rows.filter((row) => row.venueId === venueId);
+    const readOnly = slug === "forbes-bar-dungannon";
+    expect(branch).toEqual([expect.objectContaining({
+      sourceUrl: `https://guinndex.co.uk/pub/${slug}`, drinkLabel: "Guinness", priceGbp, observedAt,
+      london: venueId === "venue-uk-w326328749", priceSource: readOnly ? null : "crowdsourced",
+      servingSize: "Pint", originalServing: null, sizeBasis: "user-default-pint", assumedPint: true,
+    })]);
+    const [report] = branch;
+    if (!report) throw new Error(`Missing Guinness report for ${venueId}`);
+    expect(report.dateBasis).toBe(readOnly ? "read" : undefined);
+    expect(isReviewedGapRead(report)).toBe(readOnly);
+    expect(Date.parse(observedAt)).toBeLessThanOrEqual(Date.parse(gaps.readAt));
+  }
 });
 
 it("keeps the two Tank & Paddle branches and their undated Guinness reads distinct", () => {

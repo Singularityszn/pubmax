@@ -1,4 +1,4 @@
-/* Tonight: the guest code and who is coming, then where there is room, who has asked for a table and the tabs (pubTabs.css). */
+/* Tonight: the tabs (pubTabs.css) and the day so far (businessDay.css), then the guest code and who is coming, then where there is room and who has asked for a table. */
 
 .businessTonight,
 .businessTonight > div,
@@ -20,11 +20,20 @@
   max-width: 40rem;
 }
 
+/* What is under Tonight stays under the fold, so a section that arrives moves nothing in view. */
+.businessTonight {
+  min-height: 100svh;
+}
+
+.businessTonightFirst[data-tall] {
+  min-height: 60svh;
+}
+
 :is(.businessRequests, .businessComing, .businessAreas) {
   gap: var(--space-4);
 }
 
-/* The code box is the one thing used with a guest waiting, so it comes first. */
+/* The code box. A code a guest has just shown puts it above the tabs. */
 
 .businessCode {
   display: flex;
@@ -216,6 +225,19 @@
   .businessTonight {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--space-12);
+  }
+
+  /* The day shows once it is read. Its place beside the tabs is kept, so nothing moves into it. */
+  .businessTonight > div {
+    grid-row: 2;
+  }
+
+  .businessTonight > :is(.businessTonightFirst, .businessDay) {
+    grid-row: 1;
+  }
+
+  .businessTonight > .businessDay {
+    grid-column: 2;
   }
 }
 

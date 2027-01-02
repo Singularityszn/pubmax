@@ -19,7 +19,7 @@ import {
   PRICE_PILL_MIN_ZOOM,
   PIN_PRICE_LABEL_MIN_ZOOM,
 } from "@/components/map/canvas/filters";
-import { UK_PLACE_MAP_ZOOM } from "@/lib/ukPlaceSearch";
+import { UK_PLACE_MAP_ZOOM } from "@/lib/ukPlaceMapArrival";
 import {
   type Tokens,
 } from "@/components/map/canvas/tokens";
