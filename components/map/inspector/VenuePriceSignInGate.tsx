@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { validateCommunityPrice } from "@/lib/communityPrice";
+import { loggedPriceMax } from "@/lib/loggedPriceMax";
 import VenuePriceField from "../VenuePriceField";
 import HeldPriceCard, { focusAfterRemove } from "../HeldPriceCard";
 import type { HeldPriceHere } from "../useHeldPrice";
@@ -41,7 +42,8 @@ export default function VenuePriceSignInGate({
   const [justSaved, setJustSaved] = useState(false);
   const selected = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
-  const result = validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: price });
+  const checkPrice = (priceGbp: string) => validateCommunityPrice({ venueId, drinkCategory: category, priceGbp }, loggedPriceMax(category));
+  const result = checkPrice(price);
   useEffect(() => {
     if (!focusOnOpen) return;
     const frame = requestAnimationFrame(() => {
@@ -87,7 +89,7 @@ export default function VenuePriceSignInGate({
                 errorId={price && !result.ok ? "draftPriceError" : undefined}
                 onChange={(value) => {
                   setPrice(value);
-                  if (!selected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: value }).ok) {
+                  if (!selected.current && checkPrice(value).ok) {
                     selected.current = true;
                     trackEvent("pub_price_selected");
                   }

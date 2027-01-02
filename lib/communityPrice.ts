@@ -199,8 +199,9 @@ export function isFarFromLastPrice(priceGbp: number, lastPriceGbp: number | null
  * feedback before any network hop) and the route (the authoritative check -
  * the client's verdict is never trusted). Error copy is reader-facing: it says
  * what a real price looks like rather than naming a constraint.
+ * A form that logs one price passes `loggedPriceMax` (lib/loggedPriceMax.ts) as its limit.
  */
-export function validateCommunityPrice(input: unknown): CommunityPriceValidation {
+export function validateCommunityPrice(input: unknown, max = COMMUNITY_PRICE_MAX_GBP): CommunityPriceValidation {
   if (!input || typeof input !== "object") {
     return { ok: false, error: "Missing submission body." };
   }
@@ -222,20 +223,21 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
     }
     return { ok: false, error: "Type tonight's price, like 4.20." };
   }
+  const whole = (limit: number) => formatMoney(limit, currency).replace(".00", "");
   if (parsed < COMMUNITY_PRICE_MIN_GBP) {
     // A sub-unit entry is almost always a dropped digit (4.50 typed as 0.45),
     // so offer the ×10 reading back when it lands inside the envelope.
     const likely = roundToPennies(parsed * 10);
     const hint =
-      likely >= COMMUNITY_PRICE_MIN_GBP && likely <= COMMUNITY_PRICE_MAX_GBP
+      likely >= COMMUNITY_PRICE_MIN_GBP
         ? ` Did you mean ${formatMoney(likely, currency)}?`
         : "";
-    return { ok: false, error: `Under ${formatMoney(COMMUNITY_PRICE_MIN_GBP, currency).replace(".00", "")} isn't a pub price.${hint}` };
+    return { ok: false, error: `Under ${whole(COMMUNITY_PRICE_MIN_GBP)} isn't a pub price.${hint}` };
   }
-  if (parsed > COMMUNITY_PRICE_MAX_GBP) {
+  if (parsed > max) {
     return {
       ok: false,
-      error: `${formatMoney(COMMUNITY_PRICE_MAX_GBP, currency).replace(".00", "")} is the most for one drink. Check the price.`,
+      error: `${whole(max)} is the most for one drink. Check the price.`,
     };
   }
 

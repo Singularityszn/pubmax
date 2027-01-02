@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Tag } from "lucide-react";
 
 import {
-  COMMUNITY_PRICE_MAX_GBP,
   DEFAULT_SUBMIT_CATEGORY,
   submitCategoryLabel,
   isFarFromLastPrice,
@@ -14,6 +13,7 @@ import {
   type CommunityPriceAttribution,
   type CommunityPriceMapReach,
 } from "@/lib/communityPrice";
+import { loggedPriceMax } from "@/lib/loggedPriceMax";
 import { drinkLaneNoun, submitCategoriesForLane } from "@/lib/drinkLanes";
 import { confirmationOutcomeLine } from "@/lib/pintDropSecondDrinker";
 import {
@@ -214,6 +214,8 @@ export default function VenuePriceSubmit({
     mission: missionCategory,
     chosen: chosenCategory,
   });
+  const maxPrice = loggedPriceMax(category);
+  const checkPrice = (priceGbp: string) => validateCommunityPrice({ venueId, drinkCategory: category, priceGbp }, maxPrice);
   const missionAsksAnother =
     missionCategory !== null && missionCategory !== category;
   const categories = useMemo(
@@ -276,7 +278,7 @@ export default function VenuePriceSubmit({
   function enterPrice(next: string) {
     if (onDraftChange && logInFlight.current) return;
     onDraftChange?.();
-    if (!priceSelected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: next }).ok) {
+    if (!priceSelected.current && checkPrice(next).ok) {
       priceSelected.current = true;
       trackEvent("pub_price_selected");
     }
@@ -364,46 +366,17 @@ export default function VenuePriceSubmit({
   const recordChipGbp = pintOnRecord !== null && Number.isFinite(pintOnRecord) && pintOnRecord > 0
     ? Number(formatPriceGbp(pintOnRecord)) : null;
   const lastPriceGbp = lastPriceHere({ ...priceContext, latestGbp: stamped?.priceGbp });
-  const priceValidation = validateCommunityPrice({
-    venueId,
-    drinkCategory: category,
-    priceGbp: price,
-  });
+  const priceValidation = checkPrice(price);
   const validationError =
     price.trim() !== "" && !priceValidation.ok ? priceValidation.error : null;
   const visibleError = error ?? validationError;
   const farAskShown = farAsked && lastPriceGbp !== null && priceValidation.ok;
 
-  function clearPintPhoto() {
-    setPintPhoto(null);
-  }
-
-  function clearReceiptPhoto() {
-    setReceiptPhoto(null);
-  }
-
-  function onPintPhotoChosen(file: File) {
+  function choosePhoto(file: File, setPhoto: (photo: File | null) => void) {
     const refusal = chosenPhotoRefusal(file);
-    if (refusal) {
-      setError(refusal);
-      clearPintPhoto();
-      return;
-    }
-    setError(null);
-    onDraftChange?.();
-    setPintPhoto(file);
-  }
-
-  function onReceiptPhotoChosen(file: File) {
-    const refusal = chosenPhotoRefusal(file);
-    if (refusal) {
-      setError(refusal);
-      clearReceiptPhoto();
-      return;
-    }
-    setError(null);
-    onDraftChange?.();
-    setReceiptPhoto(file);
+    setError(refusal);
+    setPhoto(refusal ? null : file);
+    if (!refusal) onDraftChange?.();
   }
 
   const { standing: stampStanding, markedProvisionally } = stampReach(stamped, mapReach, latestPintDropAt, replaceEstimate);
@@ -412,7 +385,8 @@ export default function VenuePriceSubmit({
     // The Enter key reaches here even while the button is disabled; one
     // submission at a time keeps the optimistic rollback snapshots coherent.
     if (missionPending || !priceValidation.ok) return;
-    if (!farConfirmed && !logInFlight.current && isFarFromLastPrice(priceValidation.value.priceGbp, lastPriceGbp)) return setFarAsked(true);
+    const paidGbp = priceValidation.value.priceGbp;
+    if (!farConfirmed && !logInFlight.current && isFarFromLastPrice(paidGbp, lastPriceGbp)) return setFarAsked(true);
     setFarAsked(false);
     // THE LATCH IS A REF, CLAIMED BEFORE THE FIRST AWAIT (battle test D10).
     // `submitting` is React state, committed in a microtask after the event, so
@@ -504,20 +478,20 @@ export default function VenuePriceSubmit({
           contribution: {
             revision,
             body: [submitCategoryLabel(category), asksMeasure && drinkMeasureName(submittedMeasure, measureLabel),
-              formatPrice(priceValidation.value.priceGbp, currency)].filter(Boolean).join(" · "),
+              formatPrice(paidGbp, currency)].filter(Boolean).join(" · "),
           },
           pointsEarned: result.pointsEarned,
           missionReceipt,
           outcomeLine: confirmationOutcomeLine(
             result.confirmationOutcome,
-            priceValidation.value.priceGbp,
+            paidGbp,
             currency,
           ),
           ...(measureIsPint(submittedMeasure)
             ? {}
             : {
                 nonPint: {
-                  priceGbp: priceValidation.value.priceGbp,
+                  priceGbp: paidGbp,
                   measureName: drinkMeasureName(submittedMeasure, measureLabel),
                 },
               }),
@@ -530,8 +504,8 @@ export default function VenuePriceSubmit({
         // control exists to make impossible.
         setMeasure(DEFAULT_DRINK_MEASURE);
         setMeasureLabel("");
-        clearPintPhoto();
-        clearReceiptPhoto();
+        setPintPhoto(null);
+        setReceiptPhoto(null);
         onLogged?.(venueId);
       });
     } finally {
@@ -633,8 +607,8 @@ export default function VenuePriceSubmit({
                     priceSelected.current = false;
                     setPrice("");
                     setHeldCategory(null);
-                    clearPintPhoto();
-                    clearReceiptPhoto();
+                    setPintPhoto(null);
+                    setReceiptPhoto(null);
                     setLogged(null);
                     setFarAsked(false);
                   }
@@ -667,8 +641,8 @@ export default function VenuePriceSubmit({
           ready={receiptPhoto ? BILL_READY_LINE : null}
           disabled={photoLocked}
           testId="receipt-photo"
-          onPhoto={onReceiptPhotoChosen}
-          onRemove={clearReceiptPhoto}
+          onPhoto={(file) => choosePhoto(file, setReceiptPhoto)}
+          onRemove={() => setReceiptPhoto(null)}
           onProblem={setError}
         />
         {category === "beer" ? (
@@ -678,8 +652,8 @@ export default function VenuePriceSubmit({
             ready={pintPhoto ? "Pint photo ready" : null}
             disabled={photoLocked}
             testId="pint-photo"
-            onPhoto={onPintPhotoChosen}
-            onRemove={clearPintPhoto}
+            onPhoto={(file) => choosePhoto(file, setPintPhoto)}
+            onRemove={() => setPintPhoto(null)}
             onProblem={setError}
           />
         ) : null}
@@ -806,7 +780,7 @@ export default function VenuePriceSubmit({
       {receipt ? null : (
         <p className="vpsubNote">
           {["Your price shows on this pub’s page, under your public handle.", reachNote].filter(Boolean).join(" ")}{" "}
-          Up to {currencySymbol(currency)}{COMMUNITY_PRICE_MAX_GBP} a drink.
+          Up to {currencySymbol(currency)}{maxPrice} a drink.
         </p>
       )}
       {/* Rank at the moment: under the priced drop's receipt, never over it. */}
