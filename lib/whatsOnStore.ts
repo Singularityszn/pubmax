@@ -8,9 +8,11 @@ import { compareListingStartState } from "@/lib/listingTiming";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import {
   attachOutVenues,
+  placeOutListings,
   isOutVenueId,
   type OutVenueMatchIndex,
 } from "@/lib/out/venueMatch";
+import { limitFixturePubs } from "@/lib/tonightOutListings";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
 import {
   bundledGeneratedAt,
@@ -432,6 +434,7 @@ function filterRowsForRequest(
     });
   }
   if (params.near) filtered = sortByNear(filtered, params.near);
+  if (params.pubOnly) filtered = limitFixturePubs(filtered, params.near !== undefined);
 
   if (params.window === "tonight") {
     return flattenGroupsBeforeLimit(
@@ -582,7 +585,11 @@ export async function loadWhatsOn(
   // until the next refresh; the request-time matcher is only for live rows.
   const permittedRow = (row: WhatsOnRow) =>
     !(row.kind === "sport" && row.id.startsWith("sport-fixture-tsdb-"));
-  const baselineForRequest = baseline.filter(permittedRow);
+  const permittedBaseline = baseline.filter(permittedRow);
+  const baselineForRequest = params.venueMatchIndex
+    ? placeOutListings(permittedBaseline, params.venueMatchIndex).rows
+    : permittedBaseline;
+  if (!deps.loadBaseline) markVerifiedLondonRows(baselineForRequest, true);
   const permittedLiveRows = live.rows.filter(permittedRow);
   const liveForRequest = params.venueMatchIndex
     ? attachOutVenues(permittedLiveRows, params.venueMatchIndex).rows

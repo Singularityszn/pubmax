@@ -75,6 +75,7 @@
   color: var(--ink);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .drinkBrandDirectory__summary {
@@ -353,6 +354,7 @@
   border-collapse: collapse;
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .drinkServings th,
@@ -447,6 +449,7 @@
   color: var(--ink-soft);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .drinkTown ul {

@@ -61,7 +61,7 @@ export function useLiveMapPins(
     nearbyMapResult, pinFavoritePint: favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
     dropsByVenueId, dropSignals, communityPrices, loadProvisionalBaseVenues, mapDrinkLensCategory,
     activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, namedServingBudget, capActive, activeBudgetPence,
-    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices, drinkIndexStatus, namedBeer, phoneListOrigin,
+    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices, drinkIndexStatus, namedBeer, budgetLane, phoneListOrigin,
   } = inputs;
   const {
     recoveryView, mapRecoverySlow,
@@ -139,7 +139,7 @@ export function useLiveMapPins(
   const effectiveMapFilters = useMemo(
     () =>
       filtersForDrinkPriceLens(
-        filtersForExperienceLens(namedBeer ? { ...filters, drinkCategory: "", drinkBrand: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
+        filtersForExperienceLens(namedBeer ? { ...filters, drinkCategory: "", drinkBrand: "", drinkSubtype: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
         mapDrinkLensCategory,
       ),
     [experienceLens, filters, mapDrinkLensCategory, namedBeer],
@@ -276,7 +276,7 @@ export function useLiveMapPins(
   // The name a heading wears is not always the name a sentence wants: the
   // no-alcohol lens is titled with a negative, and "no no-alcohol price
   // logged" hides the one fact that is about the pub.
-  const activeLensNoun = namedBeer?.label ?? activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
+  const activeLensNoun = namedBeer?.label ?? (budgetLane === "prosecco" ? "prosecco" : null) ?? activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
   const { inView: cityVenuesInView, listed } = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center, centre: mapViewport.center });
   const mapVenueListVenues = useMemo(
     () => namedBeer ? namedBeerList(listed, filters.query, namedBeer.prices) : listed,

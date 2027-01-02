@@ -6,7 +6,7 @@ import {
   OG,
   OG_SIZE,
   Wordmark,
-  loadOgFonts,
+  OG_HEADING_FONT,
 } from "@/lib/ogBrand";
 import {
   recapOgCacheHeaders,
@@ -73,7 +73,7 @@ function StatTile({ figure, label }: { figure: string; label: string }) {
       <div style={{ display: "flex", color: OG.ink, fontSize: 68, fontWeight: 700, lineHeight: 1, letterSpacing: -1 }}>
         {figure}
       </div>
-      <div style={{ display: "flex", color: OG.muted, fontSize: 20, fontWeight: 600, letterSpacing: 3, textTransform: "uppercase", marginTop: 10 }}>
+      <div style={{ display: "flex", color: OG.muted, fontSize: 20, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase", marginTop: 10 }}>
         {label}
       </div>
     </div>
@@ -85,7 +85,7 @@ function StatTile({ figure, label }: { figure: string; label: string }) {
 function EndingTile({ label }: { label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", color: OG.muted, fontSize: 20, fontWeight: 600, letterSpacing: 3, textTransform: "uppercase" }}>
+      <div style={{ display: "flex", color: OG.muted, fontSize: 20, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase" }}>
         Ended
       </div>
       <div style={{ display: "flex", color: OG.coralBright, fontSize: 42, fontWeight: 700, lineHeight: 1, letterSpacing: -1, marginTop: 12 }}>
@@ -164,7 +164,7 @@ function FallbackCard() {
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", maxWidth: 960 }}>
-        <div style={{ display: "flex", color: OG.ink, fontSize: 82, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
+        <div style={{ display: "flex", color: OG.ink, fontFamily: OG_HEADING_FONT, fontSize: 82, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
           A night out on PUBMAXX.
         </div>
         <div style={{ display: "flex", color: OG.inkSoft, fontSize: 30, lineHeight: 1.35, marginTop: 24 }}>
@@ -199,11 +199,11 @@ function RichCard({ data }: { data: Extract<RecapCardData, { variant: "rich" }> 
       {/* Hero: date eyebrow → title → route line + stop count */}
       <div style={{ display: "flex", flexDirection: "column", width: "100%", maxWidth: 1000 }}>
         {data.dateLabel ? (
-          <div style={{ display: "flex", color: OG.muted, fontSize: 24, fontWeight: 600, letterSpacing: 4, textTransform: "uppercase", marginBottom: 16 }}>
+          <div style={{ display: "flex", color: OG.muted, fontSize: 24, fontWeight: 700, letterSpacing: 4, textTransform: "uppercase", marginBottom: 16 }}>
             {data.dateLabel}
           </div>
         ) : null}
-        <div style={{ display: "flex", color: OG.ink, fontSize: data.title.length > 34 ? 68 : 88, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
+        <div style={{ display: "flex", color: OG.ink, fontFamily: OG_HEADING_FONT, fontSize: data.title.length > 34 ? 68 : 88, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
           {data.title}
         </div>
         {showRoute ? (
@@ -213,7 +213,7 @@ function RichCard({ data }: { data: Extract<RecapCardData, { variant: "rich" }> 
             </div>
             <div style={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}>
               <div style={{ display: "flex", color: OG.coral, fontSize: 40, fontWeight: 700, marginRight: 10 }}>{data.stopCount}</div>
-              <div style={{ display: "flex", color: OG.muted, fontSize: 22, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase" }}>stops</div>
+              <div style={{ display: "flex", color: OG.muted, fontSize: 22, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }}>stops</div>
             </div>
           </div>
         ) : null}
@@ -246,7 +246,6 @@ export default async function Image({ params }: Params) {
   const body = data.variant === "rich" ? <RichCard data={data} /> : <FallbackCard />;
   return sharePicture(body, {
     ...size,
-    fonts: loadOgFonts(),
     headers: recapOgCacheHeaders(cacheProfile),
   });
 }

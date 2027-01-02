@@ -3,7 +3,7 @@
    paper follows the theme (a card surface in each), so every price band ink
    keeps the contrast it was tuned for. The words are set in the UI sans in
    till capitals; the data face sets the figures alone (docs/DESIGN_SYSTEM.md,
-   "Monospace is for figures"). A price wears its band through the
+   "Tabular figures"). A price wears its band through the
    .priceBand-* class family. */
 
 .crawlReceipt {
@@ -130,6 +130,7 @@
 .crawlReceipt__peopleCount,
 .crawlReceipt__walkTime {
   font-family: var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }

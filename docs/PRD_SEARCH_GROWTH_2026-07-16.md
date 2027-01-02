@@ -63,7 +63,7 @@ pages; Search Console fetch renders full content.
 ## Wave S2 — Dynamic OG images (`next/og`)
 
 - **S2.1 OG service** — `app/*/opengraph-image.tsx` (edge ImageResponse) per route family,
-  brand-consistent: dark elevation ladder + coral accent + Space Grotesk.
+  brand-consistent: dark elevation ladder + coral accent + Bricolage Grotesque.
 - **S2.2 Borough card** — "Cheapest pint in {Borough}: £{price}" + avg + pub count + map
   silhouette. Data from the slim index at render.
 - **S2.3 Venue card** — pub name, observed pint price, borough, heritage badge if cited.

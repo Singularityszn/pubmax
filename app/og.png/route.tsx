@@ -1,6 +1,6 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
-import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
+import { CrossingMark, OG_CACHE_HEADERS, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 
 // The shared brand module loads bundled fonts from public/ with node:fs.
 // Keep this route on the Node runtime so production builds and renders use the
@@ -21,8 +21,6 @@ const INK_DIM = "#685d59";
 const CORAL = "#ff5a5f";
 const RIVER = "#6687a7";
 
-const sans = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
-
 export async function GET() {
   return sharePicture(
     (
@@ -36,7 +34,7 @@ export async function GET() {
           background: PAPER,
           color: INK,
           padding: 68,
-          fontFamily: sans,
+          fontFamily: OG_BODY_FONT,
           position: "relative",
         }}
       >
@@ -110,6 +108,7 @@ export async function GET() {
             </div>
             <div
               style={{
+                fontFamily: OG_HEADING_FONT,
                 fontSize: 46,
                 fontWeight: 700,
                 letterSpacing: 0.5,
@@ -147,6 +146,7 @@ export async function GET() {
             style={{
               display: "flex",
               maxWidth: 960,
+              fontFamily: OG_HEADING_FONT,
               fontSize: 88,
               lineHeight: 1.02,
               fontWeight: 700,

@@ -476,6 +476,7 @@ export default function NearDeskNow({
         <div role="alert">
           <ReadUnavailable
             subject="work spots near here"
+            retryLabel="Try again"
             onRetry={(event) => pressRetry(event, () => (patch ? pickPatch(patch, patchReason) : locate()))}
           />
         </div>

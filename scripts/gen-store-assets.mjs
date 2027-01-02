@@ -99,12 +99,8 @@ await render(master("splash.svg"), 2732, "splash/splash-2732.png", { alpha: fals
 // full width beside the listing, and a banner with no name on it is a coloured
 // rectangle.
 //
-// It cannot be an SVG master like its neighbours, because librsvg resolves
-// `font-family` through the machine's own font stack: on this Mac a master
-// asking for Space Grotesk, for Bungee and for a family that does not exist all
-// rendered the IDENTICAL fallback face, and nothing said so. So the banner goes
-// through the same renderer the OG cards use (lib/ogBrand.tsx), which is handed
-// the repo's own font FILE and cannot fall back to anything.
+// librsvg silently falls back to machine fonts. Use the card renderer with
+// the same local font files as lib/ogBrand.tsx.
 //
 // The mark is the same MARK_POLYGONS every other master carries, read from the
 // one geometry master rather than restated here; satori renders <polygon> from
@@ -140,7 +136,7 @@ async function renderFeatureGraphic() {
           gap: 64,
           padding: "0 96px",
           background: BRAND_COLORS.inkDeep,
-          fontFamily: "Space Grotesk",
+          fontFamily: "Plus Jakarta Sans",
         },
       },
       featureGraphicMark(210),
@@ -149,7 +145,7 @@ async function renderFeatureGraphic() {
         { style: { display: "flex", flexDirection: "column", gap: 14 } },
         h(
           "div",
-          { style: { fontSize: 96, fontWeight: 700, color: "#ffffff", letterSpacing: 1 } },
+          { style: { fontFamily: "Bricolage Grotesque", fontSize: 96, fontWeight: 700, color: "#ffffff", letterSpacing: 1 } },
           "PUBMAXX",
         ),
         h(
@@ -163,14 +159,14 @@ async function renderFeatureGraphic() {
       ...FEATURE_GRAPHIC,
       fonts: [
         {
-          name: "Space Grotesk",
-          data: readFileSync(join(fonts, "SpaceGrotesk-Medium.ttf")),
+          name: "Plus Jakarta Sans",
+          data: readFileSync(join(fonts, "PlusJakartaSans-Medium.ttf")),
           weight: 500,
           style: "normal",
         },
         {
-          name: "Space Grotesk",
-          data: readFileSync(join(fonts, "SpaceGrotesk-Bold.ttf")),
+          name: "Bricolage Grotesque",
+          data: readFileSync(join(fonts, "BricolageGrotesque-Bold.ttf")),
           weight: 700,
           style: "normal",
         },

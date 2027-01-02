@@ -4,7 +4,7 @@ import type { useLocalBeerPrices } from "@/components/map/pubmap/useLocalBeerPri
 import type { Beer } from "@/lib/beers";
 import { formatMoneyPence } from "@/lib/formatGbp";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
 import { basePintSearchRows, onlyEuroPubs, type UkBasePubListRow } from "@/lib/mapVenueList";

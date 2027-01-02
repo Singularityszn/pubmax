@@ -35,7 +35,7 @@ export default function Error({
         <h1
           style={{
             margin: "0 0 28px",
-            fontFamily: "var(--serif, Georgia, serif)",
+            fontFamily: "var(--font-display)",
             fontSize: "clamp(1.8rem, 4vw, 2.6rem)",
             lineHeight: 1.1,
           }}

@@ -10,10 +10,13 @@ import { profilePath } from "@/lib/appLink";
 import { authedActionJson } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { isMessageVenueId, sendPubHref } from "@/lib/messageVenueId";
 import { clearPubSave, PUB_SAVE_PARAM, readPubSave, type PubSave } from "@/lib/pubSaveIntent";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { saveTransition } from "@/lib/pubSaveReturn";
 import { ensurePubSaved, subscribeSavedPubs } from "@/lib/savedPubs";
+import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 import { nightSaveInput, type WantedDTO } from "@/lib/wanted";
 import { reportPubSave } from "./usePubSaveAccount";
@@ -116,7 +119,9 @@ function usePubSaveReturn(venueId: string, kind?: VenueKind): SaveFeedback {
     };
   }
   const { listType } = state.choice;
-  const href = (profilePath(handle) + (listType === null ? "#wanted" : "#saved-pubs")) as Route;
+  // The same words and button as a bookmark made while signed in.
+  const share = listType === WANT_TO_VISIT_LIST && isPubVenueKind(kind) && isMessageVenueId(venueId);
+  const href = share ? sendPubHref(venueId) : (profilePath(handle) + (listType === null ? "#wanted" : "#saved-pubs")) as Route;
   const saving = state.phase === "saving";
   return {
     saving,
@@ -125,9 +130,9 @@ function usePubSaveReturn(venueId: string, kind?: VenueKind): SaveFeedback {
       <div className="pubSaveReceipt" role="status">
         {saving ? "Saving…" : state.phase === "saved" ? (
           <>
-            <span>{listType === null ? "Saved." : `Saved to ${listType}`}</span>
+            <span>{share ? "Saved for later" : listType === null ? "Saved." : `Saved to ${listType}`}</span>
             <Button asChild variant="secondary" size="sm">
-              <Link<string> href={href} prefetch={false}>View list</Link>
+              <Link<string> href={href} prefetch={false}>{share ? "Share with friends" : "View list"}</Link>
             </Button>
           </>
         ) : (

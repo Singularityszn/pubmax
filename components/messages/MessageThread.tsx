@@ -24,6 +24,7 @@ import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import MessageAvatar from "@/components/messages/MessageAvatar";
 import { MessageOnlineThreadCount, MessageOnlineText } from "@/components/messages/MessageOnlineLabels";
 import { personLabel, profileHref } from "@/lib/handleDisplay";
+import GroupChatHome from "./GroupChatHome";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
@@ -51,6 +52,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import { discardBody } from "@/lib/responseBody";
 import {
@@ -110,7 +112,7 @@ import {
 } from "@/lib/softKeyboard";
 
 import { useMessageComposer } from "@/components/messages/useMessageComposer";
-import { messagePhotos, pendingMessageLabel } from "@/lib/messageComposer";
+import { composedBody, messagePhotos, pendingMessageLabel } from "@/lib/messageComposer";
 
 import "@/app/messages/messages.css";
 import "@/components/messages/messagePhotos.css";
@@ -244,6 +246,8 @@ export default function MessageThread({
   const [reportFailure, setReportFailure] = useState<{ owner: string; message: string } | null>(null);
   const [failedRead, setFailedRead] = useState<ThreadReadKey | null>(null);
   const [picking, setPicking] = useState<OpenPicker>(null);
+  const dropFallThroughTap = useFallThroughTap();
+  const [pickingFor, setPickingFor] = useState<{ conversationId: string; caption: string } | null>(null);
   const [identity, setIdentity] = useState<ThreadIdentity | null>(null);
   // The other person's own face and name. A group is not a person, so it asks
   // for nobody; a direct thread falls back to the handle until the card lands.
@@ -563,11 +567,13 @@ export default function MessageThread({
     recovery: sameThreadReadKey(failedRead, conversationId, accountRevision),
   });
 
-  const over = draft.length > MAX_MESSAGE_BODY;
+  const length = Math.max(draft.length, composedBody(draft, pending).length);
+  const over = length > MAX_MESSAGE_BODY;
   const hasSomething = draft.trim().length > 0 || pending !== null;
   const composerBusy = sending || preparing;
   const canSend = hasSomething && !over && !composerBusy;
   const openPicker = useCallback((next: Exclude<OpenPicker, null>) => {
+    setPickingFor(null);
     setPicking(current => current === next ? null : next);
   }, []);
   const handleAttachKindSelected = useCallback((kind: MessageAttachKind) => {
@@ -929,7 +935,7 @@ export default function MessageThread({
     );
   }
 
-  const showCounter = draft.length >= COUNTER_FROM;
+  const showCounter = length >= COUNTER_FROM;
   const isGroup = identity?.kind === "group";
   const acceptsMessages = conversationAcceptsMessages({ kind: identity?.kind, otherHandle });
   // ONE naming rule for every kind (`threadHeaderPrimaryLine`), the same one
@@ -946,7 +952,7 @@ export default function MessageThread({
           onCancel={() => setPicking(null)}
           onPick={(venue) => {
             setPicking(null);
-            setPending({ kind: "venue", venue });
+            setPending({ kind: "venue", venue, caption: pickingFor?.conversationId === conversationId ? pickingFor.caption : undefined });
           }}
         />
       );
@@ -1018,13 +1024,19 @@ export default function MessageThread({
     ) : null;
   }
 
-  /** Who the thread is with. A group is named by its people, never linked to. */
   function renderThreadWith(): React.JSX.Element {
     if (isGroup) {
-      // A GROUP IS NOT A PERSON, so its head is not a link to a profile: its
-      // name is the title or the people in it.
+      const current = sameThreadReadKey(deletionRead?.key ?? null, conversationId, accountRevision);
       return (
-        <span className="threadWith">
+        <GroupChatHome key={`${accountRevision}:${conversationId}:${current}`} title={threadName ?? "Group"} viewer={handle}
+          controls={{ render: renderAttachment, attachPoll: composerBusy || pending || picking
+            ? undefined : poll => setPending({ kind: "poll", poll }) }}
+          conversationId={conversationId} messages={current ? messages : null} older={!!deletionRead?.hasOlderMessages}
+          onAdd={composerBusy || pending || picking || draft.trim() ? undefined : (venue, caption) => {
+            if (venue) return setPending({ kind: "venue", venue, caption });
+            setPickingFor(caption ? { conversationId, caption } : null);
+            setPicking("venue");
+          }}>
           <GroupChatAvatar key={`${accountRevision}:${conversationId}:${identity?.photoGeneration}`}
             conversationId={conversationId} generation={identity?.photoGeneration} handle={handle} size={36} />
           <span className="threadWithGroup">
@@ -1033,7 +1045,7 @@ export default function MessageThread({
               {groupMemberCountLine(identity?.members.length ?? 0)}<MessageOnlineThreadCount identity={identity} viewer={handle} />
             </span>
           </span>
-        </span>
+        </GroupChatHome>
       );
     }
     if (threadName) {
@@ -1152,7 +1164,7 @@ export default function MessageThread({
                 className={over ? "composerCount composerCountOver" : "composerCount"}
                 aria-live="polite"
               >
-                {draft.length}/{MAX_MESSAGE_BODY}
+                {length}/{MAX_MESSAGE_BODY}
               </span>
             ) : null}
           </div>
@@ -1174,7 +1186,7 @@ export default function MessageThread({
   }
 
   return (
-    <div className="messageThread">
+    <div className="messageThread" onClickCapture={dropFallThroughTap}>
       {/* The shell owns the visible viewport on phones and tablets. */}
       <div
         ref={attachViewport}

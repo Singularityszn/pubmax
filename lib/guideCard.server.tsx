@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ResolvedChaosCard } from "@/lib/chaosCardParams";
-import { CrossingMark, OG_CACHE_HEADERS, OG_SIZE } from "@/lib/ogBrand";
+import { CrossingMark, OG_CACHE_HEADERS, OG_SIZE, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { sharePicture } from "@/lib/sharePicture.server";
 
 type GuideCard =
@@ -12,10 +12,8 @@ type GuideCard =
 const paper = "#12100c";
 const cream = "#ece3d2";
 const brass = "#d3a44a";
-const serif = 'Georgia, "Times New Roman", serif';
-const sans = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
 const row = { display: "flex", alignItems: "center", justifyContent: "space-between" };
-const caption = { display: "flex", fontFamily: serif, fontStyle: "italic", color: cream, fontSize: 30 };
+const caption = { display: "flex", color: cream, fontSize: 30 };
 const address = { display: "flex", alignItems: "center", color: brass, fontSize: 26, fontWeight: 700 };
 
 function trail(d: string, pins: [number, number][], radius: number) {
@@ -69,20 +67,20 @@ function Headline(card: GuideCard) {
   if (card.kind === "chaos") {
     return (
       <div style={column}>
-        <div style={{ ...eyebrow, marginBottom: 10 }}>{card.title}</div>
-        <div style={{ display: "flex", alignItems: "baseline", fontFamily: serif }}>
+        <div style={{ ...eyebrow, fontFamily: OG_HEADING_FONT, marginBottom: 10 }}>{card.title}</div>
+        <div style={{ display: "flex", alignItems: "baseline" }}>
           <div style={{ display: "flex", fontSize: 220, lineHeight: 1, fontWeight: 700 }}>{card.score}</div>
           <div style={{ display: "flex", fontSize: 44, marginLeft: 12, color: brass, fontWeight: 700 }}>/100</div>
         </div>
         <div style={{ ...caption, fontSize: 40, color: brass, marginTop: 8 }}>{card.grade}</div>
-        <div style={{ display: "flex", fontFamily: serif, fontSize: 30, color: cream, marginTop: 18, maxWidth: 900 }}>{card.oneLiner}</div>
+        <div style={{ display: "flex", color: cream, marginTop: 18, maxWidth: 900 }}>{card.oneLiner}</div>
       </div>
     );
   }
   return (
     <div style={column}>
       <div style={{ ...eyebrow, marginBottom: 22 }}>{card.kind === "crawl" ? card.tag : "London pubs"}</div>
-      <div style={{ display: "flex", fontFamily: serif, maxWidth: 980, fontSize: card.title.length > 34 ? 76 : 92, lineHeight: 1.02, fontWeight: 700 }}>
+      <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, maxWidth: 980, fontSize: card.title.length > 34 ? 76 : 92, lineHeight: 1.02, fontWeight: 700 }}>
         {card.title}
       </div>
     </div>
@@ -123,7 +121,7 @@ export function guideCard(card: GuideCard) {
   return sharePicture(
     <div style={{
       width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between",
-      background: paper, color: cream, padding: 68, fontFamily: sans, position: "relative",
+      background: paper, color: cream, padding: 68, fontFamily: OG_BODY_FONT, position: "relative",
     }}>
       <div style={{
         position: "absolute", top: 28, left: 28, right: 28, bottom: 28,
@@ -140,9 +138,9 @@ export function guideCard(card: GuideCard) {
             width: 76, height: 76, display: "flex", alignItems: "center", justifyContent: "center",
             borderRadius: 14, background: brass, marginRight: 26,
           }}>{edition.icon}</div>
-          <div style={{ fontFamily: serif, fontSize: 42, fontWeight: 700, letterSpacing: 0.5 }}>PUBMAXX</div>
+          <div style={{ fontFamily: OG_HEADING_FONT, fontSize: 42, fontWeight: 700, letterSpacing: 0.5 }}>PUBMAXX</div>
         </div>
-        <div style={{ fontFamily: serif, fontStyle: "italic", color: brass, fontSize: 24, letterSpacing: 2 }}>{edition.name}</div>
+        <div style={{ color: brass, fontSize: 24, letterSpacing: 2 }}>{edition.name}</div>
       </div>
       <Headline {...card} />
       <Footer {...card} />

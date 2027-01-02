@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { normalizeHandle } from "@/lib/profiles";
-import { OG_CACHE_HEADERS } from "@/lib/ogBrand";
+import { OG_CACHE_HEADERS, OG_BODY_FONT, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 
 // Profile / Pint Passport OG share card. Lightweight — no DB read — so every
@@ -18,9 +18,6 @@ const PAPER = "#12100c";
 const CREAM = "#ece3d2";
 const CREAM_DIM = "#a99f8b";
 const BRASS = "#d3a44a";
-
-const serif = 'Georgia, "Times New Roman", serif';
-const sans = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
 
 type PageProps = { params: Promise<{ handle: string }> };
 
@@ -41,7 +38,7 @@ export default async function Image({ params }: PageProps) {
           padding: "64px 72px",
           background: PAPER,
           color: CREAM,
-          fontFamily: sans,
+          fontFamily: OG_BODY_FONT,
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -59,9 +56,9 @@ export default async function Image({ params }: PageProps) {
             </div>
             <div
               style={{
-                fontFamily: serif,
+                fontFamily: OG_HEADING_FONT,
                 fontSize: handleSize,
-                fontWeight: 600,
+                fontWeight: 700,
                 lineHeight: 1.05,
                 wordBreak: "break-all",
               }}
@@ -74,6 +71,7 @@ export default async function Image({ params }: PageProps) {
               border: `2px solid ${BRASS}`,
               color: BRASS,
               padding: "14px 18px",
+              fontFamily: OG_HEADING_FONT,
               fontSize: 20,
               letterSpacing: "0.12em",
               textTransform: "uppercase",

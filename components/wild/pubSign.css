@@ -131,9 +131,8 @@ html[data-theme="dark"] .pubSign__edge {
   stroke: none;
 }
 
-/* The lettering: a system serif, never a downloaded face. */
 .pubSign__letters text {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
   font-weight: 400;
   fill: var(--sign-ink);
 }
@@ -202,7 +201,7 @@ html[data-theme="dark"] .pubSign__edge {
 }
 
 .pubSign__plaqueWord {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-body);
   font-style: italic;
   color: var(--sign-ink);
 }

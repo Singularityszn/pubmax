@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { vibesDay } from "@/lib/vibes";
+import { vibesCardDay, vibesDay } from "@/lib/vibes";
 import { preferDurableWhatsOn } from "@/lib/whatsOnListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
@@ -35,6 +35,9 @@ describe("preferDurableWhatsOn", () => {
     expect(vibesDay(midnight, current)).toEqual({ label: "Tonight", weekday: new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(new Date(now)) });
     expect(vibesDay(beforeEnd, current).label).toBe("Tonight");
     expect(vibesDay(atEnd, current).label).toBe("Tomorrow");
+    const dayBefore = current - 86_400_000;
+    expect(vibesDay(midnight, dayBefore).label).toBe("Tomorrow");
+    expect(vibesCardDay(midnight, dayBefore)).toBe(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" }).format(new Date(midnight)));
     expect(vibesDay(midnight, Date.parse(midnight)).label).toBe("Tonight");
     expect(vibesDay(atEnd, Date.parse(midnight)).label).toBe("Tomorrow");
   });
@@ -48,6 +51,9 @@ describe("preferDurableWhatsOn", () => {
     expect(vibesListingDisplayTitle("Tuesday 9th December: Quiz night", at)).toBe("Tuesday 9th December: Quiz night");
     expect(vibesListingDisplayTitle("Wednesday 10th December: Quiz night", at)).toBe("Wednesday 10th December: Quiz night");
     expect(vibesListingDisplayTitle("Wednesday Club", at)).toBe("Wednesday Club");
+    expect(vibesListingDisplayTitle("Pub quiz \u2014 Tuesdays 7:30pm", at)).toBe("Pub quiz");
+    expect(vibesListingDisplayTitle("Jazz \u2014 The Late Set", at)).toBe("Jazz - The Late Set");
+    expect(vibesListingDisplayTitle("New Order - Blue Monday 88", at)).toBe("New Order - Blue Monday 88");
     expect(vibesListingDisplayTitle("9th December: Quiz night", "2026-12-09")).toBe("Quiz night");
   });
   it("prefers a fresher durable row over the bundled twin", () => {

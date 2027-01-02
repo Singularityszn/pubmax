@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose } from "@/lib/mapOpeningPreview";
 import { loadMapOpeningPreview } from "@/lib/mapOpeningPreview.server";
 import snapshot from "@/lib/mapOpeningSnapshot.json";
-import { loadOgFonts, OG_CACHE_HEADERS, OG_SIZE, Wordmark } from "@/lib/ogBrand";
+import { OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_BODY_FONT, OG_HEADING_FONT, loadOgFonts } from "@/lib/ogBrand";
 
 const INK = "#0b3931";
 const PAPER = "#fffaf4";
@@ -37,10 +37,10 @@ async function renderCard() {
   if (!pins.length) return null;
 
   const image = new ImageResponse(
-    <div style={{ display: "flex", background: PAPER, color: INK, fontFamily: "Space Grotesk", ...OG_SIZE }}>
+    <div style={{ display: "flex", background: PAPER, color: INK, fontFamily: OG_BODY_FONT, ...OG_SIZE }}>
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 570, padding: "54px 0 54px 52px" }}>
         <Wordmark ink={INK} scale={1.12} />
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 122, fontWeight: 700, letterSpacing: -8, lineHeight: 0.98 }}>
+        <div style={{ display: "flex", flexDirection: "column", fontFamily: OG_HEADING_FONT, fontSize: 122, fontWeight: 700, letterSpacing: -8, lineHeight: 0.98 }}>
           <span>London</span>
           <span>pub map</span>
         </div>

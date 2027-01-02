@@ -45,7 +45,7 @@ html[data-theme="dark"] .boardPoints {
 }
 
 .boardPointsTotal {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-3xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -111,7 +111,7 @@ html[data-text-scale="large"] .boardEarn {
 
 .boardEarn b {
   color: var(--tint-ink-positive);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
 }

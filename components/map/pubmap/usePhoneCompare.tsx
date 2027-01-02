@@ -15,11 +15,13 @@ import { buildUkBasePubListModel, projectedItemIdsInViewport, type UkBasePubList
 import { namedBeerList, readMapSearchView, withoutSearchDrinkWords, withoutSearchLimit, withPintBudget } from "@/lib/mapSearchView";
 import type { MapOverlay } from "@/lib/mobileShell";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import { usesPintLimit } from "@/lib/pourBudgetFilter";
 import { mapPinFilters } from "@/lib/pubMap";
 import type { UkBasePub } from "@/lib/ukBasePubs";
-import { filterVenuesByKind } from "@/lib/venueKindFilters";
+import { filterVenuesByKind, isPublicRankablePub } from "@/lib/venueKindFilters";
 import { DrinkBudgetSheet } from "./tapPanels";
 import type { LiveMapModel } from "./useLiveMap";
+import { CIDER_LENS_ID } from "./useNamedBeerLens";
 
 /** The drink discovery controls: the price limit and the two pubs the map compares. */
 export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRevealed, onOverlay, onHome, onVenue, onBasePub, onPrefetch }: {
@@ -54,7 +56,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRev
 
   const setBudget = useCallback((pence: number | null) => {
     if (euroBudget) euroBudget.change(pence);
-    else if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? null : pence / 100));
+    else if (usesPintLimit(budgetLane)) setFilters((current) => withPintBudget(current, pence === null ? null : pence / 100));
     else setDrinkMaxPence(pence);
     onHome();
   }, [budgetLane, euroBudget, onHome, setDrinkMaxPence, setFilters]);
@@ -78,7 +80,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRev
       (id) => Boolean(venueSignals.get(id)?.hasPintDrops), undefined, venueSignals);
     const inArea = namedBeer ? namedBeerList(uncapped, withoutSearchLimit(effectiveMapFilters.query), namedBeer.prices) : uncapped;
     const prices = drinkCompareRows({
-      venues: inView(filterVenuesByKind(inArea, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
+      venues: inView(filterVenuesByKind(inArea, venueKindVisibility).filter(isPublicRankablePub), (venue) => [venue.longitude, venue.latitude]),
       baseRows: countsBasePubs
         ? buildUkBasePubListModel(inView(residentUkBasePubs.filter((pub) => pub.currency !== "EUR" && !baseKindFilter?.hides(pub)), (pub) => [pub.lng, pub.lat]), null).rows : [],
       origin: [0, 0], lensPrices: namedBeer?.prices ?? null, signals: venueSignals, zoneIndex, maxPence: null, pintLabel,
@@ -88,7 +90,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRev
   }, [activeBudgetPence, baseKindFilter, countable, countsBasePubs, effectiveMapFilters, euroBudget, liveMap, mapBounds, namedBeer, pintLabel, pubsInViewDelivered, residentUkBasePubs, ukBaseStatus, venueKindVisibility, venueSignals, venues, zoneIndex]);
 
   const priced = experienceLens === "all" && !spoonsValueLane;
-  const limited = priced && budgetLane !== null && (budgetLane === "beer" || cityId === "london");
+  const limited = priced && budgetLane !== null && (usesPintLimit(budgetLane) || cityId === "london");
   // A typed drink or "under £5" asks for prices this comparison does not read. The search answers it.
   const searchAsks = useMemo(() => {
     const view = readMapSearchView(filters.query);
@@ -106,7 +108,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, euroBudget, pinsRev
       const view = readMapSearchView(current.query);
       const sameBeer = brandId && view.beer?.id === brandId;
       const keepQuestion = view.area && (sameBeer || (view.anyPint && !brandId));
-      const next = brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current);
+      const next = brandId === CIDER_LENS_ID ? current : brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current);
       const query = brandId ? next.query : withoutSearchDrinkWords(current.query);
       return {
         ...next,

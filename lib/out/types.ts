@@ -3,15 +3,21 @@ import type { OutSourceCredit } from "@/lib/out/attribution";
 import type { OutVenueMatchStatus } from "@/lib/out/venueMatch";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
+/** Each kind has its own limit, so a busy night of gigs cannot push out its one quiz. */
 export const MAX_OUT_EVENTS = 100;
+export const MAX_OUT_NIGHT_EVENTS = 200;
 export const OUT_UNMATCHED_PLACES_SHOWN = 6;
 export const OUT_DAYS = ["today", "tomorrow", "weekend"] as const;
-export type OutDay = (typeof OUT_DAYS)[number];
+/** One night by its London service date, YYYY-MM-DD. */
+export type OutDate = `${number}-${number}-${number}`;
+export type OutDay = (typeof OUT_DAYS)[number] | OutDate;
 
 export type OutQuery = {
   city: string;
   day: OutDay;
   audience?: "vibes";
+  /** Keeps the listings nearest to this rough point. Only a chosen night has this. */
+  near?: { lat: number; lng: number };
 };
 
 /**
@@ -56,6 +62,10 @@ export type OutResponse = {
   /** Why the LISTINGS lane is degraded, in words a reader can act on. */
   listingsReason?: string;
   events: WhatsOnRow[];
+  /** A limit left some listings out. */
+  more?: true;
+  /** Source ids of stored listings that a live read says are off. */
+  withdrawn?: string[];
   openPlans: OutOpenPlan[] | null;
   openPlansStatus?: OutOpenPlansStatus;
   attribution: OutSourceCredit[];

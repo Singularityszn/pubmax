@@ -9,9 +9,9 @@ import {
   CardShell,
   OG,
   OG_CACHE_HEADERS,
+  OG_HEADING_FONT,
   OG_SIZE,
   Wordmark,
-  loadOgFonts,
   priceStamp,
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
@@ -76,8 +76,9 @@ export default async function Image({
           style={{
             display: "flex",
             color: OG.muted,
+            fontFamily: OG_HEADING_FONT,
             fontSize: 26,
-            fontWeight: 500,
+            fontWeight: 700,
             letterSpacing: 6,
             textTransform: "uppercase",
             marginBottom: 14,
@@ -123,6 +124,6 @@ export default async function Image({
         <div style={{ display: "flex", color: OG.inkSoft }}>{`pubmaxxing.com${route}`}</div>
       </div>
     </CardShell>,
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

@@ -29,7 +29,7 @@ export default function FairPintCard({
   standDown = false,
 }: {
   focusOnMount?: boolean;
-  standDown?: boolean;
+  standDown?: boolean | "beer";
   drawUnavailable?: boolean;
   loadFailed?: boolean;
   error?: string;
@@ -171,7 +171,7 @@ export default function FairPintCard({
         onKeyDown: (event) => {
           if (event.key === "PageUp" || event.key === "PageDown") {
             event.preventDefault();
-            input(Math.min(800, Math.max(300, pence + (event.key === "PageUp" ? 50 : -50))));
+            input(Math.min(800, Math.max(200, pence + (event.key === "PageUp" ? 50 : -50))));
           }
         },
       }}

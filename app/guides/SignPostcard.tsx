@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BRAND_NAME } from "@/lib/brandNaming";
+import { canvasFonts, loadCanvasFonts } from "@/lib/canvasFonts";
 import { isNativeApp } from "@/lib/nativePlatform";
 import type { SignTrail } from "@/lib/signTrails.server";
 import { shareNativePostcard } from "@/lib/nativeShare";
@@ -19,6 +20,7 @@ type Card = { signs: readonly SignTrail["stops"][number]["sign"][]; area: string
 function draw(canvas: HTMLCanvasElement, { signs, area }: Card) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const { display, body } = canvasFonts(canvas);
   const path = (colour: string, shape: string) => {
     ctx.fillStyle = colour;
     ctx.fill(new Path2D(shape));
@@ -42,8 +44,8 @@ function draw(canvas: HTMLCanvasElement, { signs, area }: Card) {
   ctx.save();
   ctx.translate(720, 0);
   ctx.textAlign = "center";
-  print("P U B S   O F   T H E   U K", 114, "bold 28px sans-serif", red);
-  print(title, 236, "bold 124px Georgia, serif", ink);
+  print("P U B S   O F   T H E   U K", 114, `700 28px ${body}`, red);
+  print(title, 236, `700 124px ${display}`, ink);
   for (const x of [-565, 565]) {
     ctx.save();
     ctx.translate(x, 186);
@@ -133,11 +135,11 @@ function draw(canvas: HTMLCanvasElement, { signs, area }: Card) {
       for (const x of [-60, 0, 60]) dot(x, 58, 7, ink);
       path(paper, "M-133 93 Q-100 76 -66 93 Q-33 109 0 93 Q33 76 66 93 Q100 109 133 93 Q100 126 66 107 Q33 91 0 107 Q-33 126 -66 107 Q-100 91 -133 107Z");
     }
-    print(word.toUpperCase(), 153, "bold 36px Georgia, serif", paper, 270);
+    print(word.toUpperCase(), 153, `700 36px ${body}`, paper, 270);
     ctx.restore();
   }
-  print(`${area} · Three signs spotted`, 826, "italic 55px Georgia, serif", ink);
-  print(BRAND_NAME, 888, "bold 32px sans-serif", red);
+  print(`${area} · Three signs spotted`, 826, `500 55px ${body}`, ink);
+  print(BRAND_NAME, 888, `700 32px ${display}`, red);
   ctx.restore();
 }
 
@@ -153,6 +155,11 @@ export default function SignPostcard({ signs, area }: Card) {
     const node = canvas.current;
     if (!node) return;
     draw(node, { signs, area });
+    let current = true;
+    void loadCanvasFonts(canvasFonts(node), title, area).then(() => {
+      if (current) draw(node, { signs, area });
+    });
+    return () => { current = false; };
   }, [signs, area]);
 
   function save() {

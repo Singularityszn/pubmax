@@ -185,6 +185,7 @@ a.tmRowName {
 .tmRowPrice {
   color: var(--color-text);
   font-family: var(--font-data);
+  font-kerning: none;
   font-weight: 700;
 }
 

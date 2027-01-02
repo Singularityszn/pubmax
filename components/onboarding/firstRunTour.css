@@ -1,8 +1,8 @@
 /* First-run onboarding tour: centred card on desktop, bottom-docked on phones,
    over a dimming scrim.
    Design rubric: one coral accent (--brass) owns the CTA in both themes;
-   --panel-raised card, --radius-lg, --shadow for lift; Space
-   Grotesk (--serif) title, Inter body, sentence case. Motion animates only
+   --panel-raised card, --radius-lg, --shadow for lift; display
+   face (--serif) title, body-face copy, sentence case. Motion animates only
    transform/opacity, never ease-in, gated behind prefers-reduced-motion;
    :hover is gated behind hover+fine pointer. */
 
@@ -61,7 +61,7 @@
 
 .tourEyebrow {
   margin: 0 0 var(--space-2);
-  font-family: var(--serif);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.14em;

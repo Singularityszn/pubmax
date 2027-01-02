@@ -43,7 +43,6 @@ type PintPassportProps = {
 const badgeIcons = { "pub-explorer": Signpost, "across-town": MapPinned, "price-scout": Ticket };
 
 function Stat({ label, value }: { label: string; value: string | number }) {
-  // "None yet" is a word, and monospace is for figures alone.
   const word = typeof value === "string" && !/\d/.test(value);
   return (
     <div className="passportStat">

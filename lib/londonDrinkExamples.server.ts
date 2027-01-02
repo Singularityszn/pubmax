@@ -5,7 +5,7 @@ import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import { formatPence } from "@/lib/formatGbp";
 import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
-import type { ListedPourObservation } from "@/lib/landingNonBeerEligibility";
+import type { ListedPourObservation } from "@/lib/listedPourObservation";
 import type { MapListedIndex } from "@/lib/nonBeerListedRead";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { priceConfidence } from "@/lib/priceConfidence";

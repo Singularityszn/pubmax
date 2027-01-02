@@ -127,6 +127,7 @@
   padding-inline-start: var(--space-2);
   text-align: end;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   overflow-wrap: normal;
 }
 
@@ -169,6 +170,7 @@
 .shortlistComparison__round p span {
   display: block;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .planShortlist__guest article:has(button[aria-pressed="true"]) {

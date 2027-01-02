@@ -315,7 +315,7 @@
 }
 
 .podiumPlace {
-  font: 700 clamp(2.45rem,4.2vw,3.55rem)/1 var(--font-display);
+  font: 700 clamp(2.45rem,4.2vw,3.55rem)/1 var(--font-body);
   margin-top: var(--space-2);
   letter-spacing: -.05em;
 }

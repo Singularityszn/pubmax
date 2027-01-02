@@ -14,7 +14,7 @@ import { CardHeading, CardKicker, NIGHT, PricePin, shareCard } from "@/lib/share
 // and the pub page show (`readPintCard`). A pub with only an estimate, or with
 // no price, is drawn with NO figure. An unknown id draws the plain map poster.
 //
-// runtime = "nodejs": the venue packs and the Space Grotesk fonts are read
+// runtime = "nodejs": the venue packs and the brand fonts are read
 // from the filesystem.
 
 export const runtime = "nodejs";

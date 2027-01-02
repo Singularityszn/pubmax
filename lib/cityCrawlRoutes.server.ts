@@ -11,7 +11,7 @@ import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { buildCrawlRoute, type CrawlRoute } from "@/lib/namedRoutes";
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPriceWindow";
-import { slimVenueToPin } from "@/lib/slimPins";
+import { slimVenueToPub } from "@/lib/slimPins";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { confirmedPubClosure, isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -39,7 +39,7 @@ export async function loadCityCrawlRoute(entry: CityCrawlRoute): Promise<{ route
   const venues = crawl.venueIds.flatMap((id) => {
     const held = index.get(id);
     if (!held) return [];
-    const pin = slimVenueToPin(held.slimVenue);
+    const pin = slimVenueToPub(held.slimVenue);
     return [{ ...pin, address: venueStreetLine({ address: pin.address, name: pin.name, borough: pin.primaryBorough }) }];
   });
   const pints = new Map(regions.find(({ city }) => city === entry.city)?.pubs.map((pub) => [pub.id, pub]));

@@ -53,6 +53,7 @@
 .panel li strong {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   overflow-wrap: anywhere;
   min-width: min(6rem, 40%);
 }

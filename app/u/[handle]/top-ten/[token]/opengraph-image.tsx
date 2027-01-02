@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { readTopTenCard } from "@/lib/passportTopTenCard.server";
-import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
+import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { topTenTitle } from "@/lib/profilePassport";
@@ -41,7 +41,7 @@ export default async function Image({ params }: ImageProps) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
           <Wordmark scale={0.8} />
         </div>
-        <div style={{ display: "flex", fontSize: 46, fontWeight: 700, color: OG.ink, lineHeight: 1.1 }}>
+        <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 46, fontWeight: 700, color: OG.ink, lineHeight: 1.1 }}>
           {title}
         </div>
         <div style={{ display: "flex", gap: 40, width: "100%" }}>
@@ -88,6 +88,6 @@ export default async function Image({ params }: ImageProps) {
         </div>
       </CardShell>
     ),
-    { ...size, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...size, headers: OG_CACHE_HEADERS },
   );
 }

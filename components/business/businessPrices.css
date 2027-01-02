@@ -76,6 +76,7 @@
 
 .businessPrices strong {
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .businessPrices form > p {

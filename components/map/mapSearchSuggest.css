@@ -25,6 +25,18 @@
     background: var(--color-surface-raised);
     box-shadow: var(--shadow-sm);
   }
+
+  /* Larger type can wrap the choices. Keep the map credit within reach. */
+  html[data-text-scale="large"] .mobileMapSearchRow {
+    max-height: calc(
+      100dvh - var(--mobile-map-top) - var(--mobile-map-credit-bottom, var(--mobile-map-dock-clearance))
+      - var(--mobile-map-credit-stack-h, calc(var(--mobile-map-credit-size) + 20px))
+    );
+  }
+
+  html[data-text-scale="large"] .discoveryIntentChoices--explore-search .discoveryIntentLinks {
+    --control-pad-x: var(--space-3);
+  }
 }
 
 /* The phone overlay variant. Its host is a fixed-width chrome stack, so the

@@ -5,8 +5,7 @@
 /* The kicker is a label, not an accent: it takes the muted ink. Coral is
    spent on the screen's one primary action and the create disc
    (docs/DESIGN_SYSTEM.md "Coral is spent twice"), and a coral word above every
-   heading made it a third. It is set in the UI sans, never the data face,
-   because monospace is for figures alone. */
+   heading made it a third. */
 .kicker {
   margin: 0 0 var(--space-2);
   color: var(--color-text-muted);

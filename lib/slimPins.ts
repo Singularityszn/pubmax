@@ -12,7 +12,7 @@
 import type { Venue } from "@/lib/venues";
 import { isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
-import { displayVenueAddress, slimVenueNameFields } from "@/lib/venueDisplay";
+import { displayVenueAddress, readableVenueAddress, slimVenueNameFields } from "@/lib/venueDisplay";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 
@@ -140,6 +140,12 @@ export function slimVenueToPin(slim: SlimVenue): Venue {
       : {}),
     ...(slim.retired ? { retired: true as const } : {}),
   };
+}
+
+/** One pub for a page or an answer. The map's thousands of pins keep the recorded address, so the first pin is not delayed. */
+export function slimVenueToPub(slim: SlimVenue): Venue {
+  const pin = slimVenueToPin(slim);
+  return { ...pin, address: readableVenueAddress(pin.address) };
 }
 
 export function slimVenuesToPins(slim: SlimVenue[]): Venue[] {

@@ -1,27 +1,30 @@
 import { outDayWindow } from "@/lib/out/dayWindow";
+import { isOutDate, outDates, parseOutDate } from "@/lib/out/days";
 import { after } from "next/server";
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
-import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnListingLane } from "@/lib/whatsOnListingStore";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
-import type { EventsProvider } from "@/lib/events/provider";
+import type { EventsProvider, ProviderListings } from "@/lib/events/provider";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
+import { haversineKm } from "@/lib/haversine";
 import { compareListingStartState } from "@/lib/listingTiming";
-import { isVibesListingForTonight } from "@/lib/vibesListingPresentation";
+import { filterTonightPubSurfaceRows, limitFixturePubs } from "@/lib/tonightOutListings";
+import { isVibesListing, isVibesListingForTonight } from "@/lib/vibesListingPresentation";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
 import { outSourceAttribution } from "@/lib/out/attribution";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import {
-  attachOutVenues,
-  attachPintBefore,
+  OUT_PROVIDER_SOURCES,
+  placeOutListings,
   type OutVenueMatchIndex,
   type OutVenueMatchStatus,
 } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import {
   MAX_OUT_EVENTS,
+  MAX_OUT_NIGHT_EVENTS,
   OUT_DAYS,
   OUT_UNMATCHED_PLACES_SHOWN,
   type OutDay,
@@ -76,7 +79,7 @@ function isOutCity(value: string): value is OutCity {
   return parseCityId(value) !== null;
 }
 
-function isOutDay(value: string): value is OutDay {
+function isNamedDay(value: string): value is (typeof OUT_DAYS)[number] {
   return (OUT_DAYS as readonly string[]).includes(value);
 }
 
@@ -84,11 +87,17 @@ function cityDisplayName(city: OutCity): string {
   return CITIES[city]?.displayName ?? city;
 }
 
-export function parseOutQuery(params: URLSearchParams): OutQuery | null {
+export function parseOutQuery(params: URLSearchParams, now = Date.now()): OutQuery | null {
   const cityRaw = (params.get("city") ?? "london").trim().toLowerCase();
   const dayRaw = (params.get("day") ?? "today").trim().toLowerCase();
-  if (!isOutCity(cityRaw) || !isOutDay(dayRaw)) return null;
-  return { city: cityRaw, day: dayRaw, ...(params.get("audience") === "vibes" ? { audience: "vibes" as const } : {}) };
+  const day = isNamedDay(dayRaw) ? dayRaw : parseOutDate(dayRaw, now);
+  if (!isOutCity(cityRaw) || !day) return null;
+  const nearRaw = params.get("near");
+  const near = nearRaw === null ? null : /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(nearRaw);
+  const vibes = params.get("audience") === "vibes";
+  if (nearRaw !== null && (!near || !(isOutDate(day) || (vibes && day === "today")))) return null;
+  return { city: cityRaw, day, ...(vibes ? { audience: "vibes" as const } : {}),
+    ...(near ? { near: { lat: Number(near[1]), lng: Number(near[2]) } } : {}) };
 }
 
 export function loadBundledOutEvents(city: OutCity): WhatsOnRow[] {
@@ -102,12 +111,25 @@ export type ServedOutEvents = {
   readStatus: "ready" | "degraded";
 };
 
-const OUT_PROVIDER_SOURCES = [TICKETMASTER_SOURCE.label, LUMA_SOURCE.label];
+const NEAR_FIXTURE_PUBS = 12;
 const OUT_LANES: readonly WhatsOnListingLane[] = [
   { kind: "event" },
   { kind: "music", sources: OUT_PROVIDER_SOURCES },
   { kind: "sport", sources: OUT_PROVIDER_SOURCES },
 ];
+
+// A chosen night has no What's-On read beside it, so it carries every lane itself.
+const OUT_NIGHT_LANES: readonly WhatsOnListingLane[] = [
+  { kind: "event" },
+  { kind: "music" },
+  { kind: "sport" },
+  { kind: "quiz" },
+];
+
+async function bundledNightRows(): Promise<WhatsOnRow[]> {
+  const { loadBaselineWhatsOn } = await import("@/lib/whatsOnStore");
+  return loadBaselineWhatsOn();
+}
 
 // The durable store keeps each listing under the city whose box holds it, and
 // a read names its city, so a Bristol answer never carries London listings.
@@ -116,8 +138,9 @@ const OUT_LANES: readonly WhatsOnListingLane[] = [
 export async function loadServedOutEvents(
   city: OutCity,
   now: number,
+  wholeNight = false,
 ): Promise<ServedOutEvents> {
-  const bundled = loadBundledOutEvents(city);
+  const bundled = wholeNight && city === "london" ? await bundledNightRows() : loadBundledOutEvents(city);
   try {
     const { loadServedWhatsOnListingsWithFreshness } = await import(
       "@/lib/whatsOnListings.server"
@@ -126,9 +149,9 @@ export async function loadServedOutEvents(
       bundled,
       now,
       city,
-      lanes: OUT_LANES,
+      lanes: wholeNight ? OUT_NIGHT_LANES : OUT_LANES,
     });
-    return { rows: served.rows, readStatus: served.readStatus };
+    return { rows: served.rows.filter((row) => !row.id.startsWith("sport-fixture-tsdb-")), readStatus: served.readStatus };
   } catch (error) {
     log("warn", "out.whats_on_store_fallback", {
       city,
@@ -142,7 +165,7 @@ export async function loadServedOutEvents(
 // may answer that day and no other. Reading "tonight" as an answer to the
 // Tomorrow chip is a wrong-day claim, and a row that cannot support the day
 // asked for is dropped rather than shown under it.
-const LISTED_WINDOW_DAY: Record<string, OutDay> = {
+const LISTED_WINDOW_DAY: Record<string, (typeof OUT_DAYS)[number]> = {
   tonight: "today",
   tomorrow_night: "tomorrow",
   this_weekend: "weekend",
@@ -152,14 +175,19 @@ function rowOverlapsWindow(
   row: WhatsOnRow,
   window: { startMs: number; endMs: number },
   day: OutDay,
+  now: number,
 ): boolean {
   const stated = rowStatedInterval(row);
   if (stated) {
     if (!Number.isFinite(stated.startMs) || !Number.isFinite(stated.endMs)) return false;
-    return stated.startMs < window.endMs && stated.endMs > window.startMs;
+    // With no stated end, a show belongs to the day it starts. Only tonight can have one still running.
+    const endMs = day === "today" || row.endsAt || !row.startsAt ? stated.endMs : stated.startMs + 1;
+    return stated.startMs < window.endMs && endMs > window.startMs;
   }
   if (!row.listedWindow) return false;
-  return LISTED_WINDOW_DAY[row.listedWindow] === day;
+  const listed = LISTED_WINDOW_DAY[row.listedWindow];
+  if (!isOutDate(day)) return listed === day;
+  return listed !== undefined && listed !== "weekend" && outDates(now)[listed === "today" ? 0 : 1] === day;
 }
 
 /**
@@ -198,6 +226,22 @@ function foldBySourceId(rows: readonly WhatsOnRow[]): WhatsOnRow[] {
     byKey.set(key, venueId && winnerVenueId === null ? { ...winner, venueId } : winner);
   }
   return [...byKey.values(), ...noSourceId];
+}
+
+function nearestFirst(rows: readonly WhatsOnRow[], { lat, lng }: NonNullable<OutQuery["near"]>): WhatsOnRow[] {
+  const away = new Map(rows.map((row) => [row, row.lat === undefined || row.lng === undefined
+    ? Infinity : haversineKm([lng, lat], [row.lng, row.lat])]));
+  return [...rows].sort((a, b) => (away.get(a)! - away.get(b)!) || 0);
+}
+
+/** The first rows of each kind. */
+function firstOfEachKind(rows: readonly WhatsOnRow[], limit: number): WhatsOnRow[] {
+  const counts = new Map<string, number>();
+  return rows.filter((row) => {
+    const count = (counts.get(row.kind) ?? 0) + 1;
+    counts.set(row.kind, count);
+    return count <= limit;
+  });
 }
 
 function observedAtBySource(rows: readonly WhatsOnRow[]): Record<string, string> {
@@ -239,6 +283,13 @@ function unmatchedNoticeMetadata(rows: readonly WhatsOnRow[]): {
   return { places, placeCount: placeKeys.size, sources };
 }
 
+/** The store owns what is on, so a show called off today also leaves every other list and its own page. */
+async function takeDown(listingIds: string[], calledOffAt: number): Promise<void> {
+  const { takeDownWhatsOnListings } = await import("@/lib/whatsOnListingStore");
+  const done = await takeDownWhatsOnListings(listingIds, calledOffAt);
+  log(done ? "info" : "warn", "out.taken_down", { count: listingIds.length, done });
+}
+
 /** The live answer, or null when the deadline passed first. A lapsed read runs on. */
 async function withinLiveDeadline<T>(live: Promise<T>, remainingMs: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -264,21 +315,26 @@ export async function buildOutResponse(
 ): Promise<OutResponse> {
   const now = opts.now ?? Date.now();
   const city = query.city as OutCity;
+  // Every lane from the store, with no live call: a chosen day, or Vibes tonight in another city or near a spot.
+  // London's own Tonight has What's On and the live lane beside it.
+  const wholeNight = isOutDate(query.day) ||
+    (query.audience === "vibes" && query.day === "today" && (city !== "london" || query.near !== undefined));
 
   const liveProviders =
-    city === "london" ? (opts.liveProviders ?? [createTicketmasterProvider()]) : [];
+    city === "london" && !wholeNight ? (opts.liveProviders ?? [createTicketmasterProvider()]) : [];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
 
   const readBaseline = async (): Promise<ServedOutEvents> => {
     try {
       if (opts.loadBaseline) return { rows: opts.loadBaseline(city), readStatus: "ready" };
-      return await loadServedOutEvents(city, now);
+      return await loadServedOutEvents(city, now, wholeNight);
     } catch {
       return { rows: [], readStatus: "degraded" };
     }
   };
 
   const window = outDayWindow(query.day, now);
+  const { day } = query;
 
   // The stored listings and every live lane are asked AT ONCE. Each lane
   // carries its own request timeout, so a sequential walk spends them one after
@@ -292,7 +348,7 @@ export async function buildOutResponse(
   venueIndex.catch(() => {});
   const live = Promise.all(
     liveProviders.map(
-      async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[] }> => {
+      async (provider): Promise<{ report: OutProviderReport; rows: WhatsOnRow[]; withdrawnIds?: string[]; at?: number }> => {
         if (!provider.isConfigured()) {
           return {
             report: { name: provider.name, configured: false, rows: 0, status: "not-configured" },
@@ -303,10 +359,13 @@ export async function buildOutResponse(
           // The provider is asked for the window this answer will KEEP, so a
           // tomorrow or weekend request never spends an upstream call on rows
           // the filter below would discard.
-          const rows = await provider.fetchTonight({ now, city, window });
+          const answer = await provider.fetchTonight({ now, city, window });
+          const { rows, withdrawnIds, at }: ProviderListings = Array.isArray(answer) ? { rows: answer, withdrawnIds: [] } : answer;
           return {
             report: { name: provider.name, configured: true, rows: rows.length, status: "ready" },
             rows,
+            withdrawnIds,
+            at,
           };
         } catch (err) {
           // The upstream message is a server-side diagnostic. The public body
@@ -335,8 +394,8 @@ export async function buildOutResponse(
     const liveRowKeys = new Set(liveRows.map(dedupeKey));
     const folded = dedupeRows(foldBySourceId([...storedRows, ...liveRows]));
     const inWindow = filterNotPast(folded, now).filter((row) =>
-      rowOverlapsWindow(row, window, query.day) &&
-      (query.audience !== "vibes" || isVibesListingForTonight(row)),
+      rowOverlapsWindow(row, window, day, now) &&
+      (query.audience !== "vibes" || (day === "today" ? isVibesListingForTonight(row, now) : isVibesListing(row))),
     );
 
     // Match after the window filter and before the cap. An unlocated pub needs
@@ -350,9 +409,7 @@ export async function buildOutResponse(
       const index = await venueIndex;
       if (index) {
         verifiedVenueIds = index.venueIds;
-        const attached = attachOutVenues(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row)));
-        placed = attachPintBefore(attached.rows, index.pricedPubs);
-        matchedAtRequest = attached.matchedAtRequest;
+        ({ rows: placed, matchedAtRequest } = placeOutListings(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row))));
       } else {
         venueMatch = "unavailable";
       }
@@ -367,16 +424,19 @@ export async function buildOutResponse(
       !eventIsInCity(row, city, verifiedVenueIds),
     );
     const matchedRows = placed.filter((row) => eventIsInCity(row, city, verifiedVenueIds));
-    const events = matchedRows
-      .map(fillEventArea)
-      .sort(
-        (left, right) =>
-          compareListingStartState(left, right, now) ||
-          (left.startsAt ?? left.startsDate ?? "").localeCompare(
-            right.startsAt ?? right.startsDate ?? "",
-          ) || left.id.localeCompare(right.id),
-      )
-      .slice(0, MAX_OUT_EVENTS);
+    const listed = wholeNight && query.audience === "vibes" ? filterTonightPubSurfaceRows(matchedRows, now) : matchedRows;
+    const byStart = (rows: readonly WhatsOnRow[]) => [...rows].sort(
+      (left, right) =>
+        compareListingStartState(left, right, now) ||
+        (left.startsAt ?? left.startsDate ?? "").localeCompare(
+          right.startsAt ?? right.startsDate ?? "",
+        ) || left.id.localeCompare(right.id),
+    );
+    // The point is rough, so the page picks its few pubs for a match from a dozen near ones.
+    const shown = query.near ? limitFixturePubs(nearestFirst(listed, query.near), true, NEAR_FIXTURE_PUBS)
+      : byStart(wholeNight ? limitFixturePubs(listed) : listed);
+    const kept = firstOfEachKind(shown, wholeNight ? MAX_OUT_NIGHT_EVENTS : MAX_OUT_EVENTS);
+    const events = byStart(kept).map(fillEventArea);
     return {
       folded: folded.length,
       inWindow: inWindow.length,
@@ -388,6 +448,7 @@ export async function buildOutResponse(
       locationUnverified,
       matchedRows,
       events,
+      more: kept.length < shown.length,
     };
   };
 
@@ -402,7 +463,17 @@ export async function buildOutResponse(
   // A lane nobody waited for has not failed, so it is not reported at all.
   const settled = answered ?? [];
 
-  const baseline = served.rows;
+  // A show called off and then put back on has a newer stored row, and that row stands.
+  const withdrawn: WhatsOnRow[] = [];
+  const withdrawnIds: string[] = [];
+  for (const { report, withdrawnIds: ids = [], at = now } of settled) {
+    const own = served.rows.filter((row) => row.sourceId && ids.includes(row.sourceId) && row.source.label.toLowerCase() === report.name);
+    const older = own.filter((row) => Date.parse(row.observedAt) <= at);
+    withdrawn.push(...older);
+    withdrawnIds.push(...ids.filter((id) => !own.some((row) => row.sourceId === id && !older.includes(row))));
+    if (older.length > 0 && !opts.loadBaseline) await takeDown(older.map((row) => row.id), at);
+  }
+  const baseline = served.rows.filter((row) => !withdrawn.includes(row));
   const reports: OutProviderReport[] = settled.map((entry) => entry.report);
   const liveRows: WhatsOnRow[] = settled.flatMap((entry) => entry.rows);
   let status: OutStatus = "ready";
@@ -412,8 +483,8 @@ export async function buildOutResponse(
     reason = "Couldn't check some events.";
   }
 
-  // With no live row the stored answer is already the whole answer.
-  const answer = alone && liveRows.length === 0 ? alone : await prepare(baseline, liveRows);
+  // With nothing live to add or take away, the stored answer is already the whole answer.
+  const answer = alone && liveRows.length === 0 && withdrawn.length === 0 ? alone : await prepare(baseline, liveRows);
   const { venueMatch, matchedRows, unmatched, events } = answer;
   if (answer.matchError !== undefined) {
     log("warn", "out.venue_match_unavailable", { city, day: query.day, error: answer.matchError });
@@ -461,6 +532,8 @@ export async function buildOutResponse(
     status,
     listingsStatus: status,
     events,
+    ...(answer.more && { more: true as const }),
+    ...(withdrawnIds.length > 0 && { withdrawn: withdrawnIds }),
     openPlans: [],
     attribution: outSourceAttribution(events),
     observedAt: observedAtBySource(events),

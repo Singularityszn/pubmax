@@ -120,7 +120,7 @@
       "jsDecodedKB": 1010,
       "requests": 46,
       "lcpMs": 800,
-      "weighedKB": 1286
+      "weighedKB": 1285
     },
     {
       "path": "/pal",
@@ -163,7 +163,7 @@
       "jsDecodedKB": 3400,
       "requests": 160,
       "lcpMs": 900,
-      "weighedKB": 3761
+      "weighedKB": 3760
     },
     {
       "path": "/today",
@@ -242,7 +242,7 @@
       "jsDecodedKB": 1130,
       "requests": 52,
       "lcpMs": 400,
-      "weighedKB": 1566
+      "weighedKB": 1520
     },
     {
       "path": "/compass",

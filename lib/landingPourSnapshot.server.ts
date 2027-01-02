@@ -3,23 +3,29 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { LONDON_BOROUGH_TILES, POUR_LANES, pickPourPreview, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
+import { LONDON_BOROUGHS, POUR_LANES, pickPourPreview, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { londonPubsBeyond } from "@/lib/londonBasePubs.server";
-import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import { listedPourDrinkLabel } from "@/lib/listedPourObservation";
+import { listedBeerPints } from "@/lib/listedBeerPrices.server";
+import type { MapListedIndex } from "@/lib/nonBeerListedRead";
+import { LISTED_POUR_LANES } from "@/lib/pourServing";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import type { VenueKind } from "@/lib/venues";
+import index from "@/public/data/london-nonbeer-listed.json";
 
 type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
-type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number };
+type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number; kind?: VenueKind };
 type PintRow = { app_price_id: string; pub_name: string; pint_name: string; price_gbp: number; latitude: number; longitude: number; primary_borough: string; pub_url: string; scraped_at_values: string; price_superseded?: unknown; has_individual_pub_page_row?: boolean; data_quality_notes?: string };
 
-const boroughs = new Map(LONDON_BOROUGH_TILES.map(({ name }) => [name.toLowerCase(), name]));
-const laneForCategory: Record<string, PourLaneId> = { beer: "beer", wine: "wine", cocktail: "cocktail", "alcohol-free": "af", coffee: "coffee" };
+const boroughs = new Map(LONDON_BOROUGHS.map((name) => [name.toLowerCase(), name]));
+const { prices }: { prices: MapListedIndex } = index;
 
 /** A failed read throws. The landing then keeps its last good page, never a short count. */
 async function readJson(filePath: string): Promise<unknown> {
@@ -49,17 +55,19 @@ function cleanDrink(value: string): string | null {
 }
 
 export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
-  const [slimData, rawPints, { byVenue }] = await Promise.all([
+  const [slimData, rawPints, { byVenue }, guinness] = await Promise.all([
     readJson(path.join(process.cwd(), "public", "data", "venues_slim.json")),
     readJson(path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json")),
     ukPriceBundleRowsByVenue(),
+    listedBeerPints("guinness"),
   ]);
   const slimRows = ((slimData && typeof slimData === "object" && "rows" in slimData && Array.isArray(slimData.rows) ? slimData.rows : []) as SlimVenue[]).filter((venue) => !isVerifiedClosedVenue(venue.id));
   const venues = new Map(slimRows.filter((venue) => typeof venue.id === "string" && typeof venue.name === "string").map((venue) => [venue.id, venue]));
   const venueByPoint = new Map(slimRows.map((venue) => [`${venue.name?.toLowerCase()}|${venue.lat}|${venue.lng}`, venue]));
+  const mapVenues = new Map(venues);
   // Without the curated list, the pubs beyond it would read as the whole count.
   if (slimRows.length) for (const pub of await londonPubsBeyond(slimRows, (id) => byVenue.has(id))) venues.set(pub.id, pub);
-  const rows: Record<PourLaneId, SnapshotRow[]> = { beer: [], wine: [], cocktail: [], af: [], coffee: [] };
+  const rows = Object.fromEntries(POUR_LANES.map(({ id }) => [id, []])) as unknown as Record<PourLaneId, SnapshotRow[]>;
 
   const recent = recentCheapestPintPrice(new Date().toISOString().slice(0, 10));
   addPintDatasetRows(rawPints, venues, venueByPoint, recent, rows.beer);
@@ -67,34 +75,41 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
   const mapped = [...byVenue.keys()].filter((id) => venues.has(id));
   const bundleRows = authoritativeBundleRows(mapped.flatMap((id) => byVenue.get(id) ?? []));
   for (const item of bundleRows) {
-    const lane = laneForCategory[item.category];
     const venue = venues.get(item.venueId);
     const borough = boroughs.get((venue?.borough ?? item.londonBorough ?? "").toLowerCase());
     const pub = venue?.name ?? item.name;
-    if (!venue || !lane || item.standing !== "listed" || !pub || !item.sourceUrl || !recent(item.observedAt)) continue;
-    if (lane !== "beer" || !isBeerPintBundleRow(item)) continue;
+    if (!venue || item.standing !== "listed" || !pub || !item.sourceUrl || !recent(item.observedAt)) continue;
+    if (item.category !== "beer" || !isBeerPintBundleRow(item)) continue;
     const pence = exactPence(item.priceGbp);
     const drink = cleanDrink(item.drinkLabel ?? "");
     if (!pence || !borough || !drink) continue;
     rows.beer.push({ id: `beer-${item.venueId}`, venueId: item.venueId, pricePence: pence, drink, pub, borough, source: item.sourceUrl, observedAt: item.observedAt });
   }
-  const listed = selectListedPourObservations(bundleRows, venues, recent);
-  for (const lane of Object.keys(listed) as (keyof typeof listed)[]) {
-    for (const [venueId, observation] of Object.entries(listed[lane])) {
-      const venue = venues.get(venueId)!;
+  addMapRows(mapVenues, guinness ?? [], rows);
+
+  const isPub = (row: SnapshotRow) => isPublicRankablePub(venues.get(row.venueId)!);
+  return POUR_LANES.map((lane) => summarizeLane(lane, rows[lane.id].filter(isPub)));
+}
+
+/** The map draws these drinks from the same two sources, so a count here is the count it opens with. */
+function addMapRows(mapVenues: ReadonlyMap<string, SlimVenue>, guinness: NonNullable<Awaited<ReturnType<typeof listedBeerPints>>>, rows: Record<PourLaneId, SnapshotRow[]>) {
+  for (const [venueId, pint] of guinness) {
+    const venue = mapVenues.get(venueId);
+    const borough = boroughs.get(venue?.borough?.toLowerCase() ?? "");
+    const pence = exactPence(pint.priceGbp);
+    if (!venue || !borough || !pence) continue;
+    rows.guinness.push({ id: `guinness-${venueId}`, venueId, pricePence: pence, drink: cleanDrink(pint.name) ?? "Guinness", pub: venue.name, borough, source: pint.publisher?.url ?? "", observedAt: pint.observedAt ?? "" });
+  }
+  for (const lane of LISTED_POUR_LANES) {
+    for (const [venueId, observation] of Object.entries(prices[lane] ?? {})) {
+      const venue = mapVenues.get(venueId);
+      if (!venue) continue;
       rows[lane].push({ id: `${lane}-${venueId}`, venueId, ...observation, drink: listedPourDrinkLabel(observation), pub: venue.name, borough: venue.borough, source: observation.sourceUrl });
     }
   }
-
-  return POUR_LANES.map((lane) => summarizeLane(lane, rows[lane.id], venues));
 }
 
-function previewPoint(venue: SlimVenue | undefined): Pick<PourDrinkRow, "point"> {
-  if (!venue || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return {};
-  return { point: [venue.lng, venue.lat] };
-}
-
-function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: ReadonlyMap<string, SlimVenue>): PourLane {
+function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
   const byVenue = new Map<string, SnapshotRow[]>();
   for (const row of rows) {
     const venueRows = byVenue.get(row.venueId);
@@ -113,17 +128,14 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: Rea
     if (best) latest.push(best);
   }
   const sorted = [...latest].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub));
-  const boroughMinPence: Record<string, number> = {};
   const priceHistogram: Record<number, number> = {};
   for (const row of sorted) {
-    boroughMinPence[row.borough] = Math.min(boroughMinPence[row.borough] ?? Infinity, row.pricePence);
     const bucket = Math.ceil(row.pricePence / 10) * 10;
     priceHistogram[bucket] = (priceHistogram[bucket] ?? 0) + 1;
   }
-  // Every row the panel can show at any ten-pence budget travels with its point.
-  const shown = new Map(Object.keys(priceHistogram).flatMap((budget) =>
+  // Every row the phone list can show at any ten-pence budget.
+  const sampled = new Map(Object.keys(priceHistogram).flatMap((budget) =>
     pickPourPreview(sorted.filter((row) => row.pricePence <= Number(budget))).map((row) => [row.venueId, row] as const)));
-  const sampled = new Map(shown);
   const tierBuckets = new Set<number>();
   for (const row of sorted) {
     const bucket = Math.ceil(row.pricePence / 10) * 10;
@@ -134,7 +146,6 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: Rea
   }
   return {
     ...lane,
-    boroughMinPence,
     priceHistogram,
     rows: [...sampled.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub)).map(({ venueId, pricePence, drink, pub, borough }, index) => ({
       id: `${lane.id}-${index}`,
@@ -143,7 +154,6 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: Rea
       drink,
       pub,
       borough,
-      ...(shown.has(venueId) ? previewPoint(venues.get(venueId)) : {}),
     })),
   };
 }

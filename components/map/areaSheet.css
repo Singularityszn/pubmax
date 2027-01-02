@@ -96,6 +96,7 @@
 .areaSheetPrice {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   color: var(--color-text);
 }
 

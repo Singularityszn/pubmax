@@ -9,4 +9,4 @@
   overflow-wrap: anywhere;
 }
 .menuCheckPrices small { display: block; color: var(--muted); }
-.menuCheckPrices strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.menuCheckPrices strong { font-variant-numeric: tabular-nums; font-kerning: none; white-space: nowrap; }

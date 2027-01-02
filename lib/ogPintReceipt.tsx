@@ -1,3 +1,4 @@
+import { OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import type { PintReceipt } from "@/lib/pintReceipt";
 
@@ -106,7 +107,7 @@ export function OgPintReceipt({
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ display: "flex", fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>
+          <div style={{ display: "flex", fontFamily: OG_HEADING_FONT, fontSize: 28, fontWeight: 700, letterSpacing: 6 }}>
             PUBMAXX
           </div>
           <div style={{ display: "flex", fontSize: 20, color: PAPER_SOFT, marginTop: 4 }}>
@@ -116,6 +117,7 @@ export function OgPintReceipt({
             style={{
               display: "flex",
               textAlign: "center",
+              fontFamily: OG_HEADING_FONT,
               fontSize: venue.length > 20 ? 36 : 46,
               fontWeight: 700,
               lineHeight: 1.08,

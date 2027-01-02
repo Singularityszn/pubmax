@@ -1,7 +1,7 @@
 import { sharePicture } from "@/lib/sharePicture.server";
 
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
-import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts, loadPartyFont } from "@/lib/ogBrand";
+import { CardShell, OG, OG_SIZE, Wordmark, OG_HEADING_FONT } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { buildPlanPrivacyPreview } from "@/lib/planPrivacy";
@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 // THREE RULES.
 //
 // (1) IT IS THE SHARED BRAND KIT. The card opens on lib/ogBrand's shell, the
-//     PUBMAXX wordmark and Space Grotesk, like every other share card. It used
+//     PUBMAXX wordmark and brand faces, like every other share card. It used
 //     to keep its own "printed guidebook" palette, a boxed mark that read as
 //     another app's icon in a preview (lib/ogBrand.tsx, Wordmark), and a
 //     system font on the unstamped card only, so the same plan changed face
@@ -82,8 +82,7 @@ export async function GET(request: Request): Promise<Response> {
   const vibeLabel = vibeStampLabel(params.get("vibe"));
   // Crew vibe tally (share loop, surface 3). Additive: a line renders only when
   // the plan has votes. Reads fail-soft: a tally error just drops the line, the
-  // card still renders. The line is house prose, never the party face (Bungee
-  // is stamp-only).
+  // card still renders.
   const tallyResult = await planCollaborationStore().vibeTally(id);
   const tallyLine = tallyResult.ok ? vibeTallyLine(tallyResult.tally) : null;
   // §4.10: the privacy-safe preview only (rule 3 above).
@@ -119,9 +118,7 @@ export async function GET(request: Request): Promise<Response> {
         {/* The centre line: stamp, headline, dot route, stop count. */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
           {vibeLabel ? (
-            /* Vibe stamp: the crew's declared night, in the party face, an
-               amber shade offset under the coral face, tilted so it reads as
-               a stamp rather than a heading. */
+            /* The amber shadow and the coral stamp share a typeface. */
             <div style={{ display: "flex", position: "relative", marginBottom: 18, transform: "rotate(-3deg)" }}>
               <div
                 style={{
@@ -129,7 +126,7 @@ export async function GET(request: Request): Promise<Response> {
                   top: 4,
                   left: 4,
                   display: "flex",
-                  fontFamily: "Bungee",
+                  fontWeight: 700,
                   fontSize: vibeLabel.length > 12 ? 34 : 42,
                   lineHeight: 1.15,
                   letterSpacing: 2,
@@ -143,7 +140,7 @@ export async function GET(request: Request): Promise<Response> {
               <div
                 style={{
                   display: "flex",
-                  fontFamily: "Bungee",
+                  fontWeight: 700,
                   fontSize: vibeLabel.length > 12 ? 34 : 42,
                   lineHeight: 1.15,
                   letterSpacing: 2,
@@ -161,6 +158,7 @@ export async function GET(request: Request): Promise<Response> {
               textAlign: "center",
               justifyContent: "center",
               color: OG.ink,
+              fontFamily: OG_HEADING_FONT,
               fontSize: clampedHeadline.length > 30 ? 58 : 66,
               fontWeight: 700,
               lineHeight: 1.05,
@@ -197,11 +195,6 @@ export async function GET(request: Request): Promise<Response> {
       headers: {
         "cache-control": "public, s-maxage=60, stale-while-revalidate=300",
       },
-      // satori resolves unknown family strings to the FIRST registered font,
-      // so the Space Grotesk pair goes first (base typography lands on the
-      // brand face) and Bungee last, only when a stamp renders, so only the
-      // stamp asks for it.
-      fonts: vibeLabel ? [...loadOgFonts(), loadPartyFont()] : loadOgFonts(),
     },
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { canvasFonts } from "@/lib/canvasFonts";
 import {
   MOMENT_PHOTO_FILTERS,
   claimMomentDrawPointer,
@@ -79,7 +80,7 @@ export default function MomentPhotoDecorator({
     const text = caption.trim();
     if (text) {
       const size = Math.max(32, Math.round(canvas.width * 0.055));
-      context.font = `700 ${size}px system-ui, sans-serif`;
+      context.font = `700 ${size}px ${canvasFonts(canvas).body}`;
       context.textAlign = "center";
       context.textBaseline = "bottom";
       context.fillStyle = "#fff7e8";
@@ -116,7 +117,13 @@ export default function MomentPhotoDecorator({
 
   useEffect(() => {
     paint();
-  }, [paint]);
+    if (!caption || !document.fonts?.load) return;
+    const font = `700 1em ${canvasFonts().body}`;
+    if (document.fonts.check?.(font, caption)) return;
+    let current = true;
+    void document.fonts.load(font, caption).then(() => { if (current) paint(); }, () => {});
+    return () => { current = false; };
+  }, [paint, caption]);
 
   function pointFor(event: React.PointerEvent<HTMLCanvasElement>): MomentDrawPoint {
     return normaliseMomentDrawPoint(event, event.currentTarget.getBoundingClientRect());

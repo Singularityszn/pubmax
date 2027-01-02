@@ -13,7 +13,7 @@ import {
   parseDrinkCategoryParam,
 } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
-import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
+import { formatDrinkMaxPounds, parseDrinkMaxPence, pourLaneFor, usesPintLimit } from "@/lib/pourBudgetFilter";
 import { parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
 import { clamp } from "@/lib/mathClamp";
@@ -121,7 +121,7 @@ const CROSS_STYLES = new Set<CrawlStyle>([
   "dateNight",
   "noAlcoholFirst",
 ]);
-const MAX_PRICE = { min: 3, max: NO_PINT_PRICE_CAP };
+const MAX_PRICE = { min: 2, max: NO_PINT_PRICE_CAP };
 const STOPS = { min: 4, max: 7 };
 const WINDOW = { min: 15, max: 30 };
 
@@ -131,17 +131,10 @@ function parseNum(raw: string | null, min: number, max: number): number | undefi
   return Number.isFinite(n) ? clamp(n, min, max) : undefined;
 }
 
-function encodeDrinkMax(params: URLSearchParams, category: string | null, pence: number | null | undefined): void {
-  if ((category === "wine" || category === "cocktail" || category === "alcohol-free" || category === "coffee") && pence != null) {
-    params.set("drinkMax", (pence / 100).toFixed(2));
-  }
-}
-
-function decodeDrinkMax(params: URLSearchParams, category: string | undefined): number | null | undefined {
-  if (category === "wine" || category === "cocktail" || category === "alcohol-free" || category === "coffee") {
-    return parseDrinkMaxPence(params.get("drinkMax"));
-  }
-  return undefined;
+/** True when this drink has a limit of its own. Pint drinks use `max`. */
+function hasDrinkMax(category: string | null | undefined, subtype: string | undefined): boolean {
+  const lane = pourLaneFor(category, subtype);
+  return lane !== null && !usesPintLimit(lane);
 }
 
 function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
@@ -167,7 +160,9 @@ function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
     params.set("sub", subtype.id);
   }
   if (filters.topShelfOnly && encodedCategory) params.set("topshelf", "1");
-  encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
+  if (state.drinkMaxPence != null && hasDrinkMax(encodedCategory, filters.drinkSubtype)) {
+    params.set("drinkMax", formatDrinkMaxPounds(state.drinkMaxPence));
+  }
 }
 
 /** The drink lens keys alone, from typed state, as a shared map link encodes them. */
@@ -342,8 +337,7 @@ export function decodeCrawl(
   if (q) filters.query = q.slice(0, 80);
 
   if (decodeDrinkLens(params, filters)) out.altStyle = "mocktail";
-  const drinkMaxPence = decodeDrinkMax(params, filters.drinkCategory);
-  if (drinkMaxPence !== undefined) out.drinkMaxPence = drinkMaxPence;
+  if (hasDrinkMax(filters.drinkCategory, filters.drinkSubtype)) out.drinkMaxPence = parseDrinkMaxPence(params.get("drinkMax"));
 
   // Zone lens deep-link (?zone=3). Only a valid 1–6 zone sets the filter.
   const zone = parseZoneParam(params.get("zone"));

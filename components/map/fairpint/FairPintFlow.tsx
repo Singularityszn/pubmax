@@ -98,7 +98,7 @@ export default function FairPintFlow({
   priceReader: typeof fairPence;
   readerPosition?: MapReaderPosition | null;
   venueDataReady?: boolean;
-  standDown?: boolean;
+  standDown?: boolean | "beer";
   onDismiss?: () => void;
   /** A drawn night keeps its card at every width until the reader closes it. */
   onDraw?: () => void;

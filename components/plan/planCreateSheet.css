@@ -215,6 +215,7 @@
   .planCreateSheet__save .planCreateSheet__cost p:first-child {
     font-size: var(--text-base);
     font-variant-numeric: tabular-nums;
+    font-kerning: none;
   }
 
   .planCreateSheet__save:has(.planCreateSheet__cost) {

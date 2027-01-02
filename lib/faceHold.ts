@@ -1,3 +1,6 @@
+/** The web faces of app/brand-faces.css, which the hold keeps off the page. */
+const HELD_FACES = ["Bricolage Grotesque", "Plus Jakarta Sans"];
+
 let warmed = false;
 
 /**
@@ -12,11 +15,8 @@ export function warmHeldFaces(): void {
   const fonts = document.fonts;
   if (!fonts || typeof fonts.load !== "function") return;
   warmed = true;
-  const families = ["--font-display", "--font-body"]
-    .map((name) => root.style.getPropertyValue(name).trim())
-    .filter(Boolean);
   const load = () => {
-    for (const family of families) fonts.load(`1em ${family}`).catch(() => {});
+    for (const family of HELD_FACES) fonts.load(`1em "${family}"`).catch(() => {});
   };
   if (typeof window.requestIdleCallback === "function") {
     window.requestIdleCallback(load, { timeout: 10_000 });

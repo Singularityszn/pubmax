@@ -1,11 +1,12 @@
 import type { MessageDTO } from "@/lib/messages";
 import type { MessagePollWrite } from "@/lib/messagePoll";
 import type { PreparedPhotoUpload } from "@/lib/preparePhotoUpload";
+import { cleanText } from "@/lib/textClean";
 
 export type MessagePhotoDraft = PreparedPhotoUpload & { previewUrl: string };
 export type PendingMessageAttachment =
   | (MessagePhotoDraft & { kind: "photo"; remaining?: MessagePhotoDraft[] })
-  | { kind: "venue"; venue: { id: string; name: string; area: string } }
+  | { kind: "venue"; venue: { id: string; name: string; area: string }; caption?: string }
   | { kind: "contact"; handle: string }
   | { kind: "event"; planId: string }
   | { kind: "poll"; poll: MessagePollWrite };
@@ -40,10 +41,21 @@ export function messagePhotos(pending: PendingMessageAttachment | null): Message
   return pending?.kind === "photo" ? [pending, ...(pending.remaining ?? [])] : [];
 }
 
+/** Parts a list name from the words after it. It starts with an invisible sign, because a name may hold a dot of its own. */
+export const NOTE_MARK = "\u2063 · ";
+
+/** A list name travels with its pub, before whatever the person wrote. */
+export function composedBody(text: string, attachment: PendingMessageAttachment | null): string {
+  const caption = attachment?.kind === "venue" ? attachment.caption : undefined;
+  // The server drops some characters, so a note it would empty must not leave a mark behind.
+  if (caption && !cleanText(text, Infinity)) return caption;
+  return [caption, text.trim()].filter(Boolean).join(NOTE_MARK);
+}
+
 export function pendingMessageLabel(pending: PendingMessageAttachment): string {
   switch (pending.kind) {
     case "photo": return messagePhotos(pending).length > 1 ? `${messagePhotos(pending).length} photos added` : "Photo added";
-    case "venue": return pending.venue.name;
+    case "venue": return pending.caption ? `${pending.venue.name} (${pending.caption})` : pending.venue.name;
     case "contact": return `@${pending.handle}`;
     case "event": return "Plan added";
     case "poll": return pending.poll.question;

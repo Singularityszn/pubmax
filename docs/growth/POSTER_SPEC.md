@@ -21,8 +21,8 @@ and `app/globals.css`.
 - Coral (brand, action): `#ff5a5f`. Coral bright accent: `#ff7a55`.
 - Ink deep (near-black ground): `#060607`. Ink (near-white): `#eef3ef`.
 - Amber (price and route energy, use sparingly): `#f0a01a`.
-- Display type: Space Grotesk Bold for headlines, Medium for body. Vendored at
-  `public/fonts/SpaceGrotesk-Bold.ttf` and `SpaceGrotesk-Medium.ttf`.
+- Type: Bricolage Grotesque Bold for headlines, Plus Jakarta Sans Medium for body.
+  Vendored at `public/fonts/BricolageGrotesque-Bold.ttf` and `PlusJakartaSans-Medium.ttf`.
 - Mark: The Crossing mark in a coral rounded-square chip, exactly as the OG
   wordmark lockup renders it (`Wordmark` in `lib/ogBrand.tsx`). Two crossing arms
   in ink on the coral chip, one lit coral-bright node at the centre.
@@ -82,7 +82,7 @@ Print production, both pieces:
   154mm by 216mm.
 - Layout, top to bottom:
   1. The Crossing mark chip plus the PUBMAXXING wordmark, top left.
-  2. Headline, large, Space Grotesk Bold.
+  2. Headline, large, Bricolage Grotesque Bold.
   3. One short subhead line.
   4. Three-item benefit list, Medium weight.
   5. QR block: the code, its caption, and the short URL, bottom right or centred.

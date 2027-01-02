@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { outWindowToApiDay, type OutDayWindow } from "@/lib/outListings";
 import { outAnswerView, outListingsHealth } from "@/lib/out/outStatus";
-import type { OutDay, OutResponse } from "@/lib/out/types";
+import type { OutDate, OutDay, OutResponse } from "@/lib/out/types";
 import { discardBody } from "@/lib/responseBody";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -38,17 +38,17 @@ const OUT_FETCH_TIMEOUT_MS = 8_000;
  * and requested data. A change to any of them must start with a pending read.
  */
 export function useOutListings(
-  window: OutDayWindow,
+  window: OutDayWindow | OutDate,
   city: CityId = DEFAULT_CITY_ID,
-  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; enabled?: boolean } = {},
+  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; near?: string | null; enabled?: boolean; night?: string } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
-  const audience = options.shareCurrentNight || options.vibesOnly ? "&audience=vibes" : "";
-  const eventsOnly = (window === "tonight" ? options.shareCurrentNight : options.vibesOnly) === true;
-  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${audience}${eventsOnly ? "&only=events" : ""}`;
+  const eventsOnly = Boolean(options.shareCurrentNight || options.vibesOnly);
+  const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${eventsOnly ? "&audience=vibes&only=events" : ""}${options.near ? `&near=${options.near}` : ""}`;
   const { accountRevision, providerAuthState } = useAuth();
   const authenticated = providerAuthState === "authenticated";
-  const viewer = `${providerAuthState}:${accountRevision}`;
+  // "today" means another night after 04:00, so an open tab must ask again.
+  const viewer = `${providerAuthState}:${accountRevision}:${options.night}`;
   const sharedTonight = providerAuthState === "signed-out" && window === "tonight" && options.shareCurrentNight === true;
   const [answer, setAnswer] = useState<HeldOutAnswer | null>(null);
   const [generation, setGeneration] = useState(0);
