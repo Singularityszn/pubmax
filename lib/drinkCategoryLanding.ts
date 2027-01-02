@@ -32,6 +32,7 @@ export type DrinkCategoryPage = {
 export const DRINK_CATEGORY_PAGES: readonly DrinkCategoryPage[] = [
   { slug: "wine", lane: "wine", label: "Wine", serving: "glass of wine", article: "a" },
   cocktail("espresso-martini", "Espresso martini", "an", ["espresso martini", "classic espresso martini"]),
+  cocktail("pornstar-martini", "Pornstar martini", "a", ["pornstar martini", "porn star martini", "classic pornstar martini"]),
   cocktail("aperol-spritz", "Aperol spritz", "an", ["aperol spritz", "classic aperol spritz"]),
   cocktail("margarita", "Margarita", "a", ["margarita", "classic margarita", "tommy's margarita"]),
   cocktail("negroni", "Negroni", "a", ["negroni", "classic negroni"]),
