@@ -349,9 +349,9 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   const rows: MessageDTO[] = [photo, { ...photo, id: "b", flagged: true }, { ...photo, id: "c", unsent: true },
     { ...photo, id: "d", conversationId: "other" }];
   expect(groupMemories("group", rows).photos).toEqual([photo]);
-  const activity = (votes: number[], labels: readonly string[] = activityPoll.options): MessageDTO => ({
+  const activity = (votes: number[], labels: readonly string[] = activityPoll.options, question: string = activityPoll.question): MessageDTO => ({
     ...photo, id: "vote", attachment: { kind: "poll", poll: {
-      question: activityPoll.question, totalVotes: votes.reduce((sum, count) => count + sum, 0), viewerOptionIndex: 0,
+      question, totalVotes: votes.reduce((sum, count) => count + sum, 0), viewerOptionIndex: 0,
       options: labels.map((label, index) => ({ index, label, votes: votes[index] ?? 0 })),
     } },
   });
@@ -368,9 +368,7 @@ it("only prepares a walk and poll from current, distinct places and never pulls 
   expect(groupPalPrompt([city], ["venue-116"], "Walk and a coffee")).toBeNull();
   expect(groupPalPrompt([city, card], ["venue-116", "venue-114"], "Walk and a coffee")).toBe("Where can we walk for coffee near Islington?");
   expect(groupPalPrompt(cards, ["venue-mcr-12"], "Walk and a coffee")).toBeNull();
-  const reworded = activity([0, 2]);
-  if (reworded.attachment?.kind === "poll") reworded.attachment.poll.question = "What shall we do on Friday?";
-  expect(pollActivity([reworded, lead])).toBeNull();
+  expect(pollActivity([activity([0, 2], activityPoll.options, "What shall we do on Friday?"), lead])).toBeNull();
   expect(pollActivity([activity([1, 2, 2]), lead])).toBeNull();
   expect(pollActivity([activity([0, 1])])).toBeNull();
   expect(pollActivity([activity([3, 1], ["Private detail", "Walk"])])).toBeNull();
