@@ -57,7 +57,8 @@ type Build<T> = (page: DrinkCategoryPage, offers: Readonly<Record<string, Listed
  */
 async function build<T>(now: number, each: Build<T>): Promise<T[]> {
   const [pubs, aliases, namedOffers] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), loadVenueAliasResolver({ joined: false }), loadNamedOffers(now)]);
-  if (index.version !== 2 || aliases.status !== "ready") return [];
+  if (aliases.status !== "ready") throw new Error(`drink pages: pub ids ${aliases.status}`);
+  if (index.version !== 2) return [];
   const venues = new Map(pubs.map((pub) => [pub.id, pub]));
   return DRINK_CATEGORY_PAGES.map((page) => {
     const offers = page.named ? namedOffers.get(page.slug) ?? {} : prices[page.lane] ?? {};
