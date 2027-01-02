@@ -22,6 +22,7 @@ vi.mock("next/link", () => ({
     createElement("a", { href, ...rest }, children),
 }));
 
+import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 
 const NO_PASSWORD_GUIDANCE =
@@ -78,6 +79,29 @@ async function signIn(handle: string, password: string) {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 describe("the handle and password sign-in form", () => {
+  it("uses password manager values even when no input event fired", async () => {
+    fetchMock.mockResolvedValue(json(401, { error: HANDLE_PASSWORD_GENERIC_ERROR }));
+    await openForm();
+    field("username")!.value = "visitor";
+    field("password")!.value = "A valid test password";
+    await act(async () => host.querySelector("form")!.requestSubmit());
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
+      handle: "visitor", password: "A valid test password",
+    });
+  });
+
+  it("sends the address filled by the browser and clears it on cancel", async () => {
+    const send = vi.fn().mockResolvedValue({ status: "sent", message: "Link sent" });
+    await act(async () => root.render(<MagicLinkForm disabled={false} hasSocialProviders={false}
+      signInWithEmail={send} cancelAuthAttempt={vi.fn()} />));
+    const email = host.querySelector<HTMLInputElement>("input[type=email]")!;
+    email.value = "visitor@example.test";
+    await act(async () => email.form!.requestSubmit());
+    expect(send).toHaveBeenCalledWith("visitor@example.test");
+    await act(async () => host.querySelector<HTMLButtonElement>('button[type="button"]')!.click());
+    expect(email.value).toBe("");
+  });
+
   it("posts the handle and password to its own route without leaving the page", async () => {
     fetchMock.mockResolvedValue(json(401, { error: HANDLE_PASSWORD_GENERIC_ERROR }));
     await openForm();

@@ -222,7 +222,7 @@ export default function MapSearchSuggest(props: MapSearchSuggestProps) {
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
-    query, querySettled, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
+    query, onQueryChange, querySettled, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
     searchIndexLoading: searchIndexLoading || Boolean(priceAnswer?.loading),
     defaultItem: enterTarget(trimmed, options, venues, priceAnswer?.ready ? cityId : null),
   });

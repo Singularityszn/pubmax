@@ -94,7 +94,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     props.onSelectVenue(row.id, row.cityId);
   };
   const keys = useMapSearchKeyboard({
-    mode: "overlay", query,
+    mode: "overlay", query, onQueryChange,
     // Drink suggestions already match the text in the field while the map catches up.
     querySettled: drinks.length > 0 || query === props.query,
     // Only the full index can rule out a pub or place outside London for a beer prefix.

@@ -52,6 +52,7 @@
   let timer;
   let active;
   let submitAfterSearch = false;
+  let searched = "";
 
   function say(message) {
     const status = part(".mapOpeningSearchStatus");
@@ -112,6 +113,7 @@
     active?.abort();
     part(".mapOpeningSearchResults")?.replaceChildren();
     const query = part("input")?.value.trim() ?? "";
+    searched = query;
     say(query.length < 2 ? "" : "Searching…");
     if (query.length >= 2) timer = setTimeout(() => { void search(query); }, 100);
   }
@@ -122,6 +124,7 @@
   document.addEventListener("submit", (event) => {
     if (event.target !== part("form")) return;
     event.preventDefault();
+    if (part("input")?.value.trim() !== searched) queryChanged();
     const target = part("a[data-enter]");
     if (target) target.click();
     else if (!part(".mapOpeningSearchResults a")) {
