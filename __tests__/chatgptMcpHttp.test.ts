@@ -298,7 +298,9 @@ describe("OpenAI directory", () => {
     const menu = vi.spyOn(menus, "venueMenuForInspector").mockReturnValue([
       cup,
       { ...cup, provenance: { ...cup.provenance, observedAt: new Date(Date.now() - 400 * 86_400_000).toISOString() } },
-      { ...cup, name: "Irish coffee" },
+      { ...cup, name: "House Special", priceGbp: 1.25 },
+      { ...cup, name: "Irish coffee", priceGbp: 1.5 },
+      { ...cup, category: "soft-drink", name: "Mystery cooler", priceGbp: 1.75 },
       { ...cup, name: "Espresso Martini" },
       { ...cup, category: "soft-drink", name: "Rum & Coke" },
       { ...cup, category: "other", name: "Long Island Iced Tea" },
@@ -310,10 +312,14 @@ describe("OpenAI directory", () => {
     ]);
     onTestFinished(() => { menu.mockRestore(); });
     expect((await pricesFor(pub))[0]).toEqual({ ...safe, drink: "Mocha", category: "coffee", priceGbp: 1 });
-    const comparison = await rpc("tools/call", {
-      name: "compare_refreshments", arguments: { place: "Haringey", drink: "coffee" },
+    for (const query of [{ place: "Haringey" }, { place: "Haringey", drink: "coffee" }]) {
+      const comparison = await rpc("tools/call", { name: "compare_refreshments", arguments: query });
+      expect(comparison.structuredContent.results).toMatchObject([safe]);
+    }
+    const softDrinks = await rpc("tools/call", {
+      name: "compare_refreshments", arguments: { place: "Haringey", drink: "soft drinks" },
     });
-    expect.soft(comparison.structuredContent.results).toMatchObject([safe]);
+    expect(softDrinks.structuredContent.results).toEqual([]);
     const result = await rpc("tools/call", {
       name: "venue_refreshments", arguments: { name: "The Salisbury", place: "Haringey" },
     });
