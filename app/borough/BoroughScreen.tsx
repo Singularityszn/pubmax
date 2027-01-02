@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import type { ReactNode } from "react";
 
 import GuideShare from "@/components/GuideShare";
@@ -47,7 +48,7 @@ export default function BoroughScreen({
       title={title}
       lede={lede}
       titleId={titleId}
-      primary={<Link<string> prefetch={false} href={mapHref}>{mapLabel}</Link>}
+      primary={<PendingLink href={mapHref}>{mapLabel}</PendingLink>}
       secondary={<>
         {nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : null}
         {singlePub && !nightHref ? (

@@ -1,6 +1,7 @@
 import { formatPence } from "@/lib/formatGbp";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import Screen from "@/components/ui/screen";
@@ -94,7 +95,7 @@ export default function DrinkBrandLandingContent({
             {sample && sample.tiedLowest > 1 ? ` ${sample.tiedLowest} pubs list it at that price.` : null}
           </span>
         }
-        primary={<Link<string> prefetch={false} href={mapHref}>Open the map</Link>}
+        primary={<PendingLink href={mapHref}>Open the map</PendingLink>}
         secondary={<Link<string> href={contribution.href}>{contribution.label}</Link>}
       >
         <p className="drinkBrandDirectory__summary">

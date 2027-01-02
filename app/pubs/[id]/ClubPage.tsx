@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClubMenuNote } from "@/components/drinks/ClubMenuNote";
@@ -59,7 +59,7 @@ export async function renderClub(pub: UkBasePub) {
               <li><a href={club.website} target="_blank" rel="noopener noreferrer">Website</a></li>
             </ul>
           </div>}
-          primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
+          primary={<PendingLink data-pub-action="map" href={mapHref}>Open on the map</PendingLink>}
         />
         {prices && "menu" in club && <>
           <p className="pubPage__note"><ClubMenuNote club={club} /></p>

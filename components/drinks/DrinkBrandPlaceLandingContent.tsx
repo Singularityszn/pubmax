@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import AreaPintAnswer from "@/components/drinks/AreaPintAnswer";
 import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
@@ -60,7 +61,7 @@ export default function DrinkBrandPlaceLandingContent({
           <Link<string> prefetch={false} href={placeHref}>Compare all pints</Link>
         </p>}
       </>}
-      primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
+      primary={<PendingLink href={arrival.href}>{arrival.label}</PendingLink>}
     >
       {round && <StreetRoundComparison key={round.street} round={round} path={streetRoundPath(landing)} />}
       <section className="drinkBrandDirectory__prices" aria-labelledby="drink-brand-place-price-heading">

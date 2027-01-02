@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 
 import PriceBadge from "@/components/PriceBadge";
@@ -151,7 +152,7 @@ export default async function AboutPage() {
             Find a pub, check its prices and send your friends a plan.
           </>
         }
-        primary={<Link prefetch={false} href="/map">Open the map</Link>}
+        primary={<PendingLink href="/map">Open the map</PendingLink>}
         secondary={<a href={HELLO_MAILTO}>Contact</a>}
       >
 
