@@ -1,7 +1,7 @@
 /* Directions on the map (NightDirections.tsx): the next pub's name, then one row
    per way to go (NightWaysThere.tsx). Ink and tokens only. Rows are 48px or
    more, read while walking. */
-.nightDirections {
+.nightCard.nightDirections {
   /* The route stays in sight above it. */
   max-height: min(46dvh, 420px);
   padding-top: 10px;
