@@ -132,6 +132,10 @@ function PastStop({ view, waiting, visitedPositions }: {
   );
 }
 
+function tapNow(body: Omit<PlanMutationOutboxEntry["body"], "memberToken">): Pick<PlanMutationOutboxEntry, "id" | "createdAt" | "body"> {
+  return { id: "tap", createdAt: Date.now(), body: { ...body, memberToken: PLAN_HTTP_ONLY_SESSION } };
+}
+
 export default function NightCrawlMode({ planId, initialState, savedStops = [], copy = null }: {
   planId: string;
   initialState: Omit<PlanState, "stops" | "crew">;
@@ -147,7 +151,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const takePlan = useCallback((read: PlanState) => setPlan((held) => newerPlan(held, read)), [setPlan]);
   const plan = memberPlan ?? emptyState;
   /** The tap on its way from this screen. It counts from the first frame, before the outbox holds it. */
-  const [tap, setTap] = useState<Pick<PlanMutationOutboxEntry, "id" | "createdAt" | "body"> | null>(null);
+  const [tap, setTap] = useState<ReturnType<typeof tapNow> | null>(null);
   const busy = tap?.body.type ?? null;
   const [note, setNote] = useState<{ text: string; tone: NoteTone } | { lost: NightCrawlActionType; mayRepeat: boolean; tone: "rejected" } | null>(null);
   /** The held taps that this screen shows, with the account that made each one. */
@@ -507,7 +511,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     const previousCursor = cursor;
     const expectedRouteRevision = Number(plan.plan.routeRevision ?? 1);
     // The done row marks and the cursor advances on the same frame.
-    setTap({ id: "tap", createdAt: Date.now(), body: { ...nightCrawlActionPayload(type, hero, expectedRouteRevision), memberToken: PLAN_HTTP_ONLY_SESSION } });
+    setTap(tapNow(nightCrawlActionPayload(type, hero, expectedRouteRevision)));
     setNote(null);
     const optimisticCursor = advanceNightCrawl(cursor, stops.length);
     setActivePlanStopIndex(optimisticCursor);

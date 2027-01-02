@@ -42,6 +42,11 @@
   cursor: pointer;
 }
 
+.nightCard > .nightCard__undo {
+  align-self: flex-start;
+  justify-self: start;
+}
+
 .nightCard__undo:focus-visible,
 .nightCard__now:focus-visible {
   outline: 2px solid var(--color-text);
