@@ -206,6 +206,7 @@ export function failOptimisticSpill(
   stored: StoredOptimisticSpill[],
   clientRequestId: string,
   message: string,
+  canRetry = true,
 ): StoredOptimisticSpill[] {
   return stored.map((entry) => {
     if (entry.clientRequestId !== clientRequestId) return entry;
@@ -217,7 +218,8 @@ export function failOptimisticSpill(
           state: "failed",
           message,
           uploadProgress: null,
-          canRetry: true,
+          canRetry,
+          refused: !canRetry || undefined,
           clientRequestId,
         },
       },

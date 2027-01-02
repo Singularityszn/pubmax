@@ -538,23 +538,28 @@ it("today: the composer never reads submitting while the price POST is in flight
   expect(drops.submitting).toBe(false);
 });
 
-it("marks the same request failed and retryable with the server's message on a refused POST", async () => {
+it.each([
+  [400, "INVALID_REQUEST", false], [409, "DAILY_PRICE_LIMIT", false],
+  [400, "MALFORMED_REQUEST", true], [401, "UNAUTHENTICATED", true], [409, "ONBOARDING_REQUIRED", true],
+  [409, "CONFLICT", true], [429, "RATE_LIMITED", true], [503, "STORE_UNAVAILABLE", true],
+] as const)("shows why on a %s %s and offers a retry only if one can work", async (status, code, canRetry) => {
   const { pending, optimistic } = await startPrice(false);
   await act(async () => {
-    defined(requests[0]).resolve(new Response(JSON.stringify({ error: "That price looks off." }), { status: 422 }));
+    defined(requests[0]).resolve(new Response(JSON.stringify({ error: "That price looks off.", code }), { status }));
     await pending;
   });
   expect(drops.dropsByVenueId.get("venue-1")?.[0]).toMatchObject({
     id: optimistic.id,
     optimistic: {
-      state: "failed", message: "That price looks off.", canRetry: true,
+      state: "failed", message: "That price looks off.", canRetry,
       clientRequestId: optimistic.optimistic?.clientRequestId,
     },
   });
   expect(defined(readOptimisticSpills(localStorage)[0]).drop).toMatchObject({
-    id: optimistic.id, optimistic: { state: "failed", canRetry: true },
+    id: optimistic.id, optimistic: { state: "failed", canRetry },
   });
   expect(drops.dropMsg).toMatchObject({ ok: false, text: "That price looks off." });
+  expect(Boolean(drops.dropMsg?.retry)).toBe(canRetry);
   expect(requests).toHaveLength(1);
 });
 

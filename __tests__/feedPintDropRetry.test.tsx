@@ -159,6 +159,19 @@ it("rejects duplicate retries and permits independent requests and later retries
   expect(readOptimisticSpills(localStorage).find((entry) => entry.clientRequestId === "request-1")?.drop.id).toBe("saved-1");
 });
 
+it.each([["DAILY_PRICE_LIMIT", 409, false], ["INVALID_REQUEST", 400, false], ["RATE_LIMITED", 429, true]] as const)(
+  "after a %s retry, keeps the price to send again only if that can work", async (code, status, canRetry) => {
+    const { pending } = await start();
+    await act(async () => {
+      defined(requests[0]).resolve(Response.json({ error: "Not today.", code }, { status }));
+      await pending;
+    });
+    const held = readOptimisticSpills(localStorage).find((entry) => entry.clientRequestId === "request-1")?.drop.optimistic;
+    expect(held).toMatchObject({ state: "failed", message: "Not today.", canRetry });
+    expect(Boolean(held?.refused)).toBe(!canRetry);
+  },
+);
+
 it("sends a conflicted retry as a new drop under one fresh key that later retries keep", async () => {
   vi.stubGlobal("URL", Object.assign(class extends URL {}, {
     createObjectURL: vi.fn(() => "blob:bill"),

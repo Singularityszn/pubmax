@@ -638,7 +638,7 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiError("You already sent that with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
     if (isPintDropDailyCapError(err)) {
-      return publicApiError(DAILY_PRICE_CAP_REFUSAL, "CONFLICT", 409);
+      return publicApiError(DAILY_PRICE_CAP_REFUSAL, "DAILY_PRICE_LIMIT", 409);
     }
     // A REFUSED FILE IS THE DRINKER'S TO FIX, and the CLASS says which one it
     // is. This asked whether the message started with "Photo must", so the one

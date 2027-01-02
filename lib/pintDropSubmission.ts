@@ -19,22 +19,23 @@ export function transitionPintDropSubmission(
   state: PintDropSubmission,
   event: PintDropSubmissionEvent,
 ): PintDropSubmission {
-  switch (event.type) {
-    case "succeeded":
-    case "failed":
-      if (
-        state.phase !== "posting" ||
-        state.requestId !== event.requestId ||
-        state.accountRevision !== event.accountRevision
-      ) return state;
-      return event.type === "succeeded"
-        ? { phase: "saved", requestId: event.requestId, dropId: event.dropId }
-        : { phase: "failed", requestId: event.requestId, message: event.message, canRetry: event.canRetry };
-    default: {
-      const unreachable: never = event;
-      return unreachable;
-    }
-  }
+  if (
+    state.phase !== "posting" ||
+    state.requestId !== event.requestId ||
+    state.accountRevision !== event.accountRevision
+  ) return state;
+  return event.type === "succeeded"
+    ? { phase: "saved", requestId: event.requestId, dropId: event.dropId }
+    : { phase: "failed", requestId: event.requestId, message: event.message, canRetry: event.canRetry };
+}
+
+/**
+ * False when the same post can only get the same answer. A sign-in, a handle, a
+ * cut-off body, a busy server and a lost connection can all end, so those keep their retry.
+ */
+export function canResendPintDrop(answer: unknown): boolean {
+  const code = (answer as { code?: unknown } | null)?.code;
+  return code !== "INVALID_REQUEST" && code !== "DAILY_PRICE_LIMIT";
 }
 
 /** No answer came back, so the post may be saved. The same key finds it. */

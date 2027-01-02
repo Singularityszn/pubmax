@@ -22,7 +22,7 @@ import {
   readOptimisticSpills, reconcileOptimisticSpill, revokeOptimisticSpillPhotoPreview,
   shouldOptimisticallyAppearInFeed, upsertOptimisticSpill, writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
-import { pintDropFailureFallback, PINT_DROP_UNCONFIRMED, startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
+import { canResendPintDrop, pintDropFailureFallback, PINT_DROP_UNCONFIRMED, startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
 import { lastTrainComposeFields } from "@/lib/lastTrainBadge";
 import { filterMapPintDropEntries, type MapPintDropVenue } from "@/lib/mapPintDropPolicy";
 import {
@@ -391,11 +391,7 @@ export function usePintDrops(
     const controller = new AbortController();
     venueDropRequests.current.set(venueId, request);
     if (!quiet) {
-      setVenueDropStatus((current) => {
-        const next = new Map(current);
-        next.set(venueId, "idle");
-        return next;
-      });
+      setVenueDropStatus((current) => new Map(current).set(venueId, "idle"));
     }
     // ONE RULE for both outcomes (lib/venueDropRead.ts), so the failure path
     // cannot quietly grow a second answer.
@@ -412,15 +408,9 @@ export function usePintDrops(
           ? venueDropsAfterRecheck(held, lastRead, read.drops)
           : venueDropsAfterRead(held, read);
         if (kept === held) return current;
-        const next = new Map(current);
-        next.set(venueId, kept as DropWithPhotos[]);
-        return next;
+        return new Map(current).set(venueId, kept as DropWithPhotos[]);
       });
-      setVenueDropStatus((current) => {
-        const next = new Map(current);
-        next.set(venueId, read.status);
-        return next;
-      });
+      setVenueDropStatus((current) => new Map(current).set(venueId, read.status));
     };
     const deadline = setTimeout(() => {
       settle({ status: "unavailable" });
@@ -738,11 +728,7 @@ export function usePintDrops(
       optimistic: optimisticDrop.optimistic,
       ...trainFields,
     };
-    setDropsByVenueId((current) => {
-      const next = new Map(current);
-      next.set(venueId, [optimisticMapDrop, ...(next.get(venueId) ?? []).filter((drop) => drop.id !== optimisticMapDrop.id)]);
-      return next;
-    });
+    setDropsByVenueId((current) => new Map(current).set(venueId, [optimisticMapDrop, ...(current.get(venueId) ?? []).filter((drop) => drop.id !== optimisticMapDrop.id)]));
 
     // Capture form fields BEFORE resetComposer clears them.
     const submittedHandle = submittedAuthor.handle.trim();
@@ -792,36 +778,26 @@ export function usePintDrops(
           current.filter((entry) => !isAbandonedDrop(entry.drop)),
         );
       }
-      setDropsByVenueId((current) => {
-        const next = new Map(current);
-        next.set(venueId, (next.get(venueId) ?? []).filter((drop) => !isAbandonedDrop(drop)));
-        return next;
-      });
+      setDropsByVenueId((current) => new Map(current).set(venueId, (current.get(venueId) ?? []).filter((drop) => !isAbandonedDrop(drop))));
       handedOffPreviews.forEach(revokePreview);
     };
 
     const setOptimisticRow = (optimistic: DropWithPhotos["optimistic"]) => {
-      setDropsByVenueId((current) => {
-        const next = new Map(current);
-        next.set(
-          venueId,
-          (next.get(venueId) ?? []).map((drop) =>
-            drop.id === optimisticDrop.id ? { ...drop, optimistic } : drop,
-          ),
-        );
-        return next;
-      });
+      setDropsByVenueId((current) => new Map(current).set(venueId, (current.get(venueId) ?? []).map((drop) =>
+        drop.id === optimisticDrop.id ? { ...drop, optimistic } : drop,
+      )));
     };
 
-    const markFailed = (message: string) => {
+    const markFailed = (message: string, canRetry = true) => {
       if (submittedAccountRevision !== readProviderAccountRevision()) return;
       if (publishToFeed) {
-        updateOptimisticFeedStorage((current) => failOptimisticSpill(current, clientRequestId, message));
+        updateOptimisticFeedStorage((current) => failOptimisticSpill(current, clientRequestId, message, canRetry));
       }
-      setOptimisticRow({ state: "failed", message, uploadProgress: null, canRetry: true, clientRequestId });
+      setOptimisticRow({ state: "failed", message, uploadProgress: null, canRetry, clientRequestId });
+      if (!canRetry) forget(clientRequestId);
       restorePintDropDraft(safeSessionStorage(), venueId, heldDraft);
       if (movedOn()) return;
-      setDropMsg({ ok: false, text: message, retry: { venueId, send: resend, ownsForm: holdsForm() } });
+      setDropMsg({ ok: false, text: message, retry: canRetry ? { venueId, send: resend, ownsForm: holdsForm() } : undefined });
     };
 
     /** The post is saved. Its form and its draft go, and a newer one stays. */
@@ -903,12 +879,12 @@ export function usePintDrops(
           startPintDropSubmission(clientRequestId, submittedAccountRevision),
           response.ok
             ? { type: "succeeded", ...scope, dropId: String(data?.drop?.id ?? "") }
-            : { type: "failed", ...scope, message: errorMessageFrom(data, pintDropFailureFallback(response.status, "Couldn't save that. Try again.")), canRetry: true },
+            : { type: "failed", ...scope, message: errorMessageFrom(data, pintDropFailureFallback(response.status, "Couldn't save that. Try again.")), canRetry: canResendPintDrop(data) },
         );
         if (answered.phase === "posting") return;
         if (answered.phase === "failed") {
           if (data?.code === "IDEMPOTENCY_CONFLICT") markAlreadyPosted();
-          else markFailed(answered.message);
+          else markFailed(answered.message, answered.canRetry);
           return;
         }
         heldPricePosted(clientRequestId);
@@ -930,14 +906,10 @@ export function usePintDrops(
             reconcileOptimisticSpill(current, clientRequestId, reconciledDrop),
           );
         }
-        setDropsByVenueId((current) => {
-          const next = new Map(current);
-          next.set(venueId, [
-            data.drop,
-            ...(next.get(venueId) ?? []).filter((drop) => drop.id !== optimisticDrop.id && drop.id !== data.drop.id),
-          ]);
-          return next;
-        });
+        setDropsByVenueId((current) => new Map(current).set(venueId, [
+          data.drop,
+          ...(current.get(venueId) ?? []).filter((drop) => drop.id !== optimisticDrop.id && drop.id !== data.drop.id),
+        ]));
         if (!unsaved) {
           handedOffPreviews.forEach(revokePreview);
           forget(clientRequestId);

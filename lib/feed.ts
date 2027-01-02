@@ -57,6 +57,8 @@ export type OptimisticSpillState = {
   message: string;
   uploadProgress: number | null;
   canRetry: boolean;
+  /** The server will never take this post as it is. */
+  refused?: boolean;
   clientRequestId: string;
   /** When a retry began. The first send began at the drop's createdAt. */
   sentAt?: string;
