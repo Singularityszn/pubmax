@@ -945,20 +945,17 @@ describe("terminal conversation photo cleanup", () => {
 
 describe("a pub for a shared list", () => {
   const tap = (selector: string) => act(async () => document.querySelector<HTMLButtonElement>(selector)!.click());
-  const tapText = (text: string) => act(async () =>
-    [...document.querySelectorAll("button")].find(button => button.textContent === text)!.click());
   const addToList = async () => {
     await act(async () => {
       const list = document.querySelector<HTMLSelectElement>(".groupCollection select")!;
       list.value = "birthday";
       list.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await tapText("Add a pub to the list");
+    await act(async () => [...document.querySelectorAll("button")].find(button => button.textContent === "Add a pub to the list")!.click());
   };
   it("sends the list name only with its pub, and never clears typed words", async () => {
     fetchLog.threadConversation = { id: "c1", kind: "group", title: "After work", members: ["ken", "tom", "sam"] };
-    fetchLog.threadRows = [{ ...ONE_ROW[0], body: "List · Birthday", attachment: { kind: "venue", venueId: "v1", card: {
-      venueId: "v1", name: "The Blackfriar", area: "City of London", mapUrl: "/map", planUrl: null, priceGbp: null } } }];
+    fetchLog.threadRows = [{ ...ONE_ROW[0], body: "List · Birthday", attachment: { kind: "venue", venueId: "v1", card: { venueId: "v1", name: "The Blackfriar" } } }];
     await import("@/components/messages/GroupChatPicks");
     await mount();
     await tap(".groupChatHome");
@@ -967,12 +964,10 @@ describe("a pub for a shared list", () => {
     expect(composerValue()).toBe("");
     await tap(".composerSend");
     expect(posts()).toHaveLength(0);
-
     await tap("[data-pick]");
     await type("List · Friday ideas");
     await tap(".composerPendingRemove");
     expect(composerValue()).toBe("List · Friday ideas");
-
     await type("");
     await tap(".groupChatHome");
     await addToList();
