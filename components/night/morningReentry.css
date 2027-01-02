@@ -7,7 +7,8 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  /* The map's floating bar publishes the line below itself. */
+  top: max(calc(env(safe-area-inset-top, 0px) + 12px), var(--message-notice-top, 0px));
   width: min(440px, calc(100vw - 20px));
   z-index: 660; /* above the bottom night card (640), below modals (1200) */
   display: grid;
