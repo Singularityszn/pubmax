@@ -17,9 +17,9 @@ import {
 import { normalizeHandle } from "@/lib/profileHandle";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
-function removeUnsent(clientRequestId: string) {
+function removeUnsent(...clientRequestIds: string[]) {
   writeOptimisticSpills(window.localStorage, readOptimisticSpills(window.localStorage)
-    .filter((entry) => entry.clientRequestId !== clientRequestId));
+    .filter((entry) => !clientRequestIds.includes(entry.clientRequestId)));
   emitOptimisticSpillChange();
 }
 
@@ -33,14 +33,18 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
   const retry = useOptimisticSpillRetry();
 
   useEffect(() => {
+    // Removing one reads the list again, and full storage keeps it, so each is taken once.
+    const taken = new Set<string>();
     const read = () => {
       const stored = readOptimisticSpills(window.localStorage);
       setEntries(stored);
       // A refused price says why once, here. It cannot be sent again, so it does not stay.
-      const shown = stored.filter((entry) => entry.drop.optimistic?.refused && isBy(entry, handle));
+      const shown = stored.filter((entry) => entry.drop.optimistic?.refused && isBy(entry, handle) && !taken.has(entry.clientRequestId));
       if (!shown.length) return;
+      const ids = shown.map(({ clientRequestId }) => clientRequestId);
+      ids.forEach((id) => taken.add(id));
       setRefused((current) => [...shown, ...current]);
-      shown.forEach(({ clientRequestId }) => removeUnsent(clientRequestId));
+      removeUnsent(...ids);
     };
     void Promise.resolve().then(read);
     window.addEventListener(OPTIMISTIC_SPILL_EVENT, read);
@@ -58,7 +62,7 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
     return () => window.clearTimeout(timer);
   }, [entries]);
 
-  const unsent = entries.filter((entry) => entry.drop.optimistic && isBy(entry, handle));
+  const unsent = entries.filter((entry) => entry.drop.optimistic && !entry.drop.optimistic.refused && isBy(entry, handle));
   const notPosted = refused.filter((entry) => isBy(entry, handle));
 
   return <>
