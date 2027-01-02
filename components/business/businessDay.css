@@ -50,6 +50,7 @@
   gap: 0 var(--space-2);
   color: var(--color-text);
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -140,6 +141,7 @@
 /* A count of drinks and what they took are figures (docs/DESIGN_SYSTEM.md, "Tabular figures"). */
 .businessDayMore ol > li > :is(strong, span:last-child) {
   font-family: var(--font-data);
+  font-kerning: none;
 }
 
 /* Beside a till: the figures on the left, what needs a person on the right, over the page's two columns. */

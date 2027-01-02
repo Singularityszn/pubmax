@@ -37,6 +37,7 @@
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

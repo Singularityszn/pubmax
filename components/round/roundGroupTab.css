@@ -22,6 +22,7 @@
 .roundGroupTabHead > strong {
   color: var(--accent-price-ink);
   font: 700 var(--text-xl)/1.2 var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -50,6 +51,7 @@
   padding: 10px 0;
   border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .roundGroupTab > ul > li:last-child {
@@ -97,6 +99,7 @@
 .roundSettlement li strong {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .roundSettlement > a,

@@ -317,7 +317,7 @@
 .planRoute__price b { color: var(--ink); font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; font-kerning: none; }
 .planRoute__priceLoading { display: inline-block; width: 74px; height: 11px; vertical-align: -1px; border-radius: var(--radius-sm); background: var(--line-soft); }
 .planRoute__priceLoading::after { content: ""; display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--line) 80%, transparent) 50%, transparent 70%); background-size: 220% 100%; background-position: 140% 0; }
-.planRoute__total { margin: var(--space-4) 0 0; color: var(--ink); font-family: var(--font-data); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.planRoute__total { margin: var(--space-4) 0 0; color: var(--ink); font-family: var(--font-data); font-kerning: none; font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Keep the whole-walk action beside the preview, including without WebGL. */
 .planRoute__walk {

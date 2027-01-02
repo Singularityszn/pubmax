@@ -583,6 +583,7 @@
 .crawlReceipt strong {
   color: var(--color-text);
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }

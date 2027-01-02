@@ -89,6 +89,7 @@
 .pintLine__statFigure {
   color: var(--color-text);
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-md);
   font-weight: 700;
   line-height: 1.1;

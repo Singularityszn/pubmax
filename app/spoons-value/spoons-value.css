@@ -470,6 +470,7 @@
 .spoonsBeer b,
 .spoonsBeer--places td {
   font-family: var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
 }
 

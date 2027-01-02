@@ -130,6 +130,7 @@
 .crawlReceipt__peopleCount,
 .crawlReceipt__walkTime {
   font-family: var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }

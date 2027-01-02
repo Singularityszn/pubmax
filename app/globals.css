@@ -1055,6 +1055,7 @@ h3 {
 .rangeLine strong {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 input[type="range"] {

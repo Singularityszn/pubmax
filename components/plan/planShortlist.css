@@ -170,6 +170,7 @@
 .shortlistComparison__round p span {
   display: block;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .planShortlist__guest article:has(button[aria-pressed="true"]) {

@@ -120,6 +120,7 @@ button.zonePintCell:active {
   font-size: var(--text-base);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   line-height: 1;
 }
 
@@ -368,6 +369,7 @@ button.zonePintCell:active {
   transform: translateX(-50%);
   color: var(--color-text-muted);
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

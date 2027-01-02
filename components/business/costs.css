@@ -61,6 +61,7 @@
 
 .businessCosts :is(strong, li p) {
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .businessCosts li > .businessCostRise {
@@ -214,6 +215,7 @@ div.businessCostNote > p:first-child {
   border-collapse: collapse;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .businessCostSheetCells :is(th, td) {

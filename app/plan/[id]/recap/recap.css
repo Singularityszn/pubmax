@@ -441,6 +441,7 @@
 }
 .recapNight__sum {
   font-family: var(--font-data);
+  font-kerning: none;
   font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }

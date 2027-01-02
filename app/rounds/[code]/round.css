@@ -133,6 +133,7 @@
 .roundMoneyLatest > strong:not(.roundMoneyEmpty) {
   color: var(--accent-price-ink);
   font-family: var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -284,6 +285,7 @@
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .roundMoneyInput input::placeholder {
@@ -495,6 +497,7 @@
   flex: 0 0 auto;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
 .roundSpendCard .roundPriceTrust {

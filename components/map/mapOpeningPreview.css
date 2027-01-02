@@ -355,6 +355,7 @@ html[data-theme="dark"] .mapOpeningPreviewDisc {
   font-size: var(--figure-size);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
   letter-spacing: 0.01em;
 }
 

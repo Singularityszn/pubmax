@@ -47,6 +47,7 @@
 .businessTabs :is(strong, output, .businessTabsNight li > span:last-child) {
   color: var(--color-text);
   font-family: var(--font-data);
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
 }
 
