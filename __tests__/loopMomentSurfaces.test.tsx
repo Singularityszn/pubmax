@@ -77,7 +77,7 @@ const grill = {
 let container: HTMLDivElement;
 let root: Root;
 let food: () => Response | Promise<Response>;
-let save: (ending: string, endingSelection?: unknown) => Response;
+let save: (ending: string, endingSelection?: unknown) => Response | Promise<Response>;
 let checkIn: () => Response | Promise<Response>;
 let posts: string[];
 let stops: { venueId: string; venueName: string; position: number }[];
@@ -202,6 +202,26 @@ describe("a food read that has not answered, or that failed", () => {
     expect(container.querySelector(".nightCard__undo")).toBeNull();
     signal.resolve();
     await vi.waitFor(() => expect(posts).toEqual(["actions", "actions", "complete"]));
+  });
+
+  it("stops waiting for the answer to a saved ending, and a second try shows the finished night", async () => {
+    const finish = save;
+    const saved: string[] = [];
+    save = (ending) => { saved.push(ending); return new Promise<Response>(() => undefined); };
+    await show(<NightModeCard />);
+    await shows("Get home");
+    await tap("Get home");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await tap("Head home");
+    expect(saved).toEqual(["get_home"]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    vi.useRealTimers();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Try again.");
+    expect(container.textContent).not.toContain("Nothing changed");
+    save = finish;
+    await tap("Head home");
+    await shows("Review recap");
+    expect(container.querySelector(".nightCard__endingError")).toBeNull();
   });
 
   it.each([

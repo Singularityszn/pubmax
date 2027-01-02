@@ -28,22 +28,40 @@ export function NightStopTitle({ stop, visited }: { stop: PlanStopDTO; visited: 
   return <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visited.includes(stop.position)} />;
 }
 
-function useMeetingPoint(stop: PlanStopDTO | null, visited: readonly number[]) {
+function useOpenPub(stop: PlanStopDTO | null, visited: readonly number[]) {
   const status = useNightStops(visited);
-  const pub = stop && status(stop) === "open" && !isVerifiedClosedVenue(stop.venueId) ? stop : null;
-  const cover = usePlanCover(pub?.venueId ?? null);
-  return { pub, point: cover?.point, loading: pub && cover === undefined, status };
+  return stop && status(stop) === "open" && !isVerifiedClosedVenue(stop.venueId) ? stop : null;
 }
 
-export function NightGlance({ meeting, checkedIn, hero, next, visited, onDelay }: {
+function usePubPoint(stop: PlanStopDTO | null, visited: readonly number[]) {
+  const pub = useOpenPub(stop, visited);
+  const cover = usePlanCover(pub?.venueId ?? null);
+  return { pub, point: cover?.point, loading: pub && cover === undefined };
+}
+
+export function NightDirections({ to, visited }: { to: PlanStopDTO; visited: readonly number[] }) {
+  const { pub, point } = usePubPoint(to, visited);
+  if (!pub) return null;
+  return point ? <a className="nightGlance__directions" href={venueDirectionsUrl(point, null, { mode: "walking" })}
+    target="_blank" rel="noreferrer" aria-label={`Directions to ${pub.venueName}`}>
+    <Navigation size={ICON_SIZE.control} aria-hidden="true" /> Directions
+  </a> : <Link<string> className="nightGlance__directions" prefetch={false} href={venueMapUrl(pub.venueId)}>
+    <MapIcon size={ICON_SIZE.control} aria-hidden="true" /> Show on map
+  </Link>;
+}
+
+export function NightGlance({ meeting, checkedIn, here, hero, next, visited, onDelay }: {
   meeting: PlanStopDTO | null;
   checkedIn: boolean;
+  /** This person is at the meeting pub, so the directions sit with the next pub. */
+  here: boolean;
   hero: PlanStopDTO;
   next: PlanStopDTO | null;
   visited: readonly number[];
   onDelay?: () => void;
 }) {
-  const { pub, point, status } = useMeetingPoint(meeting, visited);
+  const status = useNightStops(visited);
+  const pub = useOpenPub(meeting, visited);
   if (!pub) return null;
   return <div className="nightCrawl__glance">
     {pub.position !== hero.position ? <>
@@ -57,12 +75,7 @@ export function NightGlance({ meeting, checkedIn, hero, next, visited, onDelay }
         </MysteryGlanceLine>
       </p>
     ) : null}
-    {point ? <a className="nightGlance__directions" href={venueDirectionsUrl(point, null, { mode: "walking" })}
-      target="_blank" rel="noreferrer" aria-label={`Get directions to ${pub.venueName}`}>
-      <Navigation size={ICON_SIZE.control} aria-hidden="true" /> Get directions
-    </a> : <Link<string> className="nightGlance__directions" prefetch={false} href={venueMapUrl(pub.venueId)}>
-      <MapIcon size={ICON_SIZE.control} aria-hidden="true" /> Show on map
-    </Link>}
+    {here ? null : <NightDirections to={pub} visited={visited} />}
     <div className="nightGlance__options">
       {onDelay ? <button type="button" onClick={onDelay}><Clock size={ICON_SIZE.inline} aria-hidden="true" /> Running late?</button> : null}
       <Link<string> prefetch={false} href={lateFoodNearMapUrl(pub.venueId)}><Utensils size={ICON_SIZE.inline} aria-hidden="true" /> Food nearby</Link>
@@ -73,7 +86,7 @@ export function NightGlance({ meeting, checkedIn, hero, next, visited, onDelay }
 /** Leaves from the last pub somebody reached. Before the first check-in the maps app uses where the person is. */
 export function NightHome({ from, visited }: { from: PlanStopDTO | null; visited: readonly number[] }) {
   const [open, setOpen] = useState(false);
-  const { pub, point, loading } = useMeetingPoint(open ? from : null, visited);
+  const { pub, point, loading } = usePubPoint(open ? from : null, visited);
   const links = open && pub && point ? buildGetHomeHandoffLinks({
     name: pub.venueName, latitude: point.lat, longitude: point.lng, addressLine: "",
   }) : [];

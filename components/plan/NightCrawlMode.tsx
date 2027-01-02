@@ -8,7 +8,7 @@ import CrawlOfflineNote from "@/components/plan/CrawlOfflineNote";
 import { useCrawlOfflinePack } from "@/components/plan/useCrawlOfflinePack";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PlanNightPresentation, { PlanMysteryControls } from "@/components/plan/PlanNightPresentation";
-import { NightGlance, NightHome, NightStopTitle, NightWalkLink } from "@/components/plan/NightGlance";
+import { NightDirections, NightGlance, NightHome, NightStopTitle, NightWalkLink } from "@/components/plan/NightGlance";
 import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
@@ -169,6 +169,15 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       return ref && ref.id === planId ? ref.stopIndex : 0;
     },
     () => 0,
+  );
+
+  const ownCheckIn = useSyncExternalStore(
+    subscribeActivePlan,
+    () => {
+      const ref = readOwnedActivePlan(accountId);
+      return ref?.id === planId ? ref.checkedInAt ?? null : null;
+    },
+    () => null,
   );
 
   // Member token (memory-only capability) — needed to post an arrive/skip.
@@ -480,6 +489,8 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.shut]));
   const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId), planId)} />;
   const { meeting, checkedIn, cursor, actions, reached, skippedAll, finishedRoute } = nightProgress(withHeldActions(plan, mine), canUpdatePlan ? 0 : localCursor);
+  const here = checkedIn && meeting !== null
+    && (ownCheckIn === meeting.venueId || mine.some((row) => row.body.type === "arrived" && row.body.venueId === meeting.venueId));
   const stack = nightCrawlStack(stops, cursor, actions);
   const hero = nightCrawlHero(stops, cursor);
   const changeTarget = !copy && role === "host" && memberToken ? stopChangeTarget(plan, cursor) : null;
@@ -662,7 +673,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
           const closure = closures.get(view.stop.position);
           if (view.slot === "current") {
             const current = meeting?.position === view.stop.position;
-            const glance = !copy && <NightGlance meeting={meeting} checkedIn={checkedIn} hero={view.stop}
+            const glance = !copy && <NightGlance meeting={meeting} checkedIn={checkedIn} here={here} hero={view.stop}
               next={stack[heroPosition + 1]?.stop ?? null} visited={visitedPositions} onDelay={canUpdatePlan ? openDelay : undefined} />;
             return (
               <div key={`hero-${view.index}`} className="nightCrawl__hero" data-meeting={current}>
@@ -672,6 +683,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                   <h2 id="night-crawl-stop-name" className="nightCrawl__heroName"><NightStopTitle stop={view.stop} visited={visitedPositions} /></h2>
                 </div>
                 {current ? glance : null}
+                {here && !current && !copy && !closure && !finishedRoute ? <NightDirections to={view.stop} visited={visitedPositions} /> : null}
                 {skippedAll ? <p className="nightCrawl__closed"><strong>{NIGHT_SKIPPED_ALL.title}</strong> {NIGHT_SKIPPED_ALL.help}</p>
                 : closure ? <p className="nightCrawl__closed"><strong>{closure}.</strong> {copy ? "Skip it." : changeTarget?.stop.venueId === view.stop.venueId ? "Skip it or ask for another pub." : "Skip it or change the route in the full plan."}</p> : null}
 

@@ -28,6 +28,7 @@
   cursor: pointer;
 }
 .nightGlance__directions {
+  display: flex;
   margin-top: var(--space-4);
   min-height: 56px;
   background: var(--nc-coral);

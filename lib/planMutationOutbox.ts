@@ -6,7 +6,7 @@
 // Never stores raw member tokens - body uses PLAN_HTTP_ONLY_SESSION only.
 // Never throws on storage failure (degrade like analytics outbox).
 
-import { readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
+import { readActivePlan, setActivePlanCheckedInAt, setActivePlanStopIndex } from "@/lib/activePlan";
 import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { providerOwnsSession, readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
@@ -22,7 +22,7 @@ import { classifyActionOutcome, type NightCrawlOutcome } from "@/lib/nightCrawl"
 
 const MAX_ENTRIES = 50;
 const RETRY_DELAY_MS = 10_000;
-/** A pub's Wi-Fi can take a request and never answer. After this the tap waits for the next try, with the same key. */
+/** A pub's Wi-Fi can take a request and never answer. After this the person can try again. */
 const ANSWER_LIMIT_MS = 15_000;
 /** How long a tap on the Night card can be undone before it is sent. The server keeps every check-in it gets. */
 const ARRIVAL_UNDO_MS = 10_000;
@@ -312,7 +312,7 @@ function samePub(left: PlanMutationOutboxEntry, right: PlanMutationOutboxEntry):
 class NoAnswerError extends Error {}
 
 /** The limit covers the headers and the body, because either one can stop on the way. */
-async function answerInTime(path: string, init: RequestInit, outer?: AbortSignal, beforeSend?: () => void): Promise<{ response: Response; body: unknown }> {
+export async function answerInTime(path: string, init: RequestInit, outer?: AbortSignal, options?: Parameters<typeof fetchPlanSeat>[2]): Promise<{ response: Response; body: unknown }> {
   const controller = new AbortController();
   const stop = () => controller.abort();
   if (outer?.aborted) stop();
@@ -325,7 +325,7 @@ async function answerInTime(path: string, init: RequestInit, outer?: AbortSignal
     }, ANSWER_LIMIT_MS);
   });
   const answer = async () => {
-    const response = await fetchPlanSeat(path, { ...init, signal: controller.signal }, { beforeSend });
+    const response = await fetchPlanSeat(path, { ...init, signal: controller.signal }, options);
     return { response, body: await response.json().catch(() => null) as unknown };
   };
   try {
@@ -343,7 +343,7 @@ function sendTap(row: PlanMutationOutboxEntry, signal?: AbortSignal) {
     // How long the tap waited here. The server dates the action by it, so a tap before midnight keeps its day.
     body: JSON.stringify({ ...row.body, tapAgeMs: Date.now() - row.createdAt }),
     keepalive: true,
-  }, signal, () => { if (!maySend(row)) throw new Error("The person who made this tap has left."); });
+  }, signal, { beforeSend: () => { if (!maySend(row)) throw new Error("The person who made this tap has left."); } });
 }
 
 function isRouteChange(answer: { response: Response; body: unknown }): boolean {
@@ -446,6 +446,7 @@ export function flushPlanMutationOutbox(options?: {
             const notAnswered = !body || (status === 401 && typeof entry.owner === "string");
             const outcome = notAnswered ? "offline" : classifyActionOutcome(status);
             if (outcome === "confirmed") {
+              if (entry.body.type === "arrived" && entry.body.venueId) setActivePlanCheckedInAt(entry.planId, entry.body.venueId);
               removePlanMutationOutboxEntry(entry.id);
               results.push(
                 resultFromEntry(

@@ -131,7 +131,7 @@ import {
 import NightModeRoute from "./NightModeRoute";
 import { NightDirectionsPanel } from "./NightDirections";
 import { useHeldArrivals } from "./useNightArrival";
-import { sendHeldTaps } from "@/lib/planMutationOutbox";
+import { answerInTime, sendHeldTaps } from "@/lib/planMutationOutbox";
 import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
@@ -143,6 +143,8 @@ import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const ENDING_WAITS = "Your last check-in hasn’t sent yet, so the night isn’t saved. Try again when you have signal.";
+/** The server can have saved the ending before the answer went missing. It gives the same ending to a second try. */
+const ENDING_UNCONFIRMED = "No answer yet, so we can’t tell if the night is saved. Try again.";
 const SWIPE_DISMISS_PX = 72;
 
 function readMemberToken(planId: string): string {
@@ -822,7 +824,7 @@ function NightModeSheet({
           setEndingError(ENDING_WAITS);
           return;
         }
-        const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
+        const answer = await answerInTime(`/api/plans/${id}/complete`, {
           method: "POST",
           headers: {
             "content-type": "application/json",
@@ -835,8 +837,12 @@ function NightModeSheet({
               endingSelection,
             ),
           ),
-        }, { seat: memberToken });
-        const body = await response.json().catch(() => null);
+        }, undefined, { seat: memberToken }).catch(() => null);
+        if (!answer) {
+          setEndingError(ENDING_UNCONFIRMED);
+          return;
+        }
+        const { response, body } = answer;
         if (!response.ok) {
           throw new Error(
             response.status === 409 || response.status === 412
@@ -846,20 +852,15 @@ function NightModeSheet({
         }
         let canonical = canonicalPlanFromCompleteBody(body);
         if (!canonical) {
-          const refreshed = await fetchPlanSeat(`/api/plans/${id}`, {
-            cache: "no-store",
-          });
-          canonical = refreshed.ok
-            ? canonicalPlanFromCompleteBody(await refreshed.json())
-            : null;
+          const refreshed = await answerInTime(`/api/plans/${id}`, { cache: "no-store" }).catch(() => null);
+          canonical = refreshed?.response.ok ? canonicalPlanFromCompleteBody(refreshed.body) : null;
         }
         if (
           !canonical ||
           (!canonical.ending && canonical.plan.status !== "completed")
         ) {
-          throw new Error(
-            "Couldn't confirm it saved. Refresh to check.",
-          );
+          setEndingError(ENDING_UNCONFIRMED);
+          return;
         }
         focusReview.current = true;
         setPlan(canonical);
