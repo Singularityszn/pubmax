@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { CityId } from "@/lib/cities";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM } from "@/lib/walkMinutes";
 import { nearestPlace } from "@/lib/nearMeMapFrame";
 import type { Venue } from "@/lib/venues";
 

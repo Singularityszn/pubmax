@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { londonDayKey } from "@/lib/londonHour";
 import { log } from "@/lib/log";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { summariseSpoonsBeers, type SpoonsBeerSummary, type SpoonsPub } from "@/lib/spoonsBeerPrices";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 

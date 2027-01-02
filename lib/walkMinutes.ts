@@ -8,6 +8,12 @@ export const WALK_KMH = 4.8;
 
 export const LONGEST_SHOWN_WALK_MINUTES = 60;
 
+/**
+ * The "walkable right now" ring, about 12 minutes on foot. It lives here and not with the near-me
+ * ranking, because the map needs the distance before it needs the ranking.
+ */
+export const WALKABLE_RADIUS_KM = 1;
+
 /** A pub farther away than this is never called near. */
 export const LONGEST_SHOWN_WALK_KM = (WALK_KMH * LONGEST_SHOWN_WALK_MINUTES) / 60;
 

@@ -66,10 +66,11 @@ async function weigh(browser: Browser, origin: string, route: Row): Promise<void
   // Analytics starts when the loaded page is idle (lib/analyticsStartup.ts).
   await page.waitForFunction(() => performance.getEntriesByName("pubmax:analytics-ready").length > 0);
   // Settled: the network is quiet, the page is idle after it, and no script arrived since the last look.
+  // A slow link prefetch (_rsc) counts as arriving: the answer names more script.
   let kb = Number.NaN;
   await expect(async () => {
     const quiet = await waitForQuietNetwork(page, METHOD);
-    const arriving = quiet.drained ? [] : quiet.stillOpen.filter((url) => /\.m?js(\?|$)/.test(url));
+    const arriving = quiet.drained ? [] : quiet.stillOpen.filter((url) => /\.m?js(\?|$)|[?&]_rsc=/.test(url));
     await page.evaluate(() => new Promise((idle) => requestIdleCallback(idle)));
     const previous = kb;
     kb = (await page.evaluate(readPageCosts, null)).jsDecodedKB;

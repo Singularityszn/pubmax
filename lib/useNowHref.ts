@@ -1,7 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import { parseUkPlaceMapArrival, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { parseUkPlaceMapArrival, ukPlaceMapUrl } from "@/lib/ukPlaceMapArrival";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { readMapChosenArea, subscribeMapChosenArea } from "@/lib/mapChosenArea";

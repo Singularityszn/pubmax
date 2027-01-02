@@ -24,13 +24,8 @@ import { join } from "node:path";
 import { enabledCityContainingPoint, pointInCityBounds, type CityConfig } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { UK_PLACE_INDEX_FILE } from "@/lib/ukPlaceIndexFile.mjs";
-import {
-  normaliseUkPlaceQuery,
-  parseUkPlaceIndex,
-  parseUkPlaceMapArrival,
-  type UkPlace,
-  type UkPlaceMapArrival,
-} from "@/lib/ukPlaceSearch";
+import { parseUkPlaceMapArrival, type UkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
+import { normaliseUkPlaceQuery, parseUkPlaceIndex, type UkPlace } from "@/lib/ukPlaceSearch";
 
 const INDEX_FILE = join(
   /* turbopackIgnore: true */ process.cwd(),

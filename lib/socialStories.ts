@@ -21,6 +21,8 @@ export type SocialStory = {
   expiresAt: string;
   owned: boolean;
   seen: boolean;
+  /** False when a reply would be refused, because the two are not friends. Read with the list only. */
+  canReply?: boolean;
 };
 
 export function storyAssetPath(id: string): string {
