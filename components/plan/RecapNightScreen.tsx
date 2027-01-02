@@ -19,6 +19,12 @@ import { nightWhen } from "@/lib/repeatNight";
 
 const FACES = 5;
 
+function focusSummary(heading: HTMLHeadingElement | null) {
+  if (heading && (document.activeElement === document.body || document.activeElement?.id === "main")) {
+    heading.focus({ preventScroll: true });
+  }
+}
+
 /** "Maya, Tom and 3 more". */
 function mateNames(mates: RecapNight["mates"]): string {
   const names = mates.slice(0, FACES).map((mate) => mate.name);
@@ -42,6 +48,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
 
   return (
     <NightScreen
+      titleRef={focusSummary}
       back={{ href: `/plan/${blank.planId}`, label: "Back to the plan" }}
       status={{ icon: LockKeyhole, label: "Only people on the plan" }}
       art={

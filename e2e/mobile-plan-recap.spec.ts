@@ -76,6 +76,13 @@ test("completed Plan recap stays inside 320px viewport and explicit discard surv
     expect(box!.y + box!.height).toBeLessThanOrEqual(568);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+    await sheet.getByRole("link", { name: "See the full recap" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Back to the plan" })).toBeVisible();
+    await page.goBack();
+    await page.getByRole("button", { name: "Show tonight's plan" }).click();
+    await expect(sheet).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Show tonight's plan" })).toBeFocused();

@@ -416,7 +416,7 @@ export default function NightModeCard() {
   // padding because the actions are mid-document, not page-bottom. The pill's
   // whole job, resume tonight's plan, is served on every in-app route, so it
   // yields on this one surface rather than cover a primary CTA.
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname.endsWith("/recap")) return null;
 
   if (!ref) return null;
   return <NightModeSurface key={ref.id} entry={ref} />;
