@@ -15,7 +15,7 @@ import type { ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { MapListedIndex } from "@/lib/nonBeerListedRead";
 import { namedDrinkOffer } from "@/lib/namedDrink";
 import { pricedLandingAddress } from "@/lib/pricedLanding";
-import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
+import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
@@ -28,10 +28,15 @@ const { prices }: { prices: MapListedIndex } = index;
 type NamedOffers = ReadonlyMap<string, Readonly<Record<string, ListedPourObservation>>>;
 let heldNamedOffers: NamedOffers | undefined;
 
-/** The bundle ships with the build, so one pass over every pub serves each page the process renders. */
+/**
+ * The bundle ships with the build, so one pass over every pub serves each page
+ * the process renders. A failed read throws, so the last good page stays up and
+ * no empty pass is kept.
+ */
 async function loadNamedOffers(now: number): Promise<NamedOffers> {
   if (heldNamedOffers) return heldNamedOffers;
-  const [pubs, bundle] = await Promise.all([loadPintPriceLandingVenues(), ukPriceBundleReader()]);
+  const [pubs, bundle] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), ukPriceBundleReader()]);
+  if (bundle.status !== "ready") throw new Error(`drink pages: UK prices ${bundle.status}`);
   const offers = new Map(DRINK_CATEGORY_PAGES.flatMap((page) => page.named ? [[page.slug, {} as Record<string, ListedPourObservation>] as const] : []));
   for (const pub of pubs) {
     const rows = bundle.rowsFor(pub.id);
@@ -40,7 +45,7 @@ async function loadNamedOffers(now: number): Promise<NamedOffers> {
       if (offer) offers.get(page.slug)![pub.id] = offer;
     }
   }
-  if (bundle.status === "ready") heldNamedOffers = offers;
+  heldNamedOffers = offers;
   return offers;
 }
 
@@ -51,7 +56,7 @@ type Build<T> = (page: DrinkCategoryPage, offers: Readonly<Record<string, Listed
  * public, open, one stored record, and a price that has not gone stale.
  */
 async function build<T>(now: number, each: Build<T>): Promise<T[]> {
-  const [pubs, aliases, namedOffers] = await Promise.all([loadPintPriceLandingVenues(), loadVenueAliasResolver({ joined: false }), loadNamedOffers(now)]);
+  const [pubs, aliases, namedOffers] = await Promise.all([loadPintPriceLandingVenuesOrThrow(), loadVenueAliasResolver({ joined: false }), loadNamedOffers(now)]);
   if (index.version !== 2 || aliases.status !== "ready") return [];
   const venues = new Map(pubs.map((pub) => [pub.id, pub]));
   return DRINK_CATEGORY_PAGES.map((page) => {
