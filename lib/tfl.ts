@@ -561,10 +561,9 @@ export function minutesUntilLeaveBy(leaveByIso: string | null, now: Date = new D
 // adds nothing over the absolute "Leave by HH:MM" already shown (far out), so
 // the UI can simply omit the line.
 //   >= 90 min  -> null            (the clock time alone is calmer this far out)
-//   2..89 min  -> "in N min"
-//   1 min      -> "in 1 min"
-//   0 min      -> "right about now"
-//   < 0 min    -> "leave-by time has passed"
+//   1..89 min  -> "N min left"
+//   0 min      -> "now"
+//   < 0 min    -> LEAVE_TIME_PASSED
 export const LEAVE_TIME_PASSED = "that time has passed";
 
 export function describeLeaveCountdown(minutesRemaining: number | null): string | null {
@@ -572,8 +571,7 @@ export function describeLeaveCountdown(minutesRemaining: number | null): string 
   if (minutesRemaining >= 90) return null;
   if (minutesRemaining < 0) return LEAVE_TIME_PASSED;
   if (minutesRemaining === 0) return "now";
-  if (minutesRemaining === 1) return "in 1 min";
-  return `in ${minutesRemaining} min`;
+  return `${minutesRemaining} min left`;
 }
 
 // --- "Send to crew" share (issue #45 remaining acceptance item) -------------

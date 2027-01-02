@@ -12,11 +12,12 @@ import type { ActivePlanRef } from "@/lib/activePlan";
 import { nightCrawlActionNote, NIGHT_MODE_HASH, NIGHT_SKIPPED_ALL } from "@/lib/nightCrawl";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
 import { nextStopWalkDescription } from "@/lib/nightPresentation";
+import { londonClockLabel } from "@/lib/londonHour";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { PlanGetInStopDTO } from "@/lib/planGetIn";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { planStopsAhead } from "@/lib/planStopsAhead";
-import { decisionAt, namedLastTrain, type LastPintDecision } from "@/lib/tfl";
+import { decisionAt, describeLeaveCountdown, minutesUntilLeaveBy, namedLastTrain, type LastPintDecision } from "@/lib/tfl";
 import { leaveByTarget } from "@/lib/tonightGetHome";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -204,14 +205,10 @@ function LastTrainLine({
   const named = namedLastTrain(current);
   const leaveBy = Date.parse(current.leaveByIso ?? "");
   if (Number.isNaN(leaveBy)) return <TrainFallback />;
-  const minsLeft = Math.trunc((leaveBy - now) / 60_000);
+  const minsLeft = minutesUntilLeaveBy(current.leaveByIso, new Date(now)) ?? 0;
+  const countdown = describeLeaveCountdown(minsLeft);
   const lastTrainGone = Boolean(current.finalLeaveByIso) && now >= leaveBy + current.walkMinutesEstimate * 60_000;
-  const clock = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(leaveBy));
+  const clock = londonClockLabel(leaveBy);
 
   const urgent = minsLeft <= 20;
   return (
@@ -220,7 +217,7 @@ function LastTrainLine({
       <span>
         {leaveBy >= now ? (
           <>
-            Leave by <strong>{clock}</strong>{named ? ` for ${leaveByTarget(named)}` : ""} · {minsLeft}m left
+            Leave by <strong>{clock}</strong>{named ? ` for ${leaveByTarget(named)}` : ""}{countdown ? ` · ${countdown}` : ""}
           </>
         ) : (
           <>{lastTrainGone ? "The last train time" : "Leave-by time"} has passed. Check TfL</>
