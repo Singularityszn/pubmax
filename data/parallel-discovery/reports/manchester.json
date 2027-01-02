@@ -961,10 +961,6 @@
       "id": "venue-mcr-17wwbfk"
     },
     {
-      "name": "Velopark Cafe",
-      "id": "venue-mcr-2mlxmv"
-    },
-    {
       "name": "Manchester Union Brewery Tap",
       "id": "venue-mcr-55die4"
     },
@@ -1049,8 +1045,8 @@
       "id": "venue-mcr-lamvfp"
     },
     {
-      "name": "Rectory",
-      "id": "venue-mcr-7xp7wq"
+      "name": "Remi's",
+      "id": "venue-mcr-14w2mrp"
     },
     {
       "name": "Wobbly Stamp",
@@ -1065,7 +1061,7 @@
       "id": "venue-mcr-18rfqdc"
     }
   ],
-  "totalAccepted": 33,
+  "totalAccepted": 32,
   "repeats": 28,
   "duplicates": [
     {
@@ -1411,7 +1407,16 @@
       "matchedId": "node/59981073"
     }
   ],
-  "withdrawn": [],
+  "withdrawn": [
+    {
+      "id": "venue-mcr-2mlxmv",
+      "name": "Velopark Cafe",
+      "sources": [
+        "https://camra.org.uk/pubs/postcode/m11-4tq-1790946"
+      ],
+      "reason": "closed long term, CAMRA 20 November 2026"
+    }
+  ],
   "permissionRejected": 0,
   "rejected": [
     {

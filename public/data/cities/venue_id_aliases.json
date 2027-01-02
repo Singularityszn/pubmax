@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/fetch_city_osm_pubs.mjs",
   "note": "A city venue id hashes the pub's name, address and point, so an OSM edit can give the same pub a new id. Each refresh maps a superseded id to the pub's current id via the same OSM object, the same name within 30 m, or an exact reviewed duplicate. A pub under `retired` left OSM with no successor, and saved references still name it.",
-  "aliasCount": 31,
+  "aliasCount": 38,
   "aliases": {
     "venue-bhm-15qgr2h": "venue-bhm-14c7pn",
     "venue-bhm-16cn0hu": "venue-bhm-1nz8z23",
@@ -32,11 +32,24 @@
     "venue-bhm-vfngfb": "venue-bhm-5uirrm",
     "venue-bhm-wd9lbo": "venue-bhm-z9eytm",
     "venue-bhm-xatdod": "venue-bhm-l9vmy5",
+    "venue-bhm-y35s5f": "venue-bhm-1a1fapj",
     "venue-cam-6exznj": "venue-cam-hhzz51",
+    "venue-dur-n4gbj0": "venue-dur-1uhpfs0",
+    "venue-glw-12qgst9": "venue-glw-f7gdzg",
+    "venue-glw-1dsyp0k": "venue-glw-1m4oj93",
+    "venue-glw-1ig1iaz": "venue-glw-b0tjfa",
+    "venue-lds-1pdaeje": "venue-lds-1f22t9c",
     "venue-lds-2cikxm": "venue-lds-lujzy1",
-    "venue-lds-rpafnw": "venue-lds-tn7nip"
+    "venue-lds-rpafnw": "venue-lds-tn7nip",
+    "venue-mcr-7xp7wq": "venue-mcr-14w2mrp"
   },
   "retired": {
+    "venue-bhm-177wc6c": {
+      "name": "The Oyster Club by Adam Stokes",
+      "area": "Birmingham",
+      "lat": 52.480194,
+      "lng": -1.898811
+    },
     "venue-bhm-17j3xm7": {
       "name": "The Duck",
       "area": "Birmingham",
@@ -55,11 +68,41 @@
       "lat": 52.4889682,
       "lng": -1.9542979
     },
+    "venue-bhm-1xfnku0": {
+      "name": "Tonight Josephine Birmingham",
+      "area": "Birmingham",
+      "lat": 52.478729,
+      "lng": -1.898873
+    },
+    "venue-bhm-fuqk5p": {
+      "name": "Craft & Culture",
+      "area": "Birmingham",
+      "lat": 52.4904,
+      "lng": -1.912175
+    },
+    "venue-bhm-m8q2cy": {
+      "name": "Smoke + Ash Edgbaston Village",
+      "area": "Birmingham",
+      "lat": 52.469874,
+      "lng": -1.922181
+    },
+    "venue-bhm-qjb1ok": {
+      "name": "Riva Blu Birmingham",
+      "area": "Birmingham",
+      "lat": 52.480481,
+      "lng": -1.897691
+    },
     "venue-bhm-sqd3gk": {
       "name": "Fox and Chance",
       "area": "Birmingham",
       "lat": 52.4790615,
       "lng": -1.9016428
+    },
+    "venue-bhm-v0l7dk": {
+      "name": "The Loft",
+      "area": "Birmingham",
+      "lat": 52.47327,
+      "lng": -1.896162
     },
     "venue-bhm-wqgwlk": {
       "name": "The Village Inn",
@@ -67,11 +110,65 @@
       "lat": 52.4724444,
       "lng": -1.8945414
     },
+    "venue-bhm-xe1x1j": {
+      "name": "El Buen Gusto",
+      "area": "Birmingham",
+      "lat": 52.46042,
+      "lng": -1.945348
+    },
     "venue-bhm-y7p3wr": {
       "name": "Henman & Cooper",
       "area": "Birmingham",
       "lat": 52.4805733,
       "lng": -1.9013195
+    },
+    "venue-cam-1li7ndy": {
+      "name": "BrewBoard Taproom",
+      "area": "Cambridge",
+      "lat": 52.204371,
+      "lng": 0.118733
+    },
+    "venue-glw-1qot0be": {
+      "name": "Cask & Clyde",
+      "area": "Glasgow",
+      "lat": 55.86599,
+      "lng": -4.258918
+    },
+    "venue-glw-2eo1ro": {
+      "name": "Whisky Mist Bar & Kitchen",
+      "area": "Glasgow",
+      "lat": 55.861439,
+      "lng": -4.26885
+    },
+    "venue-lds-eopqpi": {
+      "name": "Kasa Rosa",
+      "area": "Leeds",
+      "lat": 53.742878,
+      "lng": -1.597781
+    },
+    "venue-lds-xso151": {
+      "name": "West Park Lounge",
+      "area": "Leeds",
+      "lat": 53.832586,
+      "lng": -1.591969
+    },
+    "venue-lds-yqpcr0": {
+      "name": "DMC Brewery & Taproom",
+      "area": "Leeds",
+      "lat": 53.796339,
+      "lng": -1.528636
+    },
+    "venue-mcr-2mlxmv": {
+      "name": "Velopark Cafe",
+      "area": "Manchester",
+      "lat": 53.486398,
+      "lng": -2.196838
+    },
+    "venue-oxf-bgoqjw": {
+      "name": "Original Swan",
+      "area": "Oxford",
+      "lat": 51.733611,
+      "lng": -1.211678
     }
   }
 }

@@ -736,10 +736,6 @@
       "id": "venue-glw-1ttk5oj"
     },
     {
-      "name": "Cask & Clyde",
-      "id": "venue-glw-1qot0be"
-    },
-    {
       "name": "Porter & Rye",
       "id": "venue-glw-1f8zhs8"
     },
@@ -756,16 +752,12 @@
       "id": "venue-glw-81e1xe"
     },
     {
-      "name": "Whisky Mist Bar & Kitchen",
-      "id": "venue-glw-2eo1ro"
-    },
-    {
       "name": "The Kelvin",
       "id": "venue-glw-1vwfpmg"
     },
     {
       "name": "The Jenny Burn",
-      "id": "venue-glw-12qgst9"
+      "id": "venue-glw-f7gdzg"
     },
     {
       "name": "Wunderbar West",
@@ -784,15 +776,11 @@
       "id": "venue-glw-b7rg4t"
     },
     {
-      "name": "Tavern Bar",
-      "id": "venue-glw-1dsyp0k"
-    },
-    {
       "name": "The McMillan",
       "id": "venue-glw-mfbz0j"
     }
   ],
-  "totalAccepted": 20,
+  "totalAccepted": 17,
   "repeats": 4,
   "duplicates": [
     {
@@ -920,6 +908,30 @@
           "checkedAt": "2026-10-05T09:24:36.867Z"
         }
       ]
+    },
+    {
+      "id": "venue-glw-1qot0be",
+      "name": "Cask & Clyde",
+      "sources": [
+        "https://www.hilton.com/en/hotels/glagwdi-doubletree-glasgow-central/dining/cask-and-clyde"
+      ],
+      "reason": "probably open, but no permitted page states its name, address and drinks"
+    },
+    {
+      "id": "venue-glw-2eo1ro",
+      "name": "Whisky Mist Bar & Kitchen",
+      "sources": [
+        "https://www.hilton.com/en/hotels/glahitw-hilton-glasgow/dining/"
+      ],
+      "reason": "probably open, but no permitted page states its name, address and drinks"
+    },
+    {
+      "id": "venue-glw-1dsyp0k",
+      "name": "Tavern Bar",
+      "sources": [
+        "https://camra.org.uk/pubs/place/parkhead-13448"
+      ],
+      "reason": "now the Prince Charlie, which the map already carries"
     }
   ],
   "permissionRejected": 3,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { directoryMenuIndex, directoryPriceRows } from "@/lib/harvest/directoryListings";
+import whoozGot from "@/data/uk_prices/whoozgot.json";
 import uniPints from "@/data/uk_prices/unipints.json";
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -69,6 +70,16 @@ describe("UK directory prices", () => {
     expect(result.drinkMenu).toContainEqual(expect.objectContaining({
       name: "Robinsons Smooth", category: "beer", servingSize: "Pint", priceGbp: 4.3,
     }));
+  });
+
+  it("keeps the Leeds pints after an address correction and excludes retired and replacement businesses", () => {
+    const prices = directoryPriceRows(uniPints, uniPints.sourceId);
+    const victoria = prices.filter(row => row.venueName === "Victoria Social");
+    expect(victoria).toHaveLength(4);
+    expect(victoria.every(row => row.venueId === "venue-lds-1f22t9c")).toBe(true);
+    expect(directoryPriceRows(whoozGot, whoozGot.sourceId).some(row => row.venueId === "venue-bhm-m8q2cy")).toBe(false);
+    const oldBusiness = { ...victoria[0]!, venueId: "venue-dur-n4gbj0" };
+    expect(directoryPriceRows({ ...uniPints, rows: [oldBusiness] }, uniPints.sourceId)).toEqual([]);
   });
 
   it("binds the price, day, measure and drink to the reviewed owner", () => {

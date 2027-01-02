@@ -662,16 +662,8 @@
       "id": "venue-bhm-5ugg8f"
     },
     {
-      "name": "Tonight Josephine Birmingham",
-      "id": "venue-bhm-1xfnku0"
-    },
-    {
       "name": "Fumo Birmingham",
       "id": "venue-bhm-1kun1ot"
-    },
-    {
-      "name": "Riva Blu Birmingham",
-      "id": "venue-bhm-qjb1ok"
     },
     {
       "name": "Las Iguanas Temple Street",
@@ -680,10 +672,6 @@
     {
       "name": "Cosy Club Birmingham",
       "id": "venue-bhm-1bqf1d2"
-    },
-    {
-      "name": "The Oyster Club by Adam Stokes",
-      "id": "venue-bhm-177wc6c"
     },
     {
       "name": "San Carlo, Birmingham",
@@ -736,10 +724,6 @@
     {
       "name": "Redcorc Bar",
       "id": "venue-bhm-149m3ql"
-    },
-    {
-      "name": "The Loft",
-      "id": "venue-bhm-v0l7dk"
     },
     {
       "name": "Vietnamese Street Kitchen",
@@ -830,8 +814,8 @@
       "id": "venue-bhm-1lzxjbg"
     },
     {
-      "name": "Sabai Sabai Moseley Village",
-      "id": "venue-bhm-y35s5f"
+      "name": "Sabai Sabai",
+      "id": "venue-bhm-1a1fapj"
     },
     {
       "name": "Moseley All Services Club",
@@ -864,10 +848,6 @@
     {
       "name": "1900 Restaurant and Bar",
       "id": "venue-bhm-17uk68q"
-    },
-    {
-      "name": "Smoke + Ash Edgbaston Village",
-      "id": "venue-bhm-m8q2cy"
     },
     {
       "name": "Barbara’s Bier Haus",
@@ -922,20 +902,12 @@
       "id": "venue-bhm-u8ikuc"
     },
     {
-      "name": "El Buen Gusto",
-      "id": "venue-bhm-xe1x1j"
-    },
-    {
       "name": "De La Vies",
       "id": "venue-bhm-37m3sc"
     },
     {
       "name": "Barsana - Harborne",
       "id": "venue-bhm-13drftn"
-    },
-    {
-      "name": "Craft & Culture",
-      "id": "venue-bhm-fuqk5p"
     },
     {
       "name": "African Village Restaurant and Late Bar",
@@ -1090,7 +1062,7 @@
       "id": "venue-bhm-1gg3rw7"
     }
   ],
-  "totalAccepted": 116,
+  "totalAccepted": 109,
   "repeats": 57,
   "duplicates": [
     {
@@ -1524,6 +1496,64 @@
           "checkedAt": "2026-10-05T09:24:09.575Z"
         }
       ]
+    },
+    {
+      "id": "venue-bhm-m8q2cy",
+      "name": "Smoke + Ash Edgbaston Village",
+      "sources": [
+        "https://www.smokeandashpizza.co.uk/"
+      ],
+      "reason": "closed: final service was 20 December 2026"
+    },
+    {
+      "id": "venue-bhm-1xfnku0",
+      "name": "Tonight Josephine Birmingham",
+      "sources": [
+        "https://www.tonightjosephine.co.uk/bars/birmingham",
+        "https://www.tonightjosephine.co.uk/bars/birmingham/occasions/bottomless-brunch",
+        "https://www.tonightjosephine.co.uk/"
+      ],
+      "reason": "closed, DesignMyNight"
+    },
+    {
+      "id": "venue-bhm-qjb1ok",
+      "name": "Riva Blu Birmingham",
+      "sources": [
+        "https://rivablu.co.uk/locations/birmingham"
+      ],
+      "reason": "closed: its site goes to another restaurant"
+    },
+    {
+      "id": "venue-bhm-177wc6c",
+      "name": "The Oyster Club by Adam Stokes",
+      "sources": [
+        "https://www.the-oyster-club.co.uk/"
+      ],
+      "reason": "closed"
+    },
+    {
+      "id": "venue-bhm-v0l7dk",
+      "name": "The Loft",
+      "sources": [
+        "http://theloftbrum.co.uk/"
+      ],
+      "reason": "closed, CAMRA 30 March 2025"
+    },
+    {
+      "id": "venue-bhm-xe1x1j",
+      "name": "El Buen Gusto",
+      "sources": [
+        "https://elbuengusto.co.uk/drinks-list/"
+      ],
+      "reason": "probably open, but its source cannot be read"
+    },
+    {
+      "id": "venue-bhm-fuqk5p",
+      "name": "Craft & Culture",
+      "sources": [
+        "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe"
+      ],
+      "reason": "probably open, but no permitted page states its name, address and drinks"
     }
   ],
   "permissionRejected": 13,

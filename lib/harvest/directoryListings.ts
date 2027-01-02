@@ -1,3 +1,4 @@
+import cities from "@/public/data/cities/venue_id_aliases.json";
 import owners from "@/data/uk_prices/curated_listing_owners.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
@@ -297,6 +298,17 @@ function centmapMenuMatches(row: DirectoryPrice) {
     proof.display === row.drinkLabel + " " + size + " " + amount;
 }
 
+const cityAliases = new Map(Object.entries(cities.aliases));
+const addressCorrections = new Map(Object.entries(owners["directory-address-corrections"]));
+
+// A saved link can follow a new business at the same address. A price cannot.
+function currentDirectoryPrice(row: DirectoryPrice): DirectoryPrice[] {
+  const id = cityAliases.get(row.venueId);
+  if (Object.hasOwn(cities.retired, id ?? row.venueId)) return [];
+  if (!id) return [row];
+  return addressCorrections.get(row.venueId) === id ? [{ ...row, venueId: id }] : [];
+}
+
 /** Keep the reported date or conservative age separate from the page read. */
 export function directoryPriceRows(pack: DirectoryPack, sourceId: string): DirectoryPrice[] {
   const source = harvestSource(sourceId);
@@ -325,7 +337,7 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     } catch {
       return false;
     }
-  });
+  }).flatMap(currentDirectoryPrice);
 }
 
 type MenuFact = Omit<DirectoryPrice, "readAt" | "checkedAge" | "servingSize"> & { servingSize?: string };

@@ -227,10 +227,6 @@
       "id": "venue-cam-1i2z8r5"
     },
     {
-      "name": "BrewBoard Taproom",
-      "id": "venue-cam-1li7ndy"
-    },
-    {
       "name": "Cambridge Chop House",
       "id": "venue-cam-16fjk2j"
     },
@@ -239,7 +235,7 @@
       "id": "venue-cam-1009hl8"
     }
   ],
-  "totalAccepted": 4,
+  "totalAccepted": 3,
   "repeats": 0,
   "duplicates": [
     {
@@ -261,7 +257,16 @@
       "matchedId": "node/20963376"
     }
   ],
-  "withdrawn": [],
+  "withdrawn": [
+    {
+      "id": "venue-cam-1li7ndy",
+      "name": "BrewBoard Taproom",
+      "sources": [
+        "https://camra.org.uk/pubs/postcode/cb2-3nb-1490273"
+      ],
+      "reason": "closed until June 2027, CAMRA"
+    }
+  ],
   "permissionRejected": 0,
   "rejected": [
     {

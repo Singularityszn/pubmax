@@ -1,44 +1,50 @@
 {
   "meaning": "Every published venue retains only evidence URLs with recorded robots permission. Refused and unreachable URLs cannot support identity, address, coordinates or drinking evidence. checkedAt records permission checks, not venue observation dates.",
-  "checkedUrls": 234,
-  "allowedUrls": 215,
+  "checkedUrls": 249,
+  "allowedUrls": 230,
   "rejectedVenues": 17,
   "urls": [
     {
       "url": "http://epicures.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:37.985Z"
+      "checkedAt": "2027-01-02T14:11:30.650Z"
     },
     {
       "url": "http://kerrymanbirmingham.com/contact",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.053Z"
+      "checkedAt": "2027-01-02T14:11:29.694Z"
     },
     {
       "url": "http://laplancha.co.uk/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:04.809Z"
+      "checkedAt": "2027-01-02T14:11:29.320Z"
     },
     {
       "url": "http://piccolinorestaurants.com/our-restaurants/birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.596Z"
+      "checkedAt": "2027-01-02T14:11:29.334Z"
     },
     {
       "url": "http://praza.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.702Z"
+      "checkedAt": "2027-01-02T14:11:38.473Z"
     },
     {
       "url": "http://special-spices.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.714Z"
+      "checkedAt": "2027-01-02T14:11:30.211Z"
+    },
+    {
+      "url": "http://theleftbank.co.uk/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:17:03.222Z"
     },
     {
       "url": "http://theleftbank.co.uk/location",
@@ -50,31 +56,31 @@
       "url": "http://theloftbrum.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.108Z"
+      "checkedAt": "2027-01-02T14:11:29.137Z"
     },
     {
       "url": "http://thevine.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.821Z"
+      "checkedAt": "2027-01-02T14:11:32.098Z"
     },
     {
       "url": "https://1000trades.org.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.343Z"
+      "checkedAt": "2027-01-02T14:11:25.392Z"
     },
     {
       "url": "https://670grams.com/menus/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.422Z"
+      "checkedAt": "2027-01-02T14:11:26.454Z"
     },
     {
       "url": "https://aluna.uk.com/contact",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.437Z"
+      "checkedAt": "2027-01-02T14:11:25.605Z"
     },
     {
       "url": "https://antonios.co.uk/book-online",
@@ -86,37 +92,37 @@
       "url": "https://astonmanorcricket.co.uk/club-house",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.473Z"
+      "checkedAt": "2027-01-02T14:11:30.705Z"
     },
     {
       "url": "https://astonmanorcricket.co.uk/contact-us",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.473Z"
+      "checkedAt": "2027-01-02T14:11:30.762Z"
     },
     {
       "url": "https://banksialeeds.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.290Z"
+      "checkedAt": "2027-01-02T14:11:29.312Z"
     },
     {
       "url": "https://barbarasbierhaus.co.uk/birmingham/friday-at-barbaras-birmingham/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.268Z"
+      "checkedAt": "2027-01-02T14:11:26.476Z"
     },
     {
       "url": "https://barsanaharborne.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.106Z"
+      "checkedAt": "2027-01-02T14:11:26.600Z"
     },
     {
       "url": "https://barsanaharborne.co.uk/restaurant-radhe-foods-ltd-harborne-B17/menu",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.106Z"
+      "checkedAt": "2027-01-02T14:11:26.604Z"
     },
     {
       "url": "https://bills-website.co.uk/restaurants/bullring",
@@ -128,31 +134,31 @@
       "url": "https://birdcageharborne.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.074Z"
+      "checkedAt": "2027-01-02T14:11:26.468Z"
     },
     {
       "url": "https://birmingham.camra.org.uk/pubguide",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.507Z"
+      "checkedAt": "2027-01-02T14:11:31.985Z"
     },
     {
       "url": "https://birmingham.camra.org.uk/viewnode.php?id=131203",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.310Z"
+      "checkedAt": "2027-01-02T14:11:29.525Z"
     },
     {
       "url": "https://boarsheadworldbuffet.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.446Z"
+      "checkedAt": "2027-01-02T14:11:28.600Z"
     },
     {
       "url": "https://boombattlebar.com/uk/birmingham-broad-street/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.025Z"
+      "checkedAt": "2027-01-02T14:11:26.210Z"
     },
     {
       "url": "https://bothyglasgow.co.uk/",
@@ -164,175 +170,175 @@
       "url": "https://brewerywharftavern.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.679Z"
+      "checkedAt": "2027-01-02T14:11:29.195Z"
     },
     {
       "url": "https://camra.org.uk/pubs/121636",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.232Z"
+      "checkedAt": "2027-01-02T14:11:30.223Z"
     },
     {
       "url": "https://camra.org.uk/pubs/aston-old-edwardians-rugby-club-birmingham-121522",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.614Z"
+      "checkedAt": "2027-01-02T14:11:40.660Z"
     },
     {
       "url": "https://camra.org.uk/pubs/avenue-bar-restaurant-grill-smethwick-146742",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.474Z"
+      "checkedAt": "2027-01-02T14:11:42.937Z"
     },
     {
       "url": "https://camra.org.uk/pubs/bainsys-bar-birmingham-121245",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.232Z"
+      "checkedAt": "2027-01-02T14:11:31.049Z"
     },
     {
       "url": "https://camra.org.uk/pubs/bournbrook-selly-oak-club-birmingham-121620",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.910Z"
+      "checkedAt": "2027-01-02T14:11:38.791Z"
     },
     {
       "url": "https://camra.org.uk/pubs/christophers-lounge-birmingham-121410",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.227Z"
+      "checkedAt": "2027-01-02T14:11:28.065Z"
     },
     {
       "url": "https://camra.org.uk/pubs/church-tavern-birmingham-121358",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.211Z"
+      "checkedAt": "2027-01-02T14:11:33.155Z"
     },
     {
       "url": "https://camra.org.uk/pubs/craft-inn-bearwood-146925",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.616Z"
+      "checkedAt": "2027-01-02T14:11:41.535Z"
     },
     {
       "url": "https://camra.org.uk/pubs/crown-social-club-birmingham-121594",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.324Z"
+      "checkedAt": "2027-01-02T14:11:34.448Z"
     },
     {
       "url": "https://camra.org.uk/pubs/digger-inn-birmingham-121443",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.226Z"
+      "checkedAt": "2027-01-02T14:11:26.974Z"
     },
     {
       "url": "https://camra.org.uk/pubs/dmc-brewery-taproom-leeds-197301",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.396Z"
+      "checkedAt": "2027-01-02T14:11:48.620Z"
     },
     {
       "url": "https://camra.org.uk/pubs/erdington-conservative-club-birmingham-121569",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.380Z"
+      "checkedAt": "2027-01-02T14:11:35.451Z"
     },
     {
       "url": "https://camra.org.uk/pubs/grange-social-club-birmingham-121661",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.560Z"
+      "checkedAt": "2027-01-02T14:11:37.426Z"
     },
     {
       "url": "https://camra.org.uk/pubs/great-barr-conservative-club-great-barr-119769",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.518Z"
+      "checkedAt": "2027-01-02T14:11:39.669Z"
     },
     {
       "url": "https://camra.org.uk/pubs/holbeck-leeds-178096",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.514Z"
+      "checkedAt": "2027-01-02T14:11:49.629Z"
     },
     {
       "url": "https://camra.org.uk/pubs/johns-bar-durham-187410",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:00.805Z"
+      "checkedAt": "2027-01-02T14:11:46.553Z"
     },
     {
       "url": "https://camra.org.uk/pubs/kings-heath-cricket-sports-club-birmingham-121127",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.897Z"
+      "checkedAt": "2027-01-02T14:11:32.139Z"
     },
     {
       "url": "https://camra.org.uk/pubs/location/52.510426/-1.992541",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.703Z"
+      "checkedAt": "2027-01-02T14:11:42.949Z"
     },
     {
       "url": "https://camra.org.uk/pubs/no1-public-house-kingstanding-121611",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.614Z"
+      "checkedAt": "2027-01-02T14:11:40.595Z"
     },
     {
       "url": "https://camra.org.uk/pubs/peg-grill-birmingham-121205",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.026Z"
+      "checkedAt": "2027-01-02T14:11:32.003Z"
     },
     {
       "url": "https://camra.org.uk/pubs/pickle-club-birmingham-121658",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.665Z"
+      "checkedAt": "2027-01-02T14:11:37.870Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/acocks-green-140",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.559Z"
+      "checkedAt": "2027-01-02T14:11:36.936Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/aston-west-midlands-761",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.226Z"
+      "checkedAt": "2027-01-02T14:11:27.063Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/cheadle-manchester-3560",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:37:58.958Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/deysbrook-5115",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:51.207Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/dukinfield-5408",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:08.184Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/durham-5528",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:00.805Z"
+      "checkedAt": "2027-01-02T14:11:46.438Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/eccles-manchester-5825",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:02.666Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/great-barr-7282",
@@ -344,241 +350,241 @@
       "url": "https://camra.org.uk/pubs/place/harborne-7849",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.597Z"
+      "checkedAt": "2027-01-02T14:11:33.443Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/kingswood-bristol-9640",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:10.134Z"
+      "checkedAt": "2027-01-02T14:11:44.193Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/kirkby-9733",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:55.207Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/middleton-manchester-11913",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:01.588Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/moseley-12232",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.897Z"
+      "checkedAt": "2027-01-02T14:11:31.102Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/parkhead-13448",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.800Z"
+      "checkedAt": "2027-01-02T14:11:47.644Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/smethwick-15666",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.624Z"
+      "checkedAt": "2027-01-02T14:11:41.979Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/stretford-manchester-16638",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:03.473Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/tyburn-17778",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.218Z"
+      "checkedAt": "2027-01-02T14:11:34.600Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/witton-west-midlands-19168",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.227Z"
+      "checkedAt": "2027-01-02T14:11:28.234Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/woolton-19330",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:54.545Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/955326?serves%5B0%5D=RealAle&hide_closed=1",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:52.984Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/ba2-6ns-1644844",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:11.065Z"
+      "checkedAt": "2027-01-02T14:11:25.972Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/bs4-3qb-1512279",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:10.132Z"
+      "checkedAt": "2027-01-02T14:11:44.266Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/cb2-3nb-1490273",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:12.910Z"
+      "checkedAt": "2027-01-02T14:11:45.495Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/l17-9rb-955699",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:52.165Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/l22-4rd-952539",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:53.682Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/l6-2as-941764?hide_closed=true&serves%5B0%5D=RealAle&sort=nearest",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:09.297Z"
+      "checkedAt": "2027-01-02T14:11:50.623Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/ls8-1dp-855058",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.293Z"
+      "checkedAt": "2027-01-02T14:11:49.103Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m11-4tq-1790946",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.417Z"
+      "checkedAt": "2027-01-02T14:12:08.903Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m15-4pn-843453",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:11:59.488Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m23-1wl-836961",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:00.410Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m3-6jg-830549",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:11:56.443Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m34-3ng-826811",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:04.518Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m4-1qb-825113",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.417Z"
+      "checkedAt": "2027-01-02T14:12:10.032Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m5-4ln-819604",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:11:57.393Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/m8-9ed-816477",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:11:58.396Z"
     },
     {
       "url": "https://camra.org.uk/pubs/postcode/ox4-4rq-600635",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:12.277Z"
+      "checkedAt": "2027-01-02T14:12:10.153Z"
     },
     {
       "url": "https://camra.org.uk/pubs/saltley-inn-birmingham-121619",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.232Z"
+      "checkedAt": "2027-01-02T14:11:30.065Z"
     },
     {
       "url": "https://camra.org.uk/pubs/shanahans-motel-sports-bar-birmingham-121406",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.229Z"
+      "checkedAt": "2027-01-02T14:11:28.998Z"
     },
     {
       "url": "https://camra.org.uk/pubs/sheldon-marlborough-cricket-club-birmingham-121305",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.381Z"
+      "checkedAt": "2027-01-02T14:11:35.585Z"
     },
     {
       "url": "https://camra.org.uk/pubs/station/charing-cross-glasgow-g2-4pr-664",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.257Z"
+      "checkedAt": "2027-01-02T14:11:47.523Z"
     },
     {
       "url": "https://camra.org.uk/pubs/station/oldham-mumps-2389",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:59.414Z"
+      "checkedAt": "2027-01-02T14:12:06.177Z"
     },
     {
       "url": "https://camra.org.uk/pubs/valley-bar-great-barr-119761",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.572Z"
+      "checkedAt": "2027-01-02T14:11:39.722Z"
     },
     {
       "url": "https://camra.org.uk/pubs/ward-end-social-club-birmingham-121635",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.230Z"
+      "checkedAt": "2027-01-02T14:11:29.224Z"
     },
     {
       "url": "https://camra.org.uk/pubs/weoley-castle-working-mens-club-birmingham-121637",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.687Z"
+      "checkedAt": "2027-01-02T14:11:38.404Z"
     },
     {
       "url": "https://camra.org.uk/pubs/white-tower-birmingham-121450",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.006Z"
+      "checkedAt": "2027-01-02T14:11:25.649Z"
     },
     {
       "url": "https://camra.org.uk/pubs/whitechurch-durham-187152",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:00.805Z"
+      "checkedAt": "2027-01-02T14:11:45.323Z"
     },
     {
       "url": "https://camra.org.uk/pubs/yardley-ex-service-mens-club-birmingham-121583",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.383Z"
+      "checkedAt": "2027-01-02T14:11:36.417Z"
     },
     {
       "url": "https://cosyclub.co.uk/location/birmingham-bennetts-hill",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:03.768Z"
+      "checkedAt": "2027-01-02T14:11:25.623Z"
     },
     {
       "url": "https://cosyclub.co.uk/location/durham/",
@@ -590,19 +596,19 @@
       "url": "https://cuveeglasgow.com/west-end/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.514Z"
+      "checkedAt": "2027-01-02T14:11:28.104Z"
     },
     {
       "url": "https://discobowl.co.uk/acocks-green/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.675Z"
+      "checkedAt": "2027-01-02T14:11:26.856Z"
     },
     {
       "url": "https://dunelmclub.co.uk/about-dunelm-club/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:00.948Z"
+      "checkedAt": "2027-01-02T14:11:27.440Z"
     },
     {
       "url": "https://durham.hotelindigo.com/rotunda-bar",
@@ -620,121 +626,121 @@
       "url": "https://fivemarch.co.uk/a-la-carte/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.540Z"
+      "checkedAt": "2027-01-02T14:11:28.522Z"
     },
     {
       "url": "https://franksboldmere.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.821Z"
+      "checkedAt": "2027-01-02T14:11:28.199Z"
     },
     {
       "url": "https://golffang.co.uk/birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.328Z"
+      "checkedAt": "2027-01-02T14:11:26.174Z"
     },
     {
       "url": "https://greatbarrcons.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.517Z"
+      "checkedAt": "2027-01-02T14:11:27.096Z"
     },
     {
       "url": "https://hallgreenhgclub.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.906Z"
+      "checkedAt": "2027-01-02T14:11:27.029Z"
     },
     {
       "url": "https://kennedysbar.co.uk/about-us",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.050Z"
+      "checkedAt": "2027-01-02T14:11:27.065Z"
     },
     {
       "url": "https://kesarrestaurant.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.480Z"
+      "checkedAt": "2027-01-02T14:11:28.988Z"
     },
     {
       "url": "https://kingsheadpubbedminster.com",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:10.401Z"
+      "checkedAt": "2027-01-02T14:11:27.905Z"
     },
     {
       "url": "https://leeds.camra.org.uk/pubguide",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.564Z"
+      "checkedAt": "2027-01-02T14:11:30.209Z"
     },
     {
       "url": "https://luluwild.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.240Z"
+      "checkedAt": "2027-01-02T14:11:25.464Z"
     },
     {
       "url": "https://macbirmingham.co.uk/food-and-drink",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.595Z"
+      "checkedAt": "2027-01-02T14:11:26.105Z"
     },
     {
       "url": "https://mockingbirdcinema.com/MockingbirdCinema.dll/Page?m=m&p=1052464",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.397Z"
+      "checkedAt": "2027-01-02T14:11:26.068Z"
     },
     {
       "url": "https://mockingbirdcinema.com/MockingbirdCinema.dll/Page?m=m&p=95047&sp=95029",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.397Z"
+      "checkedAt": "2027-01-02T14:11:26.015Z"
     },
     {
       "url": "https://napoleons-casinos.co.uk/the-casinos/leeds/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.390Z"
+      "checkedAt": "2027-01-02T14:11:28.873Z"
     },
     {
       "url": "https://no14northlane.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:31.726Z"
+      "checkedAt": "2027-01-02T14:11:31.861Z"
     },
     {
       "url": "https://noelsbar.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.058Z"
+      "checkedAt": "2027-01-02T14:11:28.226Z"
     },
     {
       "url": "https://oltonmere.org.uk/club/club",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.640Z"
+      "checkedAt": "2027-01-02T14:11:29.753Z"
     },
     {
       "url": "https://pegandgrill.co.uk/birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.105Z"
+      "checkedAt": "2027-01-02T14:11:26.568Z"
     },
     {
       "url": "https://pokoloko.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.911Z"
+      "checkedAt": "2027-01-02T14:11:30.420Z"
     },
     {
       "url": "https://porterandrye.com/wine-and-cocktail-bar",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:36.576Z"
+      "checkedAt": "2027-01-02T14:11:28.530Z"
     },
     {
       "url": "https://rivablu.co.uk/locations/birmingham",
@@ -746,13 +752,13 @@
       "url": "https://saintpaulshouse.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.621Z"
+      "checkedAt": "2027-01-02T14:11:27.379Z"
     },
     {
       "url": "https://sancarlo.co.uk/restaurants/birmingham/san-carlo-birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.905Z"
+      "checkedAt": "2027-01-02T14:11:27.905Z"
     },
     {
       "url": "https://sohojordanhill.com/",
@@ -783,73 +789,79 @@
       "url": "https://solihull.camra.org.uk/pubguide",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:09.040Z"
+      "checkedAt": "2027-01-02T14:11:31.847Z"
     },
     {
       "url": "https://sophybirmingham.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.012Z"
+      "checkedAt": "2027-01-02T14:11:29.908Z"
     },
     {
       "url": "https://taps.saltbeerfactory.co.uk/calls-landing/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.240Z"
+      "checkedAt": "2027-01-02T14:11:29.391Z"
     },
     {
       "url": "https://taps.saltbeerfactory.co.uk/oakwood/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.395Z"
+      "checkedAt": "2027-01-02T14:11:29.807Z"
     },
     {
       "url": "https://the-erdington-club.ueniweb.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.378Z"
+      "checkedAt": "2027-01-02T14:11:26.732Z"
     },
     {
       "url": "https://theatrixbirmingham.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.613Z"
+      "checkedAt": "2027-01-02T14:11:30.828Z"
     },
     {
       "url": "https://theatrixbirmingham.co.uk/contact",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.613Z"
+      "checkedAt": "2027-01-02T14:11:30.897Z"
     },
     {
       "url": "https://thecrownclubs.uk/venues/thecrownerdington/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.664Z"
+      "checkedAt": "2027-01-02T14:11:26.711Z"
     },
     {
       "url": "https://theeastvillage.bar/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.549Z"
+      "checkedAt": "2027-01-02T14:11:29.350Z"
     },
     {
       "url": "https://theendleeds.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.816Z"
+      "checkedAt": "2027-01-02T14:11:28.719Z"
     },
     {
       "url": "https://thekingstandinginn.co.uk/welcome-to-the-kingstanding-inn",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:10.208Z"
+      "checkedAt": "2027-01-02T14:11:30.347Z"
+    },
+    {
+      "url": "https://thelounges.co.uk/remo/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.865Z"
     },
     {
       "url": "https://thelounges.co.uk/verdo",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.009Z"
+      "checkedAt": "2027-01-02T14:11:27.255Z"
     },
     {
       "url": "https://thesatori.co.uk/",
@@ -867,13 +879,13 @@
       "url": "https://thespotlounge.co.uk/2026/09/06/opening-weekend-for-the-spot-lounge/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:10.342Z"
+      "checkedAt": "2027-01-02T14:11:27.379Z"
     },
     {
       "url": "https://thestationinn.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:09.985Z"
+      "checkedAt": "2027-01-02T14:11:31.700Z"
     },
     {
       "url": "https://thewestparklounge.co.uk/menus",
@@ -885,79 +897,79 @@
       "url": "https://tyseleywmc.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.507Z"
+      "checkedAt": "2027-01-02T14:11:30.525Z"
     },
     {
       "url": "https://varanasi.uk/birmingham/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.267Z"
+      "checkedAt": "2027-01-02T14:11:26.400Z"
     },
     {
       "url": "https://varanasi.uk/birmingham/contact",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.273Z"
+      "checkedAt": "2027-01-02T14:11:26.332Z"
     },
     {
       "url": "https://vietnamesestreetkitchen.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.225Z"
+      "checkedAt": "2027-01-02T14:11:26.039Z"
     },
     {
       "url": "https://visitbirmingham.com/listing/24-stories/150657101/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.905Z"
+      "checkedAt": "2027-01-02T14:11:30.614Z"
     },
     {
       "url": "https://visitbirmingham.com/listing/miller-&-carter-the-mailbox/134662101",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.904Z"
+      "checkedAt": "2027-01-02T14:11:29.672Z"
     },
     {
       "url": "https://visitbirmingham.com/listing/san-carlo-fumo-birmingham/181509101",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.904Z"
+      "checkedAt": "2027-01-02T14:11:29.884Z"
     },
     {
       "url": "https://visitbirmingham.com/listing/shanahans-b%26b-with-sports-bar/128039101",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.229Z"
+      "checkedAt": "2027-01-02T14:11:31.574Z"
     },
     {
       "url": "https://visitnylas.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.673Z"
+      "checkedAt": "2027-01-02T14:11:29.364Z"
     },
     {
       "url": "https://visitnylas.com/chapel-allerton",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.673Z"
+      "checkedAt": "2027-01-02T14:11:29.643Z"
     },
     {
       "url": "https://walsall.camra.org.uk/pubguide",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:07.418Z"
+      "checkedAt": "2027-01-02T14:11:31.864Z"
     },
     {
       "url": "https://wunderbarglasgow.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.782Z"
+      "checkedAt": "2027-01-02T14:11:28.646Z"
     },
     {
       "url": "https://wunderbarglasgow.com/ballroom",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.782Z"
+      "checkedAt": "2027-01-02T14:11:28.659Z"
     },
     {
       "url": "https://www.acocksgreenbowling.co.uk/",
@@ -988,67 +1000,67 @@
       "url": "https://www.africanvillagebirmingham.co.uk/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:06.318Z"
+      "checkedAt": "2027-01-02T14:11:26.624Z"
     },
     {
       "url": "https://www.albertsschloss.com/location/birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.896Z"
+      "checkedAt": "2027-01-02T14:11:25.835Z"
     },
     {
       "url": "https://www.arcadeclub.co.uk/leeds/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:29.510Z"
+      "checkedAt": "2027-01-02T14:11:31.487Z"
     },
     {
       "url": "https://www.atlanticbrasserie.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.998Z"
+      "checkedAt": "2027-01-02T14:11:28.427Z"
     },
     {
       "url": "https://www.belowstairsbar.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.229Z"
+      "checkedAt": "2027-01-02T14:11:32.677Z"
     },
     {
       "url": "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.202Z"
+      "checkedAt": "2027-01-02T14:11:26.782Z"
     },
     {
       "url": "https://www.bossaglasgow.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:37.320Z"
+      "checkedAt": "2027-01-02T14:11:28.248Z"
     },
     {
       "url": "https://www.buonissimorestaurant.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.120Z"
+      "checkedAt": "2027-01-02T14:11:26.442Z"
     },
     {
       "url": "https://www.buonissimorestaurant.com/drinks-menu",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.120Z"
+      "checkedAt": "2027-01-02T14:11:28.278Z"
     },
     {
       "url": "https://www.byzantiumtapas.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.561Z"
+      "checkedAt": "2027-01-02T14:11:26.987Z"
     },
     {
       "url": "https://www.delavies-group.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.654Z"
+      "checkedAt": "2027-01-02T14:11:28.068Z"
     },
     {
       "url": "https://www.deli17.co.uk/",
@@ -1076,16 +1088,46 @@
       "checkedAt": "2026-10-05T09:24:21.495Z"
     },
     {
+      "url": "https://www.designmynight.com/birmingham/restaurants/birmingham-city-centre/bills-bullring",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.244Z"
+    },
+    {
+      "url": "https://www.designmynight.com/glasgow/blog/cuvee-glasgow-review",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.637Z"
+    },
+    {
+      "url": "https://www.dishcult.com/restaurant/Cuvee1",
+      "outcome": "allowed",
+      "reason": "no-rules-published",
+      "checkedAt": "2027-01-02T14:37:58.739Z"
+    },
+    {
       "url": "https://www.edgbastongc.co.uk/dining_at_edgbaston",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.461Z"
+      "checkedAt": "2027-01-02T14:11:29.289Z"
+    },
+    {
+      "url": "https://www.edgbastonparkhotel.com/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:17:00.322Z"
     },
     {
       "url": "https://www.edgbastonparkhotel.com/dining",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.273Z"
+      "checkedAt": "2027-01-02T14:11:26.956Z"
+    },
+    {
+      "url": "https://www.edgbastonparkhotel.com/rooms/executive-room/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:17:06.236Z"
     },
     {
       "url": "https://www.egorestaurants.co.uk/restaurants/yorkshire/shadwell",
@@ -1103,13 +1145,19 @@
       "url": "https://www.erdingtonconservativeclub.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.557Z"
+      "checkedAt": "2027-01-02T14:11:27.223Z"
     },
     {
       "url": "https://www.farrandsbar.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.229Z"
+      "checkedAt": "2027-01-02T14:11:29.075Z"
+    },
+    {
+      "url": "https://www.gaelandgrain.com/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:16:59.599Z"
     },
     {
       "url": "https://www.gaelandgrain.com/gael-and-grain-events/back-to-all-events-all-in-for-glasgow-commonwealth-2026",
@@ -1121,13 +1169,13 @@
       "url": "https://www.harborne-cc.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.913Z"
+      "checkedAt": "2027-01-02T14:11:26.784Z"
     },
     {
       "url": "https://www.harborne-cc.co.uk/a/welcome-to-the-official-website-of-harborne-cricket-club-68994.html?page=3",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.913Z"
+      "checkedAt": "2027-01-02T14:11:26.584Z"
     },
     {
       "url": "https://www.hilton.com/en/hotels/glagwdi-doubletree-glasgow-central/dining/cask-and-clyde",
@@ -1145,43 +1193,43 @@
       "url": "https://www.iguanas.co.uk/restaurants/birmingham-templest",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.796Z"
+      "checkedAt": "2027-01-02T14:11:25.703Z"
     },
     {
       "url": "https://www.ihg.com/birmingham-united-kingdom",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.515Z"
+      "checkedAt": "2027-01-02T14:11:30.001Z"
     },
     {
       "url": "https://www.ihg.com/holidayinnexpress/hotels/us/en/birmingham/bhxbs/hoteldetail",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.517Z"
+      "checkedAt": "2027-01-02T14:11:27.277Z"
     },
     {
       "url": "https://www.jennyburnpub.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.765Z"
+      "checkedAt": "2027-01-02T14:11:28.773Z"
     },
     {
       "url": "https://www.kasarosa.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.724Z"
+      "checkedAt": "2027-01-02T14:11:32.761Z"
     },
     {
       "url": "https://www.lasante23.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.794Z"
+      "checkedAt": "2027-01-02T14:11:27.056Z"
     },
     {
       "url": "https://www.lghhm.com/hotel/birmingham-strathallan-hotel",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.846Z"
+      "checkedAt": "2027-01-02T14:11:27.623Z"
     },
     {
       "url": "https://www.low-places.co.uk/",
@@ -1193,31 +1241,31 @@
       "url": "https://www.lucarellirestaurant.co.uk/lucarelli-restaurant-mailbox/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.552Z"
+      "checkedAt": "2027-01-02T14:11:25.644Z"
     },
     {
       "url": "https://www.malmaison.com/locations/birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.405Z"
+      "checkedAt": "2027-01-02T14:11:25.613Z"
     },
     {
       "url": "https://www.malmaison.com/locations/birmingham/chez-mal-brasserie-bar/chez-mal-bar",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.405Z"
+      "checkedAt": "2027-01-02T14:11:25.611Z"
     },
     {
       "url": "https://www.mamarouxs.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.928Z"
+      "checkedAt": "2027-01-02T14:11:26.556Z"
     },
     {
       "url": "https://www.obashospitality.com/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:07.281Z"
+      "checkedAt": "2027-01-02T14:11:27.414Z"
     },
     {
       "url": "https://www.opentable.co.uk/r/milano-bar-and-ristorante-birmingham",
@@ -1265,67 +1313,73 @@
       "url": "https://www.oscottsocialclub.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:06.931Z"
+      "checkedAt": "2027-01-02T14:11:26.649Z"
     },
     {
       "url": "https://www.parkregisbirmingham.co.uk/compendium",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.596Z"
+      "checkedAt": "2027-01-02T14:11:27.241Z"
     },
     {
       "url": "https://www.parkregisbirmingham.co.uk/wp-content/uploads/2023/04/Private-Dining-Brochure-V2.pdf",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:05.596Z"
+      "checkedAt": "2027-01-02T14:11:26.603Z"
     },
     {
       "url": "https://www.pastadipiazza.co.uk/drinks/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:16.672Z"
+      "checkedAt": "2027-01-02T14:11:27.275Z"
     },
     {
       "url": "https://www.redcorc.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:04.225Z"
+      "checkedAt": "2027-01-02T14:11:25.975Z"
     },
     {
       "url": "https://www.ritasbars.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.527Z"
+      "checkedAt": "2027-01-02T14:11:29.070Z"
     },
     {
       "url": "https://www.sabaisabai.com/moseley-village",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:08.019Z"
+      "checkedAt": "2027-01-02T14:11:26.972Z"
     },
     {
       "url": "https://www.saintpaulsmarket.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.943Z"
+      "checkedAt": "2027-01-02T14:11:25.724Z"
     },
     {
       "url": "https://www.smokeandashpizza.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.311Z"
+      "checkedAt": "2027-01-02T14:11:25.357Z"
     },
     {
       "url": "https://www.societybirmingham.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.366Z"
+      "checkedAt": "2027-01-02T14:11:25.580Z"
+    },
+    {
+      "url": "https://www.squaremeal.co.uk/event-party-venues/sylvan_5468",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.146Z"
     },
     {
       "url": "https://www.squaremeal.co.uk/restaurants/la-mesa-dumbarton-road_29703",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.842Z"
+      "checkedAt": "2027-01-02T14:11:30.003Z"
     },
     {
       "url": "https://www.stonehouserestaurants.co.uk/nationalsearch/eastandwestmidlands/themaltshovelgreatbarr",
@@ -1337,121 +1391,157 @@
       "url": "https://www.sylvanglasgow.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:36.799Z"
+      "checkedAt": "2027-01-02T14:11:28.672Z"
+    },
+    {
+      "url": "https://www.tagvenue.com/venues/birmingham/60738/mama-roux-s-2",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.037Z"
     },
     {
       "url": "https://www.the-oyster-club.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.782Z"
+      "checkedAt": "2027-01-02T14:11:25.807Z"
     },
     {
       "url": "https://www.thecutandcraft.co.uk/leeds/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.607Z"
+      "checkedAt": "2027-01-02T14:11:28.968Z"
     },
     {
       "url": "https://www.thefinniestonbar.com/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:36.912Z"
+      "checkedAt": "2027-01-02T14:11:28.265Z"
     },
     {
       "url": "https://www.thefishermanslodge.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.714Z"
+      "checkedAt": "2027-01-02T14:11:29.233Z"
     },
     {
       "url": "https://www.theginvault.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:10.342Z"
+      "checkedAt": "2027-01-02T14:11:25.359Z"
     },
     {
       "url": "https://www.thegreatbarrhotel.com/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:07.571Z"
+      "checkedAt": "2027-01-02T14:11:27.000Z"
     },
     {
       "url": "https://www.thekelvinglasgow.com/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:37.905Z"
+      "checkedAt": "2027-01-02T14:11:28.637Z"
+    },
+    {
+      "url": "https://www.theleftbank.co.uk/late-night-drinks",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:17:12.998Z"
     },
     {
       "url": "https://www.themcmillan.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:37.323Z"
+      "checkedAt": "2027-01-02T14:11:29.076Z"
     },
     {
       "url": "https://www.themcmillan.co.uk/offers",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:37.323Z"
+      "checkedAt": "2027-01-02T14:11:29.362Z"
     },
     {
       "url": "https://www.therectorybirmingham.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.957Z"
+      "checkedAt": "2027-01-02T14:11:25.697Z"
     },
     {
       "url": "https://www.therestaurantbarandgrill.com/locations/leeds",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.260Z"
+      "checkedAt": "2027-01-02T14:11:29.044Z"
     },
     {
       "url": "https://www.thisisdurham.com/food-and-drink/cast-iron-bar-grill-and-terrace-p978131",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:01.009Z"
+      "checkedAt": "2027-01-02T14:11:30.037Z"
     },
     {
       "url": "https://www.thisisdurham.com/food-and-drink/hotel-indigo-rotunda-bar-p940391",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:01.009Z"
+      "checkedAt": "2027-01-02T14:11:28.758Z"
     },
     {
       "url": "https://www.tonightjosephine.co.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.623Z"
+      "checkedAt": "2027-01-02T14:11:26.200Z"
     },
     {
       "url": "https://www.tonightjosephine.co.uk/bars/birmingham",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.623Z"
+      "checkedAt": "2027-01-02T14:11:25.611Z"
     },
     {
       "url": "https://www.tonightjosephine.co.uk/bars/birmingham/occasions/bottomless-brunch",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:03.623Z"
+      "checkedAt": "2027-01-02T14:11:25.611Z"
+    },
+    {
+      "url": "https://www.turkishkitchendurham.co.uk/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.378Z"
     },
     {
       "url": "https://www.turkishkitchendurham.co.uk/about",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:25:01.794Z"
+      "checkedAt": "2027-01-02T14:11:28.440Z"
+    },
+    {
+      "url": "https://www.turkishkitchendurham.co.uk/drinks",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.378Z"
     },
     {
       "url": "https://www.victoriasocial.uk/",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.646Z"
+      "checkedAt": "2027-01-02T14:11:29.003Z"
+    },
+    {
+      "url": "https://www.victoriasocial.uk/hyde-park",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.608Z"
+    },
+    {
+      "url": "https://www.visitbirmingham.com/food-and-drink/bills-restaurant-and-bar-p1360591",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.929Z"
     },
     {
       "url": "https://www.visitleeds.co.uk/things-to-do/view-all/the-holbeck",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2026-10-05T09:24:29.680Z"
+      "checkedAt": "2027-01-02T14:11:30.065Z"
     },
     {
       "url": "https://yumbobirmingham.com/",
@@ -1482,7 +1572,7 @@
       "url": "https://zaalsha.com/",
       "outcome": "allowed",
       "reason": "no-rules-published",
-      "checkedAt": "2026-10-05T09:24:08.990Z"
+      "checkedAt": "2027-01-02T14:11:28.461Z"
     }
   ]
 }
