@@ -36,6 +36,7 @@ describe("routeAskDeterministically", () => {
     { request: "Drink prices in Camden", name: "search_venues", args: { limit: 4 }, queryContext: true },
     { request: "How much is a burger at The Lamb?", name: "venue_drinks", args: { venueName: "The Lamb" }, queryContext: false },
     { request: "What's the buzz in Soho", name: "area_buzz", args: { area: "Soho" }, queryContext: false },
+    { request: "The Angel · Soho. Where can we walk for coffee near Soho?", name: "find_desk", args: { area: "Soho", kindFilter: "cafe" }, queryContext: false },
     { request: "Somewhere to work with wifi in Angel", name: "find_desk", args: { area: "Angel" }, queryContext: false },
     { request: "Where can we get coffee near Soho?", name: "find_desk", args: { area: "Soho", kindFilter: "cafe" }, queryContext: false },
     { request: "Find a café in Angel", name: "find_desk", args: { area: "Angel", kindFilter: "cafe" }, queryContext: false },

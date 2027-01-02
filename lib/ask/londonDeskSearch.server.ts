@@ -1,6 +1,7 @@
 import "server-only";
 
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
+import { palPlaceInQuery } from "@/lib/palPlaces";
 import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
 import {
   deskAnswerHeadline,
@@ -56,7 +57,11 @@ function londonDeskArea(area: string | null): LondonDeskArea | null {
   }
 
   const circle = areaCircleForAsk("london", area ?? undefined);
-  if (!circle) return null;
+  if (!circle) {
+    const place = palPlaceInQuery(`near ${area}`);
+    if (!place || normaliseArea(place.name) !== wanted) return null;
+    return { label: place.name, lat: place.lat, lng: place.lng, patchId: null };
+  }
   const patch = NIGHT_PATCHES.find((candidate) => normaliseArea(candidate.label) === normaliseArea(circle.label));
   return {
     label: patch?.label ?? circle.label,

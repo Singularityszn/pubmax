@@ -83,7 +83,8 @@ function mount(queryVenuesRef: { current: Venue[] }, route: Venue[] = [], gestur
       latestRequestToken: Math.max(planRef ? plan.routeRequestToken : 0, nearbyRequest.current,
         searchRecovery.current, opening.area?.token ?? 0, selectedVenue.current ? selectedVenue.requestToken ?? 0 : 0),
       mapRef: { current: {
-        stop: vi.fn(), fitBounds, easeTo, getBearing: () => -8, getPitch: () => 0, cameraForBounds: () => null,
+        stop: vi.fn(), fitBounds, easeTo, getBearing: () => -8, getPitch: () => 0,
+        getCenter: () => ({ lng: -0.13, lat: 51.51 }), getZoom: () => 12, cameraForBounds: () => null,
         getContainer: () => ({ clientWidth: mapViewport.width, clientHeight: mapViewport.height, querySelector: () => null,
           getBoundingClientRect: () => new DOMRect(0, 0, mapViewport.width, mapViewport.height) }),
       } as unknown as MapLibreMap },
@@ -295,6 +296,17 @@ describe("query camera with contextual price pins", () => {
     expect(easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-2.3216, 54.5232] }));
   });
 
+  it("glides to a new place and draws no glide to the place it already shows", () => {
+    reducedMotion = false;
+    mount({ current: soho }, []);
+    camera.cinematic({ center: [-0.13, 51.51], zoom: 12, duration: 900 }, "opening-location", "automatic");
+    flush();
+    expect(easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
+    camera.cinematic({ center: [-0.13, 51.51], zoom: 14, duration: 900 }, "area", "user");
+    flush();
+    expect(easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 14, duration: 900 }));
+  });
+
   it("preserves a route request made before the canvas mounts", () => {
     const planRef: { current: ReturnType<typeof useMapPlanCoordinator> | null } = { current: null };
     const readiness = { current: false };
@@ -375,7 +387,8 @@ describe("closing a route stop", () => {
     let request = 0;
     let navigation!: ReturnType<typeof useMapSurfaceNavigation>;
     const refs = {
-      mapRef: { current: { stop: vi.fn(), fitBounds, easeTo, getBearing: () => -8,
+      mapRef: { current: { stop: vi.fn(), fitBounds, easeTo, getBearing: () => -8, getPitch: () => 0,
+        getCenter: () => ({ lng: -0.13, lat: 51.51 }), getZoom: () => 12,
         getContainer: () => ({ clientWidth: 1280, clientHeight: 900,
           getBoundingClientRect: () => ({ top: 0, width: 1280, height: 900 }) }),
       } as unknown as MapLibreMap },

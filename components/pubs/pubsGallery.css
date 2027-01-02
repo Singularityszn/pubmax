@@ -325,7 +325,9 @@
   text-underline-offset: 3px;
 }
 
+/* The link's hit area and loading line belong to the whole card. */
 .pubsMapLink {
+  position: static;
   color: var(--color-text);
 }
 

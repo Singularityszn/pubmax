@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useTransition, type ReactNode } from "react";
 
 import { signInPageHref, signInPageHrefFromLocation } from "@/lib/arrivalWelcome";
 import { keepTabPlanForSignIn } from "@/lib/planSignIn";
@@ -29,6 +29,7 @@ export default function SignInNavLink({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const [opening, startOpening] = useTransition();
   const safeFallback = fallbackPath && fallbackPath.startsWith("/") ? fallbackPath : "/";
   const href = fallbackPath ? signInPageHref(fallbackPath) : "/login";
 
@@ -40,7 +41,8 @@ export default function SignInNavLink({
     <Link<string>
       prefetch={false}
       href={href}
-      className={className}
+      className={[className, "navPendingLink"].filter(Boolean).join(" ")}
+      aria-busy={opening || undefined}
       aria-label={ariaLabel}
       onClick={(event) => {
         onPress?.();
@@ -53,10 +55,12 @@ export default function SignInNavLink({
         keepTabPlanForSignIn(safeLocalStorage(), safeSessionStorage());
         const target = signInPageHrefFromLocation(window.location, safeFallback);
         if (fullPage) window.location.assign(target);
-        else router.push<string>(target);
+        else startOpening(() => router.push<string>(target));
       }}
     >
       {children}
+      {/* This link moves the page itself, so Next cannot say it is waiting. */}
+      <span className="navPendingIndicator" data-pending={opening || undefined} aria-hidden="true" />
     </Link>
   );
 }

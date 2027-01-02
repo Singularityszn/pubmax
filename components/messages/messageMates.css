@@ -153,23 +153,20 @@
   position: relative;
   display: flex;
   align-items: flex-end;
+  width: 100%;
+  min-width: 0;
+  min-height: min-content;
+  /* Reserve the cover before the venue lookup so a tap stays on its recipient. */
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--color-surface-inverse);
 }
 
-.sendPubHero[data-photo] {
-  aspect-ratio: 16 / 9;
-}
-
-/* A photo that will not load leaves no empty block. */
-.sendPubHero[data-photo]:has(.sendPubHeroPlain) {
-  aspect-ratio: auto;
-}
-
 .sendPubHeroPlain {
   position: absolute;
   inset: 0;
+  background: var(--color-surface-inverse);
 }
 
 .sendPubHeroText {
@@ -178,13 +175,20 @@
   gap: 2px;
   width: 100%;
   margin: 0;
-  padding: var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  overflow-wrap: anywhere;
   color: var(--color-on-inverse);
 }
 
-.sendPubHero[data-photo] .sendPubHeroText {
-  padding-top: var(--space-6);
+.sendPubHero[data-photo]:not(:has(.sendPubHeroPlain)) .sendPubHeroText {
   background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 88%, transparent) 55%);
+}
+
+.sendPubHero:not([data-photo]) .sendPubHeroText,
+.sendPubHero:has(.sendPubHeroPlain) .sendPubHeroText {
+  align-self: center;
+  text-align: center;
+  padding-block: var(--space-5);
 }
 
 .sendPubHeroText strong {
@@ -323,4 +327,11 @@
   color: var(--muted);
   font-size: var(--text-sm);
   text-decoration: none;
+}
+
+.groupPickForm {
+  display: grid;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  padding: var(--space-3);
 }

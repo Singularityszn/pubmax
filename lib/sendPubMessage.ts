@@ -47,9 +47,18 @@ export async function sendPubToMate(
   }
   if (signal.aborted) return { outcome: "failed", error: "", stop: true };
   onLeaving(conversationId);
+  return sendPubToChat({ viewer, venueId, conversationId, clientMessageId: attempt.clientMessageId, signal });
+}
+
+export async function sendPubToChat(
+  { viewer, venueId, conversationId, clientMessageId, signal, caption = "" }: {
+    caption?: string;
+    viewer: string; venueId: string; conversationId: string; clientMessageId: string; signal: AbortSignal;
+  },
+): Promise<PubSendResult> {
   try {
     const sent = await post(`/api/messages/${encodeURIComponent(conversationId)}`, {
-      action: "send", handle: viewer, body: "", venueId, clientMessageId: attempt.clientMessageId,
+      action: "send", handle: viewer, body: caption, venueId, clientMessageId,
     }, signal);
     if (sent.response.ok) return { outcome: "sent", conversationId };
     // The server refuses before it stores. A timeout or a server fault can come after.

@@ -245,3 +245,86 @@
     color: var(--ink);
   }
 }
+
+.groupChatHome {
+  border: none;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.groupChatHome > svg {
+  flex: none;
+}
+
+.groupChatPicks, .groupChatPick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.groupChatPicksHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.groupChatPicks h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.groupChatPick .messagePubCard {
+  width: 100%;
+}
+
+.groupChatPick > strong {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.chatPassport summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  font-weight: 600;
+}
+
+.chatPassportStamp {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.chatPassportStamp svg {
+  flex: none;
+  color: var(--pint);
+}
+
+.groupCollection {
+  display: grid;
+  gap: var(--space-2);
+  font-weight: 600;
+  min-width: 0;
+}
+.groupCollection summary { cursor: pointer; padding-block: var(--space-3); }
+.groupCollection :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--panel-raised);
+  border: var(--field-border);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding-inline: var(--space-3);
+  font: inherit;
+  font-weight: 400;
+}
+.groupCollection p { color: var(--ink-soft); font-size: var(--text-sm); font-weight: 400; }
