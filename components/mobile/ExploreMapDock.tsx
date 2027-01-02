@@ -94,10 +94,13 @@ export default function ExploreMapDock({
     const node = dock.current;
     const stage = node?.closest<HTMLElement>(".mapStage");
     if (!node || !stage || typeof ResizeObserver === "undefined") return;
+    const height = (element: HTMLElement | null) => `${Math.ceil(element?.getBoundingClientRect().height ?? 0)}px`;
     const measure = () => {
-      stage.style.setProperty("--explore-dock-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
-      stage.style.setProperty("--explore-pin-height", `${Math.ceil(card.current?.getBoundingClientRect().height ?? 0)}px`);
-      stage.style.setProperty("--explore-edge-height", `${Math.ceil(edge.current?.getBoundingClientRect().height ?? 0)}px`);
+      // Read all three before the first write: a write between them makes the next read lay the page out again.
+      const heights = { dock: height(node), pin: height(card.current), edge: height(edge.current) };
+      stage.style.setProperty("--explore-dock-height", heights.dock);
+      stage.style.setProperty("--explore-pin-height", heights.pin);
+      stage.style.setProperty("--explore-edge-height", heights.edge);
     };
     measure();
     const observer = new ResizeObserver(measure);

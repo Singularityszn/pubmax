@@ -1149,7 +1149,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   const shouldBuildSuggestedRoute = suggestedRouteWanted({
-    hasFixedWalk: Boolean(curatedWalk), hasReactiveLogIntent: hasReactiveLogIntent || hasCategoryPriceIntent,
+    hasFixedWalk: Boolean(curatedWalk),
     planningOpen,
     routeMapped,
   });
