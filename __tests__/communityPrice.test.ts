@@ -16,6 +16,7 @@ import {
   validateCommunityPrice,
   type CommunityPrice,
 } from "@/lib/communityPrice";
+import { loggedPriceMax } from "@/lib/loggedPriceMax";
 
 // The shared trust boundary: the submit UI and /api/price-submit run THIS
 // validator, so these cases pin the one contract both sides obey. A price that
@@ -60,6 +61,15 @@ describe("validateCommunityPrice", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toContain(`£${COMMUNITY_PRICE_MAX_GBP}`);
+  });
+
+  it("gives a logged beer the Pint Drop limit it is also saved under, and other drinks their own", () => {
+    const logged = (drinkCategory: "beer" | "wine", priceGbp: number) =>
+      validateCommunityPrice({ ...base, drinkCategory, priceGbp }, loggedPriceMax(drinkCategory));
+    expect(logged("beer", 20).ok).toBe(true);
+    expect(logged("beer", 20.01)).toMatchObject({ ok: false, error: expect.stringContaining("£20 is the most") });
+    expect(logged("wine", 30).ok).toBe(true);
+    expect(logged("wine", 30.01)).toMatchObject({ ok: false, error: expect.stringContaining("£30 is the most") });
   });
 
   it("writes Irish venue validation messages in euros", () => {
