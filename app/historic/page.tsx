@@ -133,9 +133,9 @@ function buildSummary(
 
 // The list prints no date, so it prints no price read before `firstDay` or after `today`, and none without its drink.
 async function recentPint(pub: HistoricPub, firstDay: string, today: string): Promise<HistoricPint | null> {
-  const pint = await historicListedPint(pub).catch(() => undefined);
+  const pint = await historicListedPint(pub, { firstDay, today }).catch(() => undefined);
   const pintName = pint?.pintName?.trim();
-  if (!pint?.observedOn || !pintName || pint.observedOn < firstDay || pint.observedOn > today) return null;
+  if (!pint || !pintName) return null;
   return { priceGbp: pint.priceGbp, pintName };
 }
 

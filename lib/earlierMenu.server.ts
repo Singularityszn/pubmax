@@ -1,6 +1,7 @@
 import "server-only";
 
 import menuData from "@/data/earlier_pub_menus.json";
+import { earlierOperatorPageSource } from "@/lib/earlierOperatorMenus.server";
 import { EARLIER_PAGE_SIZE, EARLIER_SEARCH_LENGTH, type EarlierChoice, type EarlierPage } from "@/lib/earlierMenu";
 
 type PastDay = {
@@ -62,8 +63,13 @@ export function earlierPage(id: string, query: URLSearchParams): EarlierPage | "
   }
   const branch = branches.get(id);
   const day = branch?.days[date];
-  if (!branch || !day) return "missing";
-  const choices = view === "offers" ? oldOffers(day) : oldDrinks(day, branch.comparison);
+  const source = day && branch ? {
+    choices: view === "offers" ? oldOffers(day) : oldDrinks(day, branch.comparison),
+    hasOffers: day.offers.length > 0,
+    hasChanges: !!day.changes,
+  } : earlierOperatorPageSource(id, date, view === "offers");
+  if (!source) return "missing";
+  const { choices, hasOffers, hasChanges } = source;
   const terms = words(search.trim()).split(/\s+/).filter(Boolean);
   const matches = choices.filter(item => {
     if (view === "changes" && !("later" in item)) return false;
@@ -73,7 +79,7 @@ export function earlierPage(id: string, query: URLSearchParams): EarlierPage | "
   });
   const offset = (Number(page) - 1) * EARLIER_PAGE_SIZE;
   return {
-    date, view, total: matches.length, hasOffers: day.offers.length > 0, hasChanges: !!day.changes,
+    date, view, total: matches.length, hasOffers, hasChanges,
     items: matches.slice(offset, offset + EARLIER_PAGE_SIZE),
   };
 }

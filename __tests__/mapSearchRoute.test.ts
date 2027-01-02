@@ -37,10 +37,17 @@ describe("GET /api/map-search", () => {
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
     expect((await ask("Dublin")).results[0]?.href).toMatch(/^\/map\?place=Dublin&lat=53\.3/);
     // Preston, Lancashire, not the Kent village the index lists first.
-    expect((await ask("Preston")).results.at(-2).href).toMatch(/lat=53\.76/);
+    expect((await ask("Preston")).results.filter((row: { href: string }) => row.href.startsWith("/map?place=")).at(0).href).toMatch(/lat=53\.76/);
     expect((await ask("best guinness in london")).heading).toBe("Cheapest Guinness in London");
     expect((await ask("The Angel")).results.filter((row: { name: string }) => /^(the )?angel$/i.test(row.name)).length).toBeGreaterThan(1);
     expect((await ask("pubs in soho")).results[0].area).toBe("London area");
+    for (const q of ["Oxford Circus", "pubs near Oxford Circus"]) {
+      expect((await ask(q)).results[0]).toMatchObject({ name: "Oxford Circus station", href: "/stations/oxford-circus" });
+    }
+    // Three of Soho's Blue Posts are only in the UK list. The fourth is in both and shows once.
+    expect((await ask("The Blue Posts")).results.map((row: { href: string }) => row.href).sort()).toEqual([
+      "/pubs/venue-8yibly", "/pubs/venue-uk-w156620042", "/pubs/venue-uk-w273610363", "/pubs/venue-uk-w97209483",
+    ]);
     expect((await ask("cheapest guinness near me")).results[0].href).toBe("/near");
     expect((await ask("cheapest guinness near me?")).results[0].href).toBe("/near");
     expect((await ask("the")).heading).toBeUndefined();

@@ -70,7 +70,7 @@
   border-radius: var(--control-radius);
   border: 1px solid var(--line);
   background: var(--brass);
-  color: var(--paper);
+  color: var(--color-on-accent);
   font: inherit;
   font-size: var(--control-font-size);
   font-weight: var(--control-font-weight);
@@ -176,8 +176,9 @@
 
 .wantedRow {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
   align-items: start;
   padding: 0.65rem 0;
   border-top: 1px solid var(--line);
@@ -204,7 +205,37 @@
 }
 
 .wantedRow__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   grid-column: 1 / -1;
+}
+
+.wantedOptions { min-width: 0; }
+.wantedOptions[open] { flex-basis: 100%; }
+
+.wantedOptions > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding-inline: var(--space-2);
+  cursor: pointer;
+  font-weight: var(--control-font-weight);
+  font-size: var(--control-font-size);
+  list-style: none;
+}
+
+.wantedOptions > summary::-webkit-details-marker { display: none; }
+.wantedOptions[open] > summary svg { transform: rotate(180deg); }
+
+.wantedOptions__body {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
 }
 
 /* The owner's own controls on a row: the link they kept, the note, the way off
@@ -287,7 +318,7 @@
 
 .wantedPromotion button {
   background: var(--brass);
-  color: var(--paper);
+  color: var(--color-on-accent);
   font-weight: 650;
 }
 

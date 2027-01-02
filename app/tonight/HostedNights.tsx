@@ -13,6 +13,8 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { signInPageHref } from "@/lib/arrivalWelcome";
 import { holdInvitation, resumeInvitation } from "@/lib/outingInvitationReturn";
 import type { OutingHome, OutingView } from "@/lib/hostedOutings.server";
+import { publicGroups } from "@/lib/publicGroups";
+import { useLiveClock } from "@/lib/useLiveClock";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { CopyLink, HostTools, GuestTools } from "./OutingRoster";
@@ -92,6 +94,36 @@ function Editor({ current, save, account, partners = [] }: {
   </form>;
 }
 
+function FindGroups({ entries }: { entries: OutingHome["publicDates"] }) {
+  const [query, setQuery] = useState("");
+  const now = useLiveClock(60_000);
+  const groups = publicGroups(entries, query, now?.getTime() ?? Number.POSITIVE_INFINITY);
+  if (!now && entries.length) return <p role="status">Loading groups…</p>;
+  return <section className="outingStack">
+    <h2>Coming up</h2>
+    {!!entries.length && <label>Find a group
+      <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+        placeholder="Walk, quiz or club name" maxLength={80} />
+    </label>}
+    {groups.length ? <ul>
+      {groups.map(({ next, later }) => <li key={next.id}>
+        <Link href={`/tonight?gather=${next.id}`} prefetch={false}>
+          <strong>{next.title}</strong>
+          <span>{when.format(Date.parse(next.start))} · {next.organiser}</span>
+        </Link>
+        {later.length > 0 && <details>
+          <summary aria-label={`More dates for ${next.title} by ${next.organiser}`}>{later.length === 1 ? "One more date" : `${later.length} more dates`}</summary>
+          <ul>{later.map(date => <li key={date.id}><Link className="outingDateLink" href={`/tonight?gather=${date.id}`} prefetch={false}>
+            {when.format(Date.parse(date.start))}
+          </Link></li>)}</ul>
+          <Link className="outingDateLink" href={`/tonight?gather=all&club=${encodeURIComponent(next.club)}`} prefetch={false}>See club calendar</Link>
+        </details>}
+      </li>)}
+    </ul> : query.trim() ? <div><p role="status">No groups match.</p>
+      <Button variant="ghost" onClick={() => setQuery("")}>Clear search</Button></div> : <p>No public events yet.</p>}
+  </section>;
+}
+
 function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string; send: Send; visitor: boolean }) {
   const feed = "/api/vibes/nights?calendar=" + encodeURIComponent(club ?? "");
   const dates = (entries: OutingHome["mine"]) => entries.map((entry) => <li key={entry.id}>
@@ -101,10 +133,15 @@ function Dates({ home, club, send, visitor }: { home: OutingHome; club?: string;
   </li>);
   const shared = home.publicDates.filter((d) => !home.mine.some(({ id }) => d.id === id));
   return <>
-    <h1>{club ? [...home.publicDates, ...home.past ?? []].find(d => d.club === club)?.organiser ?? "Club calendar" : "Events"}</h1>
-    {!club && <Button asChild size="large"><Link href="/tonight?gather=new"><Plus size={ICON_SIZE.inline} />Host an event</Link></Button>}
+    <div className="outingBar">
+      <h1>{club ? [...home.publicDates, ...home.past ?? []].find(d => d.club === club)?.organiser ?? "Club calendar" : "Events"}</h1>
+      {!club && <Button variant={shared.length ? "secondary" : "primary"} asChild>
+        <Link href="/tonight?gather=new"><Plus size={ICON_SIZE.inline} />Host an event</Link>
+      </Button>}
+    </div>
     {!!home.mine.length && <section><h2>Your events</h2><ul>{dates(home.mine)}</ul></section>}
-    <section><h2>Coming up</h2>{shared.length ? <ul>{dates(shared)}</ul> : <p>No public events yet.</p>}</section>
+    {club ? <section><h2>Coming up</h2>{shared.length ? <ul>{dates(shared)}</ul> : <p>No public events yet.</p>}</section>
+      : <FindGroups entries={shared} />}
     {!!home.past?.length && <section><h2>Recent events</h2><ul>{dates(home.past)}</ul></section>}
     {club && home.canFollow && <section className="outingStack">
       <a href={feed} download="events.ics">Download public calendar</a>

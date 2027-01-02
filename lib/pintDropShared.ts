@@ -21,6 +21,10 @@ import type { MenuPrice } from "@/lib/menuCheck";
 import type { PriceEvidence } from "@/lib/pintDropReceipt";
 import type { LastPintDecisionKind } from "@/lib/tfl";
 
+/** The price limits of a Pint Drop, in the pub's currency. The database holds the same ones. */
+export const PINT_DROP_MIN_PRICE = 1;
+export const PINT_DROP_MAX_PRICE = 20;
+
 // A Pint Drop is one object with optional parts: a price log, a passed-down
 // memory, or both. Photos are deferred to the Storage-backed adapter (see
 // lib/pintDropsStore) — the v1 seam persists the text/price payload only.

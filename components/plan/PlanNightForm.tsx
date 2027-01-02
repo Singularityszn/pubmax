@@ -215,7 +215,7 @@ export default function PlanNightForm({
   const start = pub?.venueName ? `Start at ${pub.venueName}` : pub ? "Start at this pub" : area ? `Start in ${area.name}` : null;
   const rows: { row: Row; icon: LucideIcon; value: string | null; ask: string }[] = [
     { row: "start", icon: MapPin, value: start, ask: "Choose a pub or area" },
-    { row: "time", icon: CalendarDays, value: live ? planNightWhen(startInput) : "\u00a0", ask: "Pick a time" },
+    { row: "time", icon: CalendarDays, value: live ? planNightWhen(startInput) : null, ask: "Pick a time" },
     { row: "people", icon: Users, value: answers.groupSize === null ? null : answers.groupSize === 1 ? "1 person" : `${answers.groupSize} people`, ask: "How many people" },
     { row: "budget", icon: Beer, value: answers.budgetLimitPence === null ? null : `Up to ${formatPence(answers.budgetLimitPence).replace(/\.00$/, "")} each`, ask: "Set a budget" },
   ];
