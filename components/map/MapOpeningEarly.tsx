@@ -51,6 +51,10 @@ html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyFigure { display:grid; place-items:center; width:fit-content; min-width:44px; aspect-ratio:1; margin:auto; padding:4px; border:2px solid; border-radius:50%; background:var(--paper); font-size:12px; font-weight:700; }
 .mapEarlyButton:focus-visible { outline:3px solid var(--coral); outline-offset:0; }
 .mapEarlyNote { position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:8px; background:var(--paper); color:var(--ink); font-size:12px; }
+/* London's note stands below the opening search, when the page shows one. */
+@media (max-width:640px) {
+  html:not([data-map-search="off"]) .mapEarly > .mapEarlyNote { top:calc(var(--mobile-map-top) + var(--mobile-map-bar-h)); }
+}
 .mapBoot { overflow:hidden; }
 /* Past the edge of the street picture a dragged map shows paper, not the loading line under it. */
 html[data-map-boot="pubs"] .mapBoot { background:var(--paper); }
