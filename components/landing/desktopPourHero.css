@@ -134,7 +134,9 @@
   .dpTitle {
     margin: 0;
     font-family: var(--font-home-heading);
-    font-size: clamp(2rem, 3.4vw, 3.5rem);
+    /* Keep both faces on the same line count in the wide grid and the large-text single column. */
+    font-size: clamp(2rem, 3.4vw, 54px);
+    max-inline-size: 20em;
     font-weight: 700;
     line-height: 1.02;
     letter-spacing: -0.045em;
