@@ -145,18 +145,16 @@ export async function planHostUserIdResult(planId: string): Promise<PlanHostUser
   if (!isPlanId(planId)) return { ok: true, userId: null };
   if (!isSupabaseConfigured()) return { ok: true, userId: memoryPlanHostUserId(planId) };
   try {
-    // Use the same active-member ordering that planMemberIdentity uses for
-    // the host role. Select the host before checking whether it is claimed.
+    // Check revocation after selecting the original seat, never the next guest.
     const { data, error } = await requireSupabaseAdmin()
       .from(MEMBERS)
-      .select("user_id")
+      .select("user_id,membership_revoked_at")
       .eq("plan_id", planId)
-      .is("membership_revoked_at", null)
       .order("joined_at").order("id")
       .limit(1)
       .maybeSingle();
     if (error) return { ok: false };
-    return { ok: true, userId: cleanUserId(data?.user_id) || null };
+    return { ok: true, userId: data?.membership_revoked_at ? null : cleanUserId(data?.user_id) || null };
   } catch {
     return { ok: false };
   }

@@ -160,6 +160,22 @@ describe("legacy Plan boundary for Social Crews", () => {
     })).resolves.toEqual({ ok: false, error: "not_found" });
   });
 
+  it("keeps the guest a guest when the original host leaves", async () => {
+    Object.assign(defined(fixture.rows.plans[0]), { social_owner_account_id: null, title: "Deleted user", start_time: new Date().toISOString() });
+    const host = defined(fixture.rows.plan_crew_members[0]);
+    Object.assign(host, { token_hash: hashPlanMemberToken("host-token"), membership_revoked_at: null });
+    fixture.rows.plan_crew_members.push({
+      ...host, id: OWNER_ACCOUNT_ID, name: "Sam", token_hash: hashPlanMemberToken("guest-token"),
+    });
+    expect(await planMemberIdentityResult(PLAN_ID, "host-token")).toMatchObject({ identity: { role: "host" } });
+    host.membership_revoked_at = new Date().toISOString();
+    expect(await planMemberIdentityResult(PLAN_ID, "guest-token")).toMatchObject({ identity: { role: "guest" } });
+    expect(await planMemberIdentityResult(PLAN_ID, "host-token")).toMatchObject({ identity: null });
+    const state = await supabasePlanStore.get(PLAN_ID);
+    expect(state?.plan.title).toBe("Our night out");
+    expect(state?.crew.map(member => member.name)).toEqual(["Sam"]);
+  });
+
   it("routes legacy status and context changes through one atomic RPC", async () => {
     defined(fixture.rows.plans[0]).social_owner_account_id = null;
     defined(fixture.rows.plan_crew_members[0]).token_hash = hashPlanMemberToken("host-token");

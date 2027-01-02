@@ -1,4 +1,9 @@
 export const DEFAULT_PLAN_COMPOSER_TITLE = "Our night out";
+/** Account removal clears the original name but keeps the shared route. */
+export function planDisplayTitle(title: string): string {
+  return title === "Deleted user" ? DEFAULT_PLAN_COMPOSER_TITLE : title;
+}
+
 // The default until December 2026. Saved drafts still carry it.
 const EARLIER_PLAN_COMPOSER_TITLE = "Tonight, sorted";
 export const DEFAULT_PLAN_SHORTLIST_TITLE = "Group night";

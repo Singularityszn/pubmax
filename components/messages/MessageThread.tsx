@@ -193,19 +193,22 @@ async function nameFromInboxRow(
   }
 }
 
-type GroupRead = { key: string; incoming?: string };
+type GroupRead = { key: string; incoming?: string; members: readonly string[] };
 
 function announceIfWaitingRead(
   messages: readonly MessageDTO[], viewer: string, identity: ThreadIdentity | null,
   key: string | null, previous: GroupRead | null,
 ): GroupRead | null {
   const group = identity?.kind === "group" && key
-    ? { key, incoming: messages.findLast(row => row.senderHandle !== viewer)?.id }
+    ? { key, members: identity.members, incoming: messages.findLast(row => row.senderHandle !== viewer)?.id }
     : null;
   // A lost response can still move the server's mark. The next read then
   // brings a new incoming message already marked read, but the badge is stale.
   if (unreadForViewer(messages, viewer) > 0 ||
-      (group?.incoming && group.key === previous?.key && group.incoming !== previous.incoming)) {
+      (group && group.key === previous?.key && (
+        (group.incoming && group.incoming !== previous.incoming) ||
+        previous.members.some(member => !group.members.includes(member))
+      ))) {
     announceMessagesRead();
   }
   return group;

@@ -205,14 +205,12 @@ async function revalidateCompletion(completion: PlanCompletionDTO, context: Nigh
  */
 async function readCrewRows(id: string) {
   const admin = requireSupabaseAdmin();
-  const result = await admin.from(MEMBERS).select("id,name,status,joined_at,updated_at,usual_drink")
+  const result = await admin.from(MEMBERS).select("id,name,status,joined_at,updated_at,membership_revoked_at,usual_drink")
     .eq("plan_id", id)
-    .is("membership_revoked_at", null)
     .order("joined_at").order("id");
   if (result.error?.code !== "42703") return result;
-  return admin.from(MEMBERS).select("id,name,status,joined_at,updated_at")
+  return admin.from(MEMBERS).select("id,name,status,joined_at,updated_at,membership_revoked_at")
     .eq("plan_id", id)
-    .is("membership_revoked_at", null)
     .order("joined_at").order("id");
 }
 
@@ -263,8 +261,9 @@ async function readSupabasePlanState(
   return { ownerUserId: planRow.owner_user_id, state: {
     plan: planWithStoredDetails(planFromRow(planRow as Record<string, unknown>), rawContext),
     stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>)), context),
+    ...(socialOwnerAccountId === null && memberRows?.[0]?.membership_revoked_at ? { hostAbsent: true } : {}),
     crew: socialOwnerAccountId === null
-      ? (memberRows ?? []).map((row) => memberFromRow(row as Record<string, unknown>))
+      ? (memberRows ?? []).filter(row => !row.membership_revoked_at).map((row) => memberFromRow(row as Record<string, unknown>))
       : [],
     context,
     actions: (actionRows ?? []).map((row) => ({
@@ -997,13 +996,13 @@ async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promi
     if (!boundary.ok) return boundary;
     if (!boundary.exists) return { ok: false, error: "not_found", expired: boundary.expired };
     const { data, error } = await oncePerPlanRequest(`plan-seats:${id}`, async () => requireSupabaseAdmin().from(MEMBERS)
-      .select("id,token_hash,joined_at,can_collaborate,user_id")
+      .select("id,token_hash,joined_at,can_collaborate,user_id,membership_revoked_at")
       .eq("plan_id", id)
-      .is("membership_revoked_at", null)
       .order("joined_at").order("id"));
     if (error) return { ok: false, error: "error" };
     const rows = data ?? [];
-    const index = rows.findIndex((member) => member.token_hash === hashPlanMemberToken(rawToken.trim()));
+    const hash = hashPlanMemberToken(rawToken.trim());
+    const index = rows.findIndex((member) => !member.membership_revoked_at && member.token_hash === hash);
     const member = rows[index];
     return {
       ok: true,

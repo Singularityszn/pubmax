@@ -133,7 +133,13 @@ export type PlanStopDTO = {
   listedPint?: PlanStopListedPint;
 };
 
+/** The first seat is fixed at creation. A guest never inherits a revoked seat. */
+export function planHost(state: PlanState) {
+  return state.hostAbsent ? undefined : state.crew[0];
+}
+
 export type PlanState = {
+  hostAbsent?: true;
   plan: PlanDTO;
   stops: PlanStopDTO[];
   crew: CrewMemberDTO[];

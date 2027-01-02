@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PLANNED_NIGHT_STATUSES } from "@/lib/plan";
+import { PLANNED_NIGHT_STATUSES, planHost } from "@/lib/plan";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { accountPlanInviteReplies } from "@/lib/planInviteRsvpStore";
@@ -81,7 +81,8 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const result = await planStateResult(id);
     if (!result.ok) throw new Error("Could not read your nights");
     const state = result.plan;
-    const host = owned || Boolean(memberId && state?.crew[0]?.id === memberId);
+    const organiser = state && planHost(state);
+    const host = owned || Boolean(memberId && organiser?.id === memberId);
     if (!state || state.plan.status === "abandoned" || statuses.get(id) === "declined" && !host) return null;
     if (hasEnded(state.plan, now) !== past) return null;
     const token = seated ? await ownPlanInviteToken(id, userId) : null;
@@ -100,10 +101,10 @@ export async function readVibesNights(userId: string, past: boolean, now: number
         : onward ? { destination: "night" as const } : {}),
       ...(nextStop && named ? { nextStop } : {}),
       status: host ? "hosting" : statuses.get(id) === "maybe" ? "maybe" : "going",
-      host: state.crew[0]?.name ?? "",
+      host: organiser?.name ?? "",
       venueId: stop?.venueId ?? null, venueName: stop?.venueName ?? null,
       coverUrl: cover?.ok && cover.coverId && token ? `${planCoverUrl(id, cover.coverId)}&invite=${encodeURIComponent(token)}` : null,
-      inviteToken: token, mates: seated ? await guestHandles(id, state.crew[0]?.id, userId) : [],
+      inviteToken: token, mates: seated ? await guestHandles(id, organiser?.id, userId) : [],
     };
   }));
   // A failed presentation read leaves every later stop inside Night Mode.

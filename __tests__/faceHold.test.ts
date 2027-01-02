@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const load = vi.fn(() => Promise.resolve([]));
+const load = vi.fn((): Promise<unknown[]> => Promise.resolve([{}]));
 let idle: Array<() => void> = [];
 
 beforeEach(() => {
@@ -32,5 +32,18 @@ describe("warming the held faces", () => {
       ['1em "Bricolage Grotesque"'],
       ['1em "Plus Jakarta Sans"'],
     ]);
+  });
+
+  it.each([
+    ["shows the faces when both are here", () => Promise.resolve([{}]), undefined],
+    ["keeps the fallbacks when a face cannot load", () => Promise.reject(new Error("offline")), "on"],
+  ] as const)("%s", async (_, answer, hold) => {
+    document.documentElement.dataset.faceHold = "on";
+    load.mockImplementationOnce(answer);
+    const { warmHeldFaces } = await import("@/lib/faceHold");
+    warmHeldFaces();
+    idle.splice(0).forEach((run) => run());
+    await new Promise((done) => setTimeout(done, 0));
+    expect(document.documentElement.dataset.faceHold).toBe(hold);
   });
 });
