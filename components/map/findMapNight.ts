@@ -4,14 +4,14 @@ import type { MapNight } from "@/components/map/useMapNight";
 import { isPlanActiveNow, msUntilActivePlanEdge, type ActivePlanRef } from "@/lib/activePlan";
 import { DAY_MS } from "@/lib/dayMs";
 import { readLiveLocationNight } from "@/lib/liveLocationNight";
-import { planLiveLocationEndsAtMs } from "@/lib/planLiveLocation";
 
 /** What the stored plan and the last night opened say now. */
 function findNight(plan: ActivePlanRef | null, pointer: string, tapped: boolean, now: number): MapNight | null {
   const named = readLiveLocationNight(pointer);
-  const endsAt = plan && isPlanActiveNow(plan, now) ? planLiveLocationEndsAtMs(plan.startTime) : null;
-  const on = plan && endsAt !== null && endsAt > now
-    ? { planId: plan.id, via: "plan" as const, endsAt: new Date(endsAt).toISOString() }
+  // Until the Plan itself ends. Sharing can close earlier, and the server's answer closes it.
+  const closesIn = isPlanActiveNow(plan, now) ? msUntilActivePlanEdge(plan, now) : null;
+  const on = plan && closesIn
+    ? { planId: plan.id, via: "plan" as const, endsAt: new Date(now + closesIn).toISOString() }
     : null;
   const night = tapped ? named ?? on : on ?? named;
   return night && { ...night, back: night.via === "plan" && night.planId === on?.planId };
