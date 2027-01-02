@@ -5,17 +5,15 @@ import { resolveVenuePermalinkSlug, venueMapUrl } from "@/lib/venueIndex";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./legacyVenueRoutes.mjs";
 
 function missingVenueResponse(): Response {
-  // These legacy redirects serve their own 404 without the root layout.
-  const heading = new URL("../app/_fonts/BricolageGrotesque-latin-wght-200-800.woff2", import.meta.url);
-  const body = new URL("../app/_fonts/PlusJakartaSans-latin-wght-200-800.woff2", import.meta.url);
+  // This route has no layout. Use public files here, as import.meta.url resolves to the server's filesystem.
   return new Response(`<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex"><title>Pub not found | PUBMAXX</title>
     <style>
-      @font-face{font-family:"Bricolage Grotesque";src:url("${heading}") format("woff2");font-weight:700;font-display:optional}
-      @font-face{font-family:"Plus Jakarta Sans";src:url("${body}") format("woff2");font-weight:400;font-display:optional}
+      @font-face{font-family:"Bricolage Grotesque";src:url("/fonts/BricolageGrotesque-Bold.ttf") format("truetype");font-weight:700;font-display:optional}
+      @font-face{font-family:"Plus Jakarta Sans";src:url("/fonts/PlusJakartaSans-Medium.ttf") format("truetype");font-weight:500;font-display:optional}
       html{color-scheme:light dark}
-      body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;word-spacing:.06em;max-width:36rem;margin:12vh auto;padding:0 1.5rem;line-height:1.5}
+      body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:500;word-spacing:.06em;max-width:36rem;margin:12vh auto;padding:0 1.5rem;line-height:1.5}
       h1,main>p:first-child{font:700 1em "Bricolage Grotesque",system-ui,sans-serif;word-spacing:.1em}
       h1{font-size:2em}
       a{display:inline-block;margin:1rem 1rem 0 0;color:inherit}
