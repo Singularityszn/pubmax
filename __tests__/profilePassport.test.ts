@@ -13,6 +13,7 @@ import {
   type BeenSighting,
   type RankedVenue,
 } from "@/lib/profilePassport";
+import { passportTrails } from "@/lib/passportTrails";
 import { stampPlace, stampPlaces, stampPubName, stampStreet } from "@/lib/passportStamps";
 
 describe("aggregateBeen", () => {
@@ -111,4 +112,15 @@ describe("the place on a stamp", () => {
       "307 Ballards Ln", "66 Acton St", "",
     ]);
   });
+});
+
+it("counts each matching trail stop once, picks the next unvisited place and keeps completed routes", () => {
+  const riverside = ["venue-xvusrx", "venue-1d8a5xb", "venue-16pnwmm", "venue-ekvkuv"];
+  const one = passportTrails([riverside[1]!, riverside[1]!, "venue-mcr-iy010v"]);
+  expect(one[0]).toMatchObject({ id: "riverside-heritage", earned: 1, total: 4, next: riverside[0] });
+  expect(one[0]?.mapHref).toContain("crawl=riverside-heritage");
+  expect(passportTrails(riverside).find(trail => trail.id === "riverside-heritage"))
+    .toMatchObject({ earned: 4, total: 4, next: null });
+  expect(passportTrails([]).every(trail => trail.earned === 0)).toBe(true);
+  expect(passportTrails([]).some(trail => trail.mapHref.includes("alt=mocktail"))).toBe(true);
 });
