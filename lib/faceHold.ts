@@ -6,10 +6,9 @@ let warmed = false;
 /**
  * Once the priced pins are drawn on a cold map visit, fetch the held display
  * and body faces, then show them together. Every other page does this from
- * public/theme-init.js, because `font-display: optional` alone keeps a page on
- * the fallbacks when a face is a moment late. The fallbacks carry the same
- * measures (app/brand-faces.css), so the change moves almost nothing. If a
- * face cannot load, the hold stays and the next page tries again.
+ * public/theme-init.js. The fallbacks carry the same measures
+ * (app/brand-faces.css), so the change moves almost nothing. If a face cannot
+ * load, the hold stays and the next page tries again.
  */
 export function warmHeldFaces(): void {
   if (warmed || typeof document === "undefined") return;
