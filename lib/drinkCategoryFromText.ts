@@ -182,12 +182,11 @@ const CATEGORY_KEYWORDS: Array<[DrinkCategory, readonly string[]]> = [
 // ("gin and tonic") are matched as a substring on word boundaries. Guards against
 // "red" matching inside "shredded" while still catching "House red".
 function hasKeyword(label: string, keyword: string): boolean {
-  if (keyword.includes(" ")) {
-    return label.includes(keyword);
-  }
-  // Word boundary either side (or string edge). Escape nothing — keywords are
-  // plain alphanumerics + a couple of accented letters, no regex metachars.
-  const re = new RegExp(`(^|[^a-z0-9])${keyword}([^a-z0-9]|$)`, "i");
+  if (!label.includes(keyword)) return false;
+  if (keyword.includes(" ")) return true;
+  // Word boundary either side (or string edge). The dot of "0.0" is the only
+  // regex metachar a keyword holds.
+  const re = new RegExp(`(^|[^a-z0-9])${keyword.replaceAll(".", "\\.")}([^a-z0-9]|$)`, "i");
   return re.test(label);
 }
 
@@ -226,7 +225,8 @@ function knownBeerLabel(text: string): boolean {
  * "", "the usual") yields null so the caller falls back honestly.
  */
 function categoryFromKeywords(drink: string): DrinkCategory | null {
-  const label = drink.trim().toLowerCase();
+  // Menus also write a 0.0 beer as "0,0", "0-0" and "0'0".
+  const label = drink.trim().toLowerCase().replace(/(?<![a-z0-9])0[^a-z0-9]0(?![a-z0-9])/g, "0.0");
   if (!label) return null;
   if (knownBeerLabel(label)) return "beer";
 
@@ -267,11 +267,14 @@ export function drinkKeywordSpans(text: string): DrinkKeywordSpan[] {
   const spans: DrinkKeywordSpan[] = [];
   let label = text;
   for (const [category, keyword] of KEYWORDS_LONGEST_FIRST) {
+    // The map reads every pub's drink as it loads, and few labels hold any one keyword.
+    if (!label.includes(keyword)) continue;
     const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    for (const match of label.matchAll(new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "g"))) {
+    const whole = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "g");
+    for (const match of label.matchAll(whole)) {
       spans.push({ start: match.index, end: match.index + keyword.length, category });
     }
-    label = label.replace(new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "g"), " ".repeat(keyword.length));
+    label = label.replace(whole, " ".repeat(keyword.length));
   }
   return spans.sort((left, right) => left.start - right.start);
 }
