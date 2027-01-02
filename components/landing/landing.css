@@ -250,7 +250,9 @@ body:has(.lp) {
 }
 
 @media (max-width: 640px) {
-  .lpFooterInner { grid-template-columns: 1fr; gap: 36px; }
+  .lpFooterInner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  html[data-text-scale="large"] .lpFooterNav { grid-template-columns: minmax(0, 1fr); }
+  .lpFooterCol a { max-width: 100%; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {
