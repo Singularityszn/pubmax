@@ -249,7 +249,7 @@ describe("NightCrawlMode final-stop handoff", () => {
     await (arrive?.props as { onClick: () => Promise<void> }).onClick();
 
     await vi.waitFor(() => {
-      expect(harness.handoff).toHaveBeenCalledWith(PLAN_ID);
+      expect(harness.handoff).toHaveBeenCalledWith(expect.objectContaining({ plan: PLAN.plan }));
     });
   });
 });

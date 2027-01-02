@@ -1,21 +1,25 @@
 import { clampStopIndex } from "@/lib/activePlan";
 import { orderedStops, stopDisposition } from "@/lib/nightCrawl";
 import type { PlanState } from "@/lib/plan";
-import { planVisitedActions } from "@/lib/planPresentation";
+import { planNextStop, planVisitedActions } from "@/lib/planPresentation";
 import { isPlanTerminal } from "@/lib/planTerminal";
 
 /** A saved cursor is a pending tap on this device. Only a stamped arrival puts the group at a pub. */
 export function nightProgress(plan: PlanState, localCursor = 0, pending = false) {
   const stops = orderedStops(plan.stops);
   const actions = planVisitedActions(plan);
-  const passed = stops.findLastIndex(stop => actions.some(action => action.stopPosition === stop.position));
-  const finishedRoute = passed >= 0 && passed === stops.length - 1;
+  const next = planNextStop(plan, stops);
+  const passed = (next ? stops.indexOf(next) : stops.length) - 1;
+  const finishedRoute = passed >= 0 && !next;
   const lastArrival = stops.findLastIndex(stop => stopDisposition(actions, stop.position) === "arrived");
   const checkedIn = lastArrival >= 0 && (lastArrival === passed || finishedRoute);
-  const meetingIndex = checkedIn ? lastArrival : passed + 1;
-  const meeting = stops[meetingIndex] ?? null;
+  const meeting = (checkedIn ? stops[lastArrival] : next) ?? null;
   const cursor = clampStopIndex(passed < 0 || pending ? Math.max(passed + 1, localCursor) : passed + 1, stops.length);
-  return { stops, actions, checkedIn, meetingIndex, meeting, cursor, finishedRoute };
+  return { stops, actions, checkedIn, meeting, cursor, finishedRoute, next,
+    /** The last pub somebody reached. The way home starts here. */
+    reached: stops[lastArrival] ?? null,
+    skippedAll: finishedRoute && lastArrival < 0,
+  };
 }
 
 /**

@@ -36,6 +36,8 @@ export type NightModeSheetRouteModel = {
   stops: PlanStopDTO[];
   cursor: number;
   sharedProgress: boolean;
+  /** Every pub was skipped and nobody checked in, so there is no stop to lead with. */
+  skippedAll: boolean;
   currentStop: PlanStopDTO | null;
   nextStop: PlanStopDTO | null;
   currentSignal: PlanGetInStopDTO | null;
@@ -70,6 +72,15 @@ function rankKeepGoingExtensions(
     .slice(0, 2);
 }
 
+/** The group is where somebody last checked in. Before any check-in, the card leads with the pub to meet at. */
+function cardStops(plan: PlanState | null, progress: ReturnType<typeof nightProgress> | null, stopIndex: number) {
+  if (!progress) return { stops: [], cursor: 0, currentStop: null, nextStop: null };
+  const { stops, actions, reached, next } = progress;
+  const currentStop = (actions.length ? reached ?? next : stops[clampStopIndex(stopIndex, stops.length)]) ?? null;
+  const cursor = currentStop ? stops.indexOf(currentStop) : 0;
+  return { stops, cursor, currentStop, nextStop: plan?.ending ? null : (reached ? next : stops[cursor + 1]) ?? null };
+}
+
 export function deriveNightModeSheetRouteModel({
   plan,
   report,
@@ -84,10 +95,7 @@ export function deriveNightModeSheetRouteModel({
   lastTrain: TaggedLastTrain | null;
 }): NightModeSheetRouteModel {
   const progress = plan ? nightProgress(plan) : null;
-  const stops = progress?.stops ?? [];
-  const cursor = progress?.actions.length ? progress.meetingIndex : clampStopIndex(stopIndex, stops.length);
-  const currentStop = stops[cursor] ?? null;
-  const nextStop = plan?.ending || progress?.finishedRoute ? null : stops[cursor + 1] ?? null;
+  const { stops, cursor, currentStop, nextStop } = cardStops(plan, progress, stopIndex);
   const signals = new Map(
     (report?.stops ?? []).map((signal) => [canonicalBundledVenueId(signal.venueId), signal]),
   );
@@ -131,6 +139,7 @@ export function deriveNightModeSheetRouteModel({
     stops,
     cursor,
     sharedProgress: Boolean(progress?.actions.length),
+    skippedAll: progress?.skippedAll ?? false,
     currentStop,
     nextStop,
     currentSignal,

@@ -126,7 +126,7 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
                             {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                           </small>
                         )}
-                        {waiting ? <small className="planRoute__price">{waiting === "arrived" ? "Check-in" : "Skip"} waits for signal</small> : null}
+                        {waiting ? <small className="planRoute__price">{waiting === "arrived" ? "Check-in" : "Skip"} waiting to send</small> : null}
                       </div>
                     </li>
                   );

@@ -70,9 +70,10 @@ export function NightGlance({ meeting, checkedIn, hero, next, visited, onDelay }
   </div>;
 }
 
-export function NightHome({ meeting, visited }: { meeting: PlanStopDTO | null; visited: readonly number[] }) {
+/** Leaves from the last pub somebody reached. Before the first check-in the maps app uses where the person is. */
+export function NightHome({ from, visited }: { from: PlanStopDTO | null; visited: readonly number[] }) {
   const [open, setOpen] = useState(false);
-  const { pub, point, loading } = useMeetingPoint(open ? meeting : null, visited);
+  const { pub, point, loading } = useMeetingPoint(open ? from : null, visited);
   const links = open && pub && point ? buildGetHomeHandoffLinks({
     name: pub.venueName, latitude: point.lat, longitude: point.lng, addressLine: "",
   }) : [];

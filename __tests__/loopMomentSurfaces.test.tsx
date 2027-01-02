@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PLAN = "11111111-1111-4111-8111-111111111111";
 const STORY = "0b6d6f4e-3f6f-4d0a-9d2e-3c1f0d2a5b7c";
-const sent = vi.hoisted(() => ({ events: [] as [name: string, props?: unknown][] }));
+const sent = vi.hoisted(() => ({ role: "host", events: [] as [name: string, props?: unknown][] }));
 const story = vi.hoisted(() => ({ visibility: "public" as "public" | "unlisted" }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/tonight", notFound: () => { throw new Error("notFound"); } }));
@@ -29,7 +29,7 @@ vi.mock("@/lib/nightModeHandoff", () => ({
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
   fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
-  parsePlanCapabilitySnapshot: () => ({ token: "member-token", collaborationAuthorized: true, role: "host" }),
+  parsePlanCapabilitySnapshot: () => ({ token: "member-token", collaborationAuthorized: true, role: sent.role }),
   planCapabilityEvent: (id: string) => `pubmax:plan-capability:${id}`,
   readPlanCapabilitySnapshot: () => "member-token|1|host",
   restorePlanCapability: vi.fn().mockResolvedValue(null),
@@ -83,6 +83,7 @@ const moments = (...names: string[]) => sent.events.filter(([name]) => names.inc
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   sent.events = [];
+  sent.role = "host";
   food = () => Response.json({ terminals: [grill] });
   stops = night.stops;
   writeActivePlan({ id: PLAN, startTime: night.plan.startTime, stopIndex: 0, endingPreview: "food" });
@@ -118,6 +119,16 @@ afterEach(async () => {
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it("shows a guest the way home at the last stop, and no button that finishes the night", async () => {
+  sent.role = "guest";
+  await show(<NightModeCard />);
+  await vi.waitFor(async () => {
+    await act(async () => undefined);
+    expect(container.textContent).toContain("Getting home");
+  });
+  expect(container.textContent).not.toMatch(/What next|Head home|Keep going/);
 });
 
 describe("a food read that has not answered, or that failed", () => {

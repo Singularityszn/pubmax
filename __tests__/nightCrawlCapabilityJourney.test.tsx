@@ -168,6 +168,36 @@ describe("Night mode action permissions and recovery", () => {
     });
   });
 
+  it("skips one pub on a double tap, and never offers a check-in at a closed one", async () => {
+    const pub = (venueId: string, position: number) => ({ venueId, venueName: `Pub ${position + 1}`, position });
+    let live: PlanState = { ...plan, stops: [pub("first", 0), pub("second", 1), pub("venue-s3qcbm", 2)], actions: [] };
+    const skips: number[] = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/actions")) {
+        const { stopPosition, venueId } = JSON.parse(String(init?.body));
+        skips.push(stopPosition);
+        live = { ...live, actions: [...live.actions!, { id: `skip-${stopPosition}`, type: "skipped", stopPosition, venueId, routeRevision: 1, ending: null, createdAt: new Date().toISOString() }] };
+      }
+      return Response.json(live);
+    });
+    writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, role: "host", collaborationAuthorized: true });
+    await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: live })));
+    const touch = async (at: number) => {
+      const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: 100, clientY: 500 });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      await act(async () => action("Skip it")!.dispatchEvent(event));
+      await settle(() => expect(action("Skip it")?.disabled ?? false).toBe(false));
+    };
+    await touch(1_000);
+    await touch(1_200);
+    expect(skips).toEqual([0]);
+    await tap("Skip it");
+    expect(action("We are here")).toBeUndefined();
+    await tap("Skip it");
+    await settle(() => expect(host.textContent).toContain("Every pub was skipped."));
+    expect(action("We are here")).toBeUndefined();
+  });
+
   it.each([403, 400] as const)("rolls back HTTP %s without suggesting a signal retry", async (status) => {
     actionStatus = status;
     await render("host", true);
@@ -192,6 +222,7 @@ describe("Night mode action permissions and recovery", () => {
     await settle(() => {
       expect(readActivePlan()?.stopIndex).toBe(1);
       expect(host.textContent).toContain("Saved on this phone");
+      expect(host.querySelector(".nightCrawl__doneMeta")?.textContent).toBe("Check-in waiting to send");
       expect(listPlanMutationOutbox(planId)[0]?.status).toBe("pending");
     });
     const attemptsBeforeOnline = actionCalls;

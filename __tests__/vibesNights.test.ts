@@ -137,8 +137,6 @@ it("offers the plan page's next stop and never reveals a hidden route or a reply
   const setting = vi.spyOn(presentation, "mysteryPlanIds").mockResolvedValue(new Set([id]));
   expect(await current()).toMatchObject({ nextStop: { venueId: "venue-harp" } });
   await act("arrived", 1);
-  expect(await current()).toMatchObject({ nextStop: { venueId: "venue-harp" } });
-  await act("skipped", 0);
   expect(await current()).not.toHaveProperty("nextStop");
   setting.mockResolvedValueOnce(null);
   expect(await current()).not.toHaveProperty("nextStop");

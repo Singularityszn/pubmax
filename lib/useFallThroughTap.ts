@@ -4,6 +4,8 @@ const DOUBLE_TAP_MS = 400;
 const SAME_SPOT_PX = 24;
 type Tap = { at: number; x: number; y: number; on: Element };
 
+/** What the control acts on, when the same words can mean another pub. */
+const target = (element: Element) => element.getAttribute("data-tap-target");
 const control = (element: Element) => element.closest("button, a, label, summary, input, select") ?? element;
 
 /**
@@ -21,7 +23,8 @@ export function useFallThroughTap() {
     if (!first || first.on.isConnected || tap.at - first.at > DOUBLE_TAP_MS) return;
     if (Math.hypot(tap.x - first.x, tap.y - first.y) > SAME_SPOT_PX) return;
     // The same control, drawn again, is what the person meant to tap.
-    if (first.on.tagName === tap.on.tagName && first.on.textContent === tap.on.textContent) return;
+    if (first.on.tagName === tap.on.tagName && first.on.textContent === tap.on.textContent
+      && target(first.on) === target(tap.on)) return;
     event.preventDefault();
     event.stopPropagation();
   };
