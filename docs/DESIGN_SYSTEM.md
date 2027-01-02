@@ -409,11 +409,12 @@ Both variable fonts support weights from 200 to 800.
 has a matched Arial fallback, with separate metrics for regular and bold.
 Measure both sets of metrics again if the font changes.
 
-Only the desktop home headline uses `font-display: swap`. It shares the
-preloaded file with other headings. The preload skips phones that open on
-the map. Other text uses `font-display: optional` so it stays in its first
-face while the reader is on the page. A cold map visit waits until the
-pins appear before it fetches either face.
+Every page starts on the matched fallbacks. `public/theme-init.js` loads both
+faces and shows them together. A cold map visit waits until the pins appear
+before it fetches either face. The desktop home headline does not wait. It
+shares a preloaded file, and the preload skips phones that open on the map.
+Use `font-display: swap` for both faces. With `optional`, Safari fails a late
+file and the page cannot try it again.
 
 The static share cards use Bricolage Grotesque Bold for headings and
 Plus Jakarta Sans Medium and Bold for other text. The offline pages and
