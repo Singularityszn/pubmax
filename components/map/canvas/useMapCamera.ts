@@ -2,7 +2,7 @@ import type { MapRouteStop } from "@/lib/curatedWalk";
 import { MIN_ROUTE_CONTENT_PX, measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { projectedRouteCamera } from "./projectedRouteCamera";
 import { phoneFootHeight } from "./useOwnedRouteRefit";
-import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
+import { holdsCamera, releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -553,7 +553,7 @@ export function useMapCamera(refs: CameraRefs) {
       : `${kind}:${center}:${options.zoom ?? "current"}:${options.pitch ?? "current"}`;
     scheduleCamera(owner, kind, key, (map) => {
       if (restorePadding && window.matchMedia(PHONE_MAP_QUERY).matches) restorePhoneOpeningPadding(map);
-      map.easeTo({ ...options, duration });
+      map.easeTo({ ...options, duration: holdsCamera(map, options) ? 0 : duration });
     }, requestToken);
   }, [reducedRef, scheduleCamera]);
 

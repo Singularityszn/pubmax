@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
@@ -29,19 +30,19 @@ export function drinkCategoryTitle(landing: DrinkCategoryLanding): string {
 
 /** The questions the page answers in its copy, for its FAQPage block. */
 export function drinkCategoryFaq(landing: DrinkCategoryLanding): { question: string; answer: string }[] {
-  const { serving } = landing.page;
+  const { serving, article, named } = landing.page;
   const place = placeName(landing);
   return [
     { question: `Where is the cheapest ${serving} in ${place}?`, answer: drinkCategoryAnswer(landing).text },
     {
-      question: `How many ${place} pubs list a price for a ${serving}?`,
-      answer: `${landing.totalPricedVenues} ${place} pubs have a price for a ${serving} on PUBMAXX.`,
+      question: `How many ${place} pubs list a price for ${article} ${serving}?`,
+      answer: `${landing.totalPricedVenues} ${place} pubs have a price for ${article} ${serving} on PUBMAXX.`,
     },
     ...(landing.medianPence === null
       ? []
       : [{
-          question: `How much is a ${serving} in a ${place} pub?`,
-          answer: `The middle price is ${formatPence(landing.medianPence)}, from the cheapest ${serving} at each of ${landing.totalPricedVenues} pubs. Glass sizes differ, so each price names its own.`,
+          question: `How much is ${article} ${serving} in a ${place} pub?`,
+          answer: `The middle price is ${formatPence(landing.medianPence)}, from the cheapest ${serving} at each of ${landing.totalPricedVenues} pubs.${named ? "" : " Glass sizes differ, so each price names its own."}`,
         }]),
   ];
 }
@@ -68,10 +69,10 @@ export default function DrinkCategoryLandingContent({
             {landing.tiedLowest > 1 ? ` ${landing.tiedLowest} pubs list one at that price.` : null}
           </span>
         }
-        primary={<Link<string> prefetch={false} href="/map">Open the map</Link>}
+        primary={<PendingLink href="/map">Open the map</PendingLink>}
       >
         <p className="drinkBrandDirectory__summary">
-          {landing.totalPricedVenues} pubs with a listed {landing.page.serving}. Glass sizes differ.
+          {landing.totalPricedVenues} pubs with a listed {landing.page.serving}.{landing.page.named ? null : " Glass sizes differ."}
           {landing.medianPence !== null && <> The middle price is <strong>{formatPence(landing.medianPence)}</strong>.</>}
         </p>
 

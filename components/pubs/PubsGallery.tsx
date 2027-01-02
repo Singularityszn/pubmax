@@ -19,6 +19,7 @@ import {
   SCRAPED_SOURCE_LABELS,
   type ScrapedPub,
 } from "@/lib/scrapedPubs";
+import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 import { formatPrice } from "@/lib/venues";
 import { priceBand } from "@/lib/priceBand";
 import { VENUE_IMAGE_PROVENANCE_LABEL } from "@/lib/venueImages";
@@ -210,12 +211,13 @@ export default function PubsGallery({
                     costs nothing and warms nothing. */}
                 <div className="pubsCardLinks">
                   <Link<string>
-                    className="pubsMapLink"
+                    className="pubsMapLink navPendingLink"
                     href={venueMapUrl(pub.id)}
                     prefetch={false}
                     aria-label={`See ${pub.name} on the map`}
                   >
                     On the map
+                    <NavPendingIndicator />
                   </Link>
                   {menuUrl ? (
                     <a

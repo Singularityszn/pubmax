@@ -3,7 +3,7 @@
   "mcpServers": {
     "pubmaxx": {
       "type": "streamable-http",
-      "url": "https://pubmaxxing.com/api/mcp",
+      "url": "https://pubmaxxing.com/api/mcp/openai",
       "extensions": {
         "com.openai": {
           "auth": {

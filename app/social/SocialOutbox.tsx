@@ -13,6 +13,7 @@ import {
   type SocialViewerPhase,
 } from "@/components/social/SocialViewerState";
 import { relativeTime } from "@/lib/relativeTime";
+import DeleteOwnPost from "@/components/social/DeleteOwnPost";
 import YourPostPhotos from "./YourPostPhotos";
 import "./yourPosts.css";
 import { SocialPostEditor } from "./SocialPostEditor";
@@ -70,11 +71,15 @@ function stateLabel(item: OutboxItem): string {
 export default function SocialOutbox({
   draftScope,
   submittedPost,
+  removedPostIds,
   onPostChanged,
+  onPostRemoved,
 }: {
   draftScope: string | null;
   submittedPost: SocialPostDTO | null;
+  removedPostIds: ReadonlySet<string>;
   onPostChanged: (post?: SocialPostDTO) => void;
+  onPostRemoved: (postId: string) => void;
 }) {
   const { identityResolved, user } = useAuth();
   const viewerPhase: SocialViewerPhase =
@@ -138,9 +143,8 @@ export default function SocialOutbox({
     return () => controller.abort();
   }, [loadPage, submittedPost, viewerPhase]);
 
-  const visibleItems = submittedPost
-    ? mergeItems(items, [submittedPost], "save")
-    : items;
+  const visibleItems = (submittedPost ? mergeItems(items, [submittedPost], "save") : items)
+    .filter((item) => !removedPostIds.has(item.id));
   if (viewerPhase !== "resolved") {
     return (
       <section
@@ -190,6 +194,7 @@ export default function SocialOutbox({
                       }}
                     />
                   ) : null}
+                  {item.ownedByViewer ? <DeleteOwnPost post={item} onRemoved={onPostRemoved} /> : null}
                 </>
               ) : null}
             </div>

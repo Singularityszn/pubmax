@@ -11,6 +11,7 @@
 // is worth nothing but the record. See `lib/foundingMembers.ts`.
 
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import SiteNav from "@/components/nav/SiteNav";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -68,7 +69,7 @@ export default async function FoundersPage(): Promise<React.JSX.Element> {
         title={FOUNDERS_WALL_TITLE}
         titleId="founders-title"
         lede={FOUNDERS_WALL_LEDE}
-        primary={<Link prefetch={false} href="/map">Open the map</Link>}
+        primary={<PendingLink href="/map">Open the map</PendingLink>}
         // The roll is the answer, so it comes straight after the lede and the
         // two ways onward follow it (honours board, captain 18 Oct 2026).
         actionsAfterContent

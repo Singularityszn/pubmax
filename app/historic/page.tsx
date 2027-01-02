@@ -21,7 +21,7 @@ import {
 } from "@/lib/pageFilters";
 import { historicListedPint } from "@/lib/historicListedPint.server";
 import { londonDayKey } from "@/lib/londonHour";
-import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import HistoricBoroughLinks, {
   type HistoricBoroughLink,

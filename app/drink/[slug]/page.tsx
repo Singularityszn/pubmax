@@ -8,7 +8,8 @@ import DrinkCategoryLandingPage, { drinkCategoryMetadata } from "@/components/dr
 import GuinnessZeroPage, { guinnessZeroMetadata } from "@/components/drinks/GuinnessZeroPage";
 import { checkedTitle } from "@/lib/answerFirst";
 import RegionalDrinkPrices from "@/components/drinks/RegionalDrinkPrices";
-import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPriceWindow";
+import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import SiteNav from "@/components/nav/SiteNav";

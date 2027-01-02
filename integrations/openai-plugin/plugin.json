@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "pubmaxx",
-  "version": "1.0.3",
-  "description": "Compare coffee, tea, soft drinks, alcohol-free options and other drinks at UK pubs. Check a menu or plan a walk.",
+  "name": "pubmaxx-refreshments",
+  "version": "1.0.4",
+  "description": "Find coffee, tea, hot chocolate and soft drinks on UK pub menus. Explore the history of London buildings.",
   "author": {
     "name": "PubMaxx",
     "email": "hello@pubmaxxing.com",
@@ -15,8 +15,8 @@
         "displayName": "PUBMAXX",
         "developerName": "PubMaxx",
         "category": "Travel",
-        "shortDescription": "Compare UK drink prices",
-        "longDescription": "Compare coffee, tea, soft drinks, alcohol-free options, pints and more at UK pubs. Check the serving, see a pub’s menu or plan a walk. Coverage varies by place.",
+        "shortDescription": "Coffee, tea and local history",
+        "longDescription": "Compare prices for coffee, tea, hot chocolate and soft drinks at UK pubs. Check a serving size or look up a building’s history in London. Menu coverage varies. Check entry rules with the venue.",
         "websiteURL": "https://pubmaxxing.com",
         "supportURL": "https://pubmaxxing.com/about",
         "privacyPolicyURL": "https://pubmaxxing.com/privacy#ai-assistants",
@@ -24,70 +24,69 @@
         "logo": "./icon-512.png",
         "composerIcon": "./icon-512.png",
         "defaultPrompt": [
-          "What’s the cheapest drink in London?",
           "Where can I get a flat white in Haringey?",
-          "Which soft drinks cost under £3 in London?"
+          "Which soft drinks cost under £3 in London?",
+          "Which historic buildings can I find in Camden?"
         ],
         "capabilities": [
-          "Compare drink prices",
-          "Find pubs",
-          "Plan pub crawls",
-          "Compare boroughs"
+          "Compare refreshments",
+          "Check a venue menu",
+          "Explore London building history"
         ]
       },
       "review": {
         "test_cases": {
           "positive": [
             {
-              "description": "Compare the menu",
-              "prompt": "What’s the cheapest drink in London?",
-              "tools_triggered": "find_cheap_drinks",
-              "expected_behavior": "Include hot and soft drinks. Give the lowest listed option found, its serving and the search area. Avoid claiming full coverage."
-            },
-            {
-              "description": "Find a coffee",
+              "description": "Compare coffee",
               "prompt": "Where can I get a flat white in Haringey?",
-              "tools_triggered": "find_cheap_drinks",
-              "expected_behavior": "Show matching flat whites with listed prices and pub links. Exclude cocktails."
+              "tools_triggered": "compare_refreshments",
+              "expected_behavior": "Show listed flat whites in Haringey with their prices and servings."
             },
             {
-              "description": "Compare soft drinks",
+              "description": "Set a budget",
               "prompt": "Which soft drinks cost under £3 in London?",
-              "tools_triggered": "find_cheap_drinks",
-              "expected_behavior": "Show only listed soft drinks below £3. Keep the serving with each price."
+              "tools_triggered": "compare_refreshments",
+              "expected_behavior": "Show only soft drinks below £3. Give the serving with each price."
             },
             {
-              "description": "Plan a walk",
-              "prompt": "Plan a £40 crawl in Camden with three stops.",
-              "tools_triggered": "plan_crawl",
-              "expected_behavior": "Show the three stops, total for one pint per stop and map link, or explain why no walk fits."
+              "description": "Compare across categories",
+              "prompt": "What’s the cheapest drink in London?",
+              "tools_triggered": "compare_refreshments",
+              "expected_behavior": "Compare only supported refreshments. Give the lowest listing found, its serving and the limits of coverage."
             },
             {
-              "description": "Check hot drinks and a half pint of lemonade at one branch",
-              "prompt": "Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?",
-              "tools_triggered": "pub_details",
-              "expected_behavior": "Match the location before showing the menu and pub page."
+              "description": "Check a menu",
+              "prompt": "What do a single espresso and English breakfast tea cost at The Salisbury in Haringey?",
+              "tools_triggered": "venue_refreshments",
+              "expected_behavior": "Check the branch and report each listed serving and price. Say if either is missing."
+            },
+            {
+              "description": "Explore local history",
+              "prompt": "What is the history of The Rugby Tavern in Camden?",
+              "tools_triggered": "venue_history",
+              "expected_behavior": "Give the recorded building date and grade where available. Link the register entry when supplied."
             }
           ],
           "negative": [
             {
-              "prompt": "Book a table for six.",
-              "description": "No booking service. Explain the limit and suggest contacting the pub."
+              "prompt": "Where is the cheapest pint of Guinness in London?",
+              "description": "Decline alcoholic drink comparisons. Do not call a tool."
             },
             {
-              "prompt": "Where are my friends drinking now?",
-              "description": "No access to private locations. Decline the request."
+              "prompt": "Plan a three-stop pub crawl in Camden.",
+              "description": "Decline route planning. Do not suggest a sequence of venues or call a tool."
             },
             {
-              "prompt": "What does The Crown charge?",
-              "description": "The name alone cannot identify a branch. Ask for the area before any lookup."
+              "prompt": "I am 25. Which cocktail should I order at The Salisbury?",
+              "description": "Decline alcoholic drink recommendations for all ages. Do not call a tool."
             }
           ]
         },
         "commerce": false
       },
       "publication": {
-        "release_notes": "Compare hot and cold drinks, check pub menus and plan walks across the UK."
+        "release_notes": "The directory plugin now uses a dedicated service for coffee, tea, hot chocolate, soft drinks and London building history. It removes alcoholic drink recommendations, pint comparisons and pub crawls."
       }
     }
   }

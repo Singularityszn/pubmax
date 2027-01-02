@@ -1,7 +1,7 @@
 // URL-only map arrival rules shared by the map and the root prompt budget.
 // Keep map rendering, venue data and price helpers outside this module.
 
-import { parseUkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import { parseUkPlaceMapArrival } from "@/lib/ukPlaceMapArrival";
 import { isUkNationalBrowse } from "@/lib/ukNationalBrowse";
 import { CRAWL_ARRIVAL_PARAMS, searchHasArrivalParam, TRUSTED_HANDOFF_ARRIVAL_PARAMS } from "@/lib/mapArrivalParams";
 

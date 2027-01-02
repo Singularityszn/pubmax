@@ -82,7 +82,7 @@ import { presentableVenueDescription } from "@/lib/venueDescription";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
-import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
+import { isCoffeeLabel } from "@/lib/nearDrinkMenu";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";

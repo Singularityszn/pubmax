@@ -16,7 +16,7 @@ import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM } from "@/lib/walkMinutes";
 
 import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck } from "lucide-react";
 import { favoriteBeerForMapPrice } from "@/lib/beers";
@@ -3845,7 +3845,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
+                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)} drinkPick={activeDrinkPick.pick}
                 near={userLocation} locating={nearbyLoading} onLocate={updateNearMe} pubsLoadedWithin={pubsLoadedWithin}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}
