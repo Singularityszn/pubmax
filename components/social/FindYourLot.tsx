@@ -35,7 +35,7 @@ import { usePeopleYouMayKnow } from "./usePeopleYouMayKnow";
 
 import "./findYourLot.css";
 
-type FollowState = "idle" | "working" | "done" | "error";
+type FollowState = "idle" | "working" | "error" | "following" | "mates";
 
 function avatarInitial(handle: string): string {
   const clean = normalizeHandle(handle);
@@ -188,8 +188,9 @@ export function FindYourLotBody({
         const body = (await response.json().catch(() => null)) as unknown;
         throw new Error(errorMessageFrom(body, "Couldn't follow them. Try again."));
       }
+      const { mutual } = await response.json() as { mutual?: boolean };
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
-      setFollowByHandle((current) => ({ ...current, [handle]: "done" }));
+      setFollowByHandle((current) => ({ ...current, [handle]: mutual ? "mates" : "following" }));
     } catch (error) {
       if (accountRevisionRef.current !== requestRevision || viewerRef.current !== requestViewer) return;
       setFollowByHandle((current) => ({ ...current, [handle]: "error" }));
@@ -205,14 +206,10 @@ export function FindYourLotBody({
   function lotRow(match: PublicMatch, via?: readonly string[]) {
     const followState = visibleFollowByHandle[match.handle] ?? "idle";
     const isSelf = viewer && match.handle === viewer;
-    // The edge the page was told about, moved on by a tap made since.
+    // The edge the page was told about, or the answer to a tap made since.
     const startingRelation = match.relation ?? "none";
     const relation: FollowRelation =
-      followState === "done"
-        ? startingRelation === "follows_you" || startingRelation === "mates"
-          ? "mates"
-          : "following"
-        : startingRelation;
+      followState === "following" || followState === "mates" ? followState : startingRelation;
     const hint = followRelationHint(relation);
     const alreadyFollowing = relation === "following" || relation === "mates";
     return (
