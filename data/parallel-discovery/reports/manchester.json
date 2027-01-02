@@ -1045,6 +1045,10 @@
       "id": "venue-mcr-lamvfp"
     },
     {
+      "name": "Remi's",
+      "id": "venue-mcr-14w2mrp"
+    },
+    {
       "name": "Wobbly Stamp",
       "id": "venue-mcr-18qj833"
     },
@@ -1057,7 +1061,7 @@
       "id": "venue-mcr-18rfqdc"
     }
   ],
-  "totalAccepted": 31,
+  "totalAccepted": 32,
   "repeats": 28,
   "duplicates": [
     {
@@ -1405,20 +1409,12 @@
   ],
   "withdrawn": [
     {
-      "id": "venue-mcr-7xp7wq",
-      "name": "Rectory",
-      "sources": [
-        "https://camra.org.uk/pubs/place/cheadle-manchester-3560"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
       "id": "venue-mcr-2mlxmv",
       "name": "Velopark Cafe",
       "sources": [
         "https://camra.org.uk/pubs/postcode/m11-4tq-1790946"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "closed long term, CAMRA 20 November 2026"
     }
   ],
   "permissionRejected": 0,

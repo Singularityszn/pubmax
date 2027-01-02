@@ -983,6 +983,49 @@
       "provider": "parallel"
     },
     {
+      "name": "Bill’s Bullring",
+      "kind": "restaurant",
+      "address": "Bullring Shopping Centre, Birmingham B5 4BE",
+      "postcode": "B5 4BE",
+      "locality": "Birmingham",
+      "website": "https://bills-website.co.uk/restaurants/bullring",
+      "lat": 52.47762,
+      "lng": -1.894871,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://www.designmynight.com/birmingham/restaurants/birmingham-city-centre/bills-bullring",
+        "https://www.visitbirmingham.com/food-and-drink/bills-restaurant-and-bar-p1360591"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.designmynight.com/birmingham/restaurants/birmingham-city-centre/bills-bullring",
+          "excerpt": "Home Birmingham Restaurants Bill's Bullring"
+        },
+        {
+          "url": "https://www.visitbirmingham.com/food-and-drink/bills-restaurant-and-bar-p1360591",
+          "excerpt": "Bill’s Restaurant and Bar Bullring , Birmingham, West Midlands B5 4BE"
+        },
+        {
+          "url": "https://www.visitbirmingham.com/food-and-drink/bills-restaurant-and-bar-p1360591",
+          "excerpt": "Bill’s restaurant at the Birmingham Bullring Shopping Centre."
+        },
+        {
+          "url": "https://www.visitbirmingham.com/food-and-drink/bills-restaurant-and-bar-p1360591",
+          "excerpt": "a healthy and indulgent menu and wine list"
+        }
+      ],
+      "observedAt": "2027-01-02T14:33:07.074Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/B5%204BE",
+        "observedAt": "2026-10-04T11:22:14.837Z",
+        "postcode": "B5 4BE",
+        "quality": 1
+      },
+      "runId": "trun_ce5fd53e0016415f868767b8475a33bd",
+      "id": "venue-bhm-1ygxo0w",
+      "provider": "parallel"
+    },
+    {
       "name": "Aston Inn",
       "kind": "pub",
       "address": "Aston Hall Road, Aston, Birmingham B6 7JU",
@@ -1436,6 +1479,40 @@
       },
       "runId": "trun_ce5fd53e0016415fbfe3f42718b0d129",
       "id": "venue-bhm-1t9h9vl",
+      "provider": "parallel"
+    },
+    {
+      "name": "Mama Roux's",
+      "kind": "bar",
+      "address": "Lower Trinity Street, Digbeth, Birmingham, B9 4AG",
+      "postcode": "B9 4AG",
+      "locality": "Birmingham",
+      "website": "https://www.mamarouxs.co.uk/",
+      "lat": 52.47518,
+      "lng": -1.881848,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://www.tagvenue.com/venues/birmingham/60738/mama-roux-s-2"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.tagvenue.com/venues/birmingham/60738/mama-roux-s-2",
+          "excerpt": "Mama Roux's Venue Hire in Birmingham | Reviews, Photos & Prices Browse spaces Log in List your space See all 47 photos Mama Roux's Event Venue #32 of 236 Corporate Party venues in Birmingham #37 of 188 Engagement Party venues in Birmingham 8 reviews – Read all 3 Lower Trinity Street, Birmingham, B9 4AG"
+        },
+        {
+          "url": "https://www.tagvenue.com/venues/birmingham/60738/mama-roux-s-2",
+          "excerpt": "Bar Beneath Digbeth’s iconic arches, the Mama Rouxs Lounge & Bar offers a stylish and versatile space for up to 150 guests. Designed"
+        }
+      ],
+      "observedAt": "2027-01-02T14:32:59.945Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/B9%204AG",
+        "observedAt": "2026-10-04T11:23:39.282Z",
+        "postcode": "B9 4AG",
+        "quality": 1
+      },
+      "runId": "trun_ce5fd53e0016415f96a9cd9ac7860080",
+      "id": "venue-bhm-11u02mu",
       "provider": "parallel"
     },
     {

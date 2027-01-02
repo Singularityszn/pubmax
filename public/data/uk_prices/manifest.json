@@ -4,16 +4,16 @@
   "sourceDateEpoch": 1798741557,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 827652,
-    "venues": 40747,
+    "rows": 827657,
+    "venues": 40749,
     "byStanding": {
-      "listed": 789158,
-      "estimate": 38494
+      "listed": 789162,
+      "estimate": 38495
     },
     "byLane": {
-      "listing-site": 368632,
+      "listing-site": 368636,
       "site-harvest": 419360,
-      "estimate": 38494,
+      "estimate": 38495,
       "drink-price-update": 1166
     }
   },
@@ -35,7 +35,7 @@
     "listing-site: 189 Pint Tracker row(s) considered",
     "listing-site: 149 PinPint row(s) considered",
     "listing-site: 484 UniPints row(s) considered",
-    "listing-site: 1361 WhoozGot row(s) considered",
+    "listing-site: 1349 WhoozGot row(s) considered",
     "listing-site: 6444 Guinndex row(s) considered",
     "listing-site: 3845 PubWatch UK row(s) considered",
     "listing-site: 3220 PubWatch UK row(s) considered",
@@ -48,7 +48,7 @@
     "listing-site: 694 The Pub Exchange row(s) considered",
     "listing-site: 1089 Cheapest Pint row(s) considered",
     "listing-site: 39 Pint Prices row(s) considered",
-    "estimate: 38511 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 33 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 235 with no resolvable venue, 0 failing the row shape, 1171 evidenced category contradiction(s), 3442 listing(s) older than the price on record, 4 listing(s) from before an operator change, 1169 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "estimate: 38507 UK pub(s) offered to the engine, 0 with no basis",
+    "dropped: 0 on a host refused on permission, 33 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 235 with no resolvable venue, 0 failing the row shape, 1171 evidenced category contradiction(s), 3442 listing(s) older than the price on record, 5 listing(s) from before an operator change, 1169 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }

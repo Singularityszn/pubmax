@@ -13,7 +13,7 @@
     "restaurant"
   ],
   "oldestObservedAt": "2027-01-02T14:11:25.357Z",
-  "newestObservedAt": "2027-01-02T14:17:03.222Z",
+  "newestObservedAt": "2027-01-02T14:36:43.209Z",
   "cities": [
     {
       "city": "birmingham",
@@ -31,10 +31,10 @@
       "pagesRead": 548,
       "researched": 2028,
       "added": 0,
-      "retained": 107,
+      "retained": 109,
       "duplicates": 33,
       "rejected": 1934,
-      "totalAccepted": 107,
+      "totalAccepted": 109,
       "usage": {
         "parallel": {
           "calls": 1527,
@@ -64,10 +64,10 @@
       "pagesRead": 500,
       "researched": 506,
       "added": 0,
-      "retained": 17,
+      "retained": 18,
       "duplicates": 5,
       "rejected": 560,
-      "totalAccepted": 20,
+      "totalAccepted": 21,
       "usage": {
         "parallel": {
           "calls": 328,
@@ -102,10 +102,10 @@
       "pagesRead": 872,
       "researched": 310,
       "added": 0,
-      "retained": 13,
+      "retained": 14,
       "duplicates": 11,
       "rejected": 460,
-      "totalAccepted": 15,
+      "totalAccepted": 17,
       "usage": {
         "parallel": {
           "calls": 261,
@@ -135,10 +135,10 @@
       "pagesRead": 1050,
       "researched": 143,
       "added": 0,
-      "retained": 31,
+      "retained": 32,
       "duplicates": 57,
       "rejected": 212,
-      "totalAccepted": 31,
+      "totalAccepted": 32,
       "usage": {
         "parallel": {
           "calls": 208,
@@ -173,10 +173,10 @@
       "pagesRead": 35,
       "researched": 49,
       "added": 0,
-      "retained": 6,
+      "retained": 8,
       "duplicates": 1,
       "rejected": 46,
-      "totalAccepted": 6,
+      "totalAccepted": 8,
       "usage": {
         "parallel": {
           "calls": 20,

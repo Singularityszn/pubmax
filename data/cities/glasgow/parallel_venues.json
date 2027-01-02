@@ -46,6 +46,44 @@
       "provider": "parallel"
     },
     {
+      "name": "Cuvée West End",
+      "kind": "bar",
+      "address": "Upstairs, 1 Lynedoch Street, Glasgow G3 6EF",
+      "postcode": "G3 6EF",
+      "locality": "Glasgow",
+      "website": "https://cuveeglasgow.com/west-end/",
+      "lat": 55.868371,
+      "lng": -4.273618,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://www.dishcult.com/restaurant/Cuvee1",
+        "https://www.designmynight.com/glasgow/blog/cuvee-glasgow-review"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.dishcult.com/restaurant/Cuvee1",
+          "excerpt": "Home>United Kingdom>Scotland>Glasgow>West End>Cuvée West End"
+        },
+        {
+          "url": "https://www.dishcult.com/restaurant/Cuvee1",
+          "excerpt": "A luxurious yet inviting Champagne and wine bar"
+        },
+        {
+          "url": "https://www.designmynight.com/glasgow/blog/cuvee-glasgow-review",
+          "excerpt": "Address: Upstairs, 1 Lynedoch Street, Glasgow G3 6EF."
+        }
+      ],
+      "observedAt": "2027-01-02T14:33:01.088Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/G3%206EF",
+        "observedAt": "2026-10-04T10:19:21.629Z",
+        "postcode": "G3 6EF",
+        "quality": 1
+      },
+      "id": "venue-glw-b0tjfa",
+      "provider": "parallel"
+    },
+    {
       "name": "The Finnieston Bar & Restaurant",
       "kind": "bar",
       "address": "1125 Argyle St, Glasgow G3 8ND",
@@ -288,6 +326,40 @@
       },
       "runId": "trun_ce5fd53e0016415fb00e7e3444d9c1e3",
       "id": "venue-glw-1v8x3ko",
+      "provider": "parallel"
+    },
+    {
+      "name": "Sylvan",
+      "kind": "restaurant",
+      "address": "20 Woodlands Road, Glasgow G3 6UR",
+      "postcode": "G3 6UR",
+      "locality": "Glasgow",
+      "website": "https://www.sylvanglasgow.com/",
+      "lat": 55.868035,
+      "lng": -4.271824,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://www.squaremeal.co.uk/event-party-venues/sylvan_5468"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.squaremeal.co.uk/event-party-venues/sylvan_5468",
+          "excerpt": "Sylvan CHRISTMAS PARTIES Sylvan WEDDING VENUES Sylvan Sylvan Rooms Exclusive Hire 100 Standing 100 Banquet 85-100 Semi-Private Hire 24 Banquet One Single Table within the restaurant High Table Hire 22 Banquet On Stools Front Restaurant Hire 62 Banquet Please ask the venue for details. Back of the Restaurant 30 Banquet Please ask the venue for details. Location 20 Woodlands Road, Woodlands, Glasgow, G3 6UR"
+        },
+        {
+          "url": "https://www.squaremeal.co.uk/event-party-venues/sylvan_5468",
+          "excerpt": "food is all about vegetarian sharing plates and a thoughtful wine list. Sylvan is built around a community feel, with dishes spread"
+        }
+      ],
+      "observedAt": "2027-01-02T14:32:59.837Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/G3%206UR",
+        "observedAt": "2026-10-04T11:35:37.448Z",
+        "postcode": "G3 6UR",
+        "quality": 1
+      },
+      "runId": "trun_ce5fd53e0016415f8528a8039293311d",
+      "id": "venue-glw-81e1xe",
       "provider": "parallel"
     },
     {

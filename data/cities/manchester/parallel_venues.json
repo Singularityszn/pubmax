@@ -691,7 +691,7 @@
       "evidence": [
         {
           "url": "https://camra.org.uk/pubs/place/cheadle-manchester-3560",
-          "excerpt": "### James Watts\n\nHydes Pub, in Cheadle]\n\n4 Regular, 2 Changing Beers\n\n \n\n**0.0** miles from you\n\n13 High Street, Cheadle, SK8 1AX"
+          "excerpt": "James Watts Hydes Pub , in Cheadle Reveal Beer Quality 2 Regular, 1 Changing Beers 0.0 miles from you 13 High Street, Cheadle, SK8 1AX"
         }
       ],
       "observedAt": "2027-01-02T14:12:06.757Z",
@@ -761,6 +761,35 @@
       },
       "provider": "tavily",
       "id": "venue-mcr-lamvfp"
+    },
+    {
+      "name": "Remi's",
+      "kind": "pub",
+      "address": "4 Old Rectory Gardens, Cheadle SK8 1BX",
+      "postcode": "SK8 1BX",
+      "locality": "Manchester",
+      "website": null,
+      "lat": 53.39273,
+      "lng": -2.217308,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://camra.org.uk/pubs/place/cheadle-manchester-3560"
+      ],
+      "evidence": [
+        {
+          "url": "https://camra.org.uk/pubs/place/cheadle-manchester-3560",
+          "excerpt": "Remi's Independent Pub , in Cheadle Cask Ale not available 0.2 miles from you 4 Old Rectory Gardens, Cheadle, SK8 1BX"
+        }
+      ],
+      "observedAt": "2027-01-02T14:32:11.113Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/SK8%201BX",
+        "observedAt": "2026-10-04T13:04:05.239Z",
+        "postcode": "SK8 1BX",
+        "quality": 1
+      },
+      "provider": "tavily",
+      "id": "venue-mcr-14w2mrp"
     },
     {
       "name": "Wobbly Stamp",

@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/fetch_city_osm_pubs.mjs",
   "note": "A city venue id hashes the pub's name, address and point, so an OSM edit can give the same pub a new id. Each refresh maps a superseded id to the pub's current id via the same OSM object, the same name within 30 m, or an exact reviewed duplicate. A pub under `retired` left OSM with no successor, and saved references still name it.",
-  "aliasCount": 33,
+  "aliasCount": 38,
   "aliases": {
     "venue-bhm-15qgr2h": "venue-bhm-14c7pn",
     "venue-bhm-16cn0hu": "venue-bhm-1nz8z23",
@@ -34,17 +34,16 @@
     "venue-bhm-xatdod": "venue-bhm-l9vmy5",
     "venue-bhm-y35s5f": "venue-bhm-1a1fapj",
     "venue-cam-6exznj": "venue-cam-hhzz51",
+    "venue-dur-n4gbj0": "venue-dur-1uhpfs0",
     "venue-glw-12qgst9": "venue-glw-f7gdzg",
+    "venue-glw-1dsyp0k": "venue-glw-1m4oj93",
+    "venue-glw-1ig1iaz": "venue-glw-b0tjfa",
+    "venue-lds-1pdaeje": "venue-lds-1f22t9c",
     "venue-lds-2cikxm": "venue-lds-lujzy1",
-    "venue-lds-rpafnw": "venue-lds-tn7nip"
+    "venue-lds-rpafnw": "venue-lds-tn7nip",
+    "venue-mcr-7xp7wq": "venue-mcr-14w2mrp"
   },
   "retired": {
-    "venue-bhm-11u02mu": {
-      "name": "Mama Roux's",
-      "area": "Birmingham",
-      "lat": 52.47518,
-      "lng": -1.881848
-    },
     "venue-bhm-177wc6c": {
       "name": "The Oyster Club by Adam Stokes",
       "area": "Birmingham",
@@ -74,12 +73,6 @@
       "area": "Birmingham",
       "lat": 52.478729,
       "lng": -1.898873
-    },
-    "venue-bhm-1ygxo0w": {
-      "name": "Bill’s Bullring",
-      "area": "Birmingham",
-      "lat": 52.47762,
-      "lng": -1.894871
     },
     "venue-bhm-fuqk5p": {
       "name": "Craft & Culture",
@@ -135,30 +128,6 @@
       "lat": 52.204371,
       "lng": 0.118733
     },
-    "venue-dur-n4gbj0": {
-      "name": "Cosy Club Durham",
-      "area": "Durham",
-      "lat": 54.776808,
-      "lng": -1.578695
-    },
-    "venue-dur-v0muyx": {
-      "name": "Turkish Kitchen Meze & Grill",
-      "area": "Durham",
-      "lat": 54.776419,
-      "lng": -1.575233
-    },
-    "venue-glw-1dsyp0k": {
-      "name": "Tavern Bar",
-      "area": "Glasgow",
-      "lat": 55.851732,
-      "lng": -4.194152
-    },
-    "venue-glw-1ig1iaz": {
-      "name": "Cuvée West End Bar",
-      "area": "Glasgow",
-      "lat": 55.868371,
-      "lng": -4.273618
-    },
     "venue-glw-1qot0be": {
       "name": "Cask & Clyde",
       "area": "Glasgow",
@@ -170,18 +139,6 @@
       "area": "Glasgow",
       "lat": 55.861439,
       "lng": -4.26885
-    },
-    "venue-glw-81e1xe": {
-      "name": "Sylvan",
-      "area": "Glasgow",
-      "lat": 55.868035,
-      "lng": -4.271824
-    },
-    "venue-lds-1pdaeje": {
-      "name": "Victoria Social",
-      "area": "Leeds",
-      "lat": 53.814645,
-      "lng": -1.573599
     },
     "venue-lds-eopqpi": {
       "name": "Kasa Rosa",
@@ -206,12 +163,6 @@
       "area": "Manchester",
       "lat": 53.486398,
       "lng": -2.196838
-    },
-    "venue-mcr-7xp7wq": {
-      "name": "Rectory",
-      "area": "Manchester",
-      "lat": 53.39273,
-      "lng": -2.217308
     },
     "venue-oxf-bgoqjw": {
       "name": "Original Swan",

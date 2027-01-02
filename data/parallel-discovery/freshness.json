@@ -1,27 +1,27 @@
 {
   "source": "Parallel venue discovery",
   "oldestObservedAt": "2027-01-02T14:11:25.357Z",
-  "venues": 213,
+  "venues": 221,
   "cities": [
     {
       "city": "birmingham",
-      "venues": 107
+      "venues": 109
     },
     {
       "city": "leeds",
-      "venues": 20
+      "venues": 21
     },
     {
       "city": "glasgow",
-      "venues": 15
+      "venues": 17
     },
     {
       "city": "manchester",
-      "venues": 31
+      "venues": 32
     },
     {
       "city": "durham",
-      "venues": 6
+      "venues": 8
     },
     {
       "city": "liverpool",

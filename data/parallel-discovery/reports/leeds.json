@@ -310,6 +310,10 @@
       "id": "venue-lds-117f590"
     },
     {
+      "name": "Victoria Social",
+      "id": "venue-lds-1f22t9c"
+    },
+    {
       "name": "Kesar Restaurant & Bar",
       "id": "venue-lds-1d6rbps"
     },
@@ -346,7 +350,7 @@
       "id": "venue-lds-1dshprx"
     }
   ],
-  "totalAccepted": 20,
+  "totalAccepted": 21,
   "repeats": 6,
   "duplicates": [
     {
@@ -401,20 +405,12 @@
       ]
     },
     {
-      "id": "venue-lds-1pdaeje",
-      "name": "Victoria Social",
-      "sources": [
-        "https://www.victoriasocial.uk/"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
       "id": "venue-lds-yqpcr0",
       "name": "DMC Brewery & Taproom",
       "sources": [
         "https://camra.org.uk/pubs/dmc-brewery-taproom-leeds-197301"
       ],
-      "reason": "its source says it has closed"
+      "reason": "closed"
     },
     {
       "id": "venue-lds-xso151",
@@ -422,7 +418,7 @@
       "sources": [
         "https://thewestparklounge.co.uk/menus"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "its menu lists no alcohol"
     },
     {
       "id": "venue-lds-eopqpi",
@@ -430,7 +426,7 @@
       "sources": [
         "https://www.kasarosa.com/"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "closed: its own site says so"
     }
   ],
   "permissionRejected": 1,

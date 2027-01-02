@@ -730,6 +730,10 @@
       "id": "venue-bhm-1q1evep"
     },
     {
+      "name": "Bill’s Bullring",
+      "id": "venue-bhm-1ygxo0w"
+    },
+    {
       "name": "Aston Inn",
       "id": "venue-bhm-eyua5j"
     },
@@ -782,6 +786,10 @@
       "id": "venue-bhm-1t9h9vl"
     },
     {
+      "name": "Mama Roux's",
+      "id": "venue-bhm-11u02mu"
+    },
+    {
       "name": "670 Grams",
       "id": "venue-bhm-1s3gdvb"
     },
@@ -806,7 +814,7 @@
       "id": "venue-bhm-1lzxjbg"
     },
     {
-      "name": "Sabai Sabai Moseley Village",
+      "name": "Sabai Sabai",
       "id": "venue-bhm-1a1fapj"
     },
     {
@@ -1054,7 +1062,7 @@
       "id": "venue-bhm-1gg3rw7"
     }
   ],
-  "totalAccepted": 107,
+  "totalAccepted": 109,
   "repeats": 57,
   "duplicates": [
     {
@@ -1495,7 +1503,7 @@
       "sources": [
         "https://www.smokeandashpizza.co.uk/"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "closed: final service was 20 December 2026"
     },
     {
       "id": "venue-bhm-1xfnku0",
@@ -1505,7 +1513,7 @@
         "https://www.tonightjosephine.co.uk/bars/birmingham/occasions/bottomless-brunch",
         "https://www.tonightjosephine.co.uk/"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "closed, DesignMyNight"
     },
     {
       "id": "venue-bhm-qjb1ok",
@@ -1513,7 +1521,7 @@
       "sources": [
         "https://rivablu.co.uk/locations/birmingham"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "closed: its site goes to another restaurant"
     },
     {
       "id": "venue-bhm-177wc6c",
@@ -1521,7 +1529,7 @@
       "sources": [
         "https://www.the-oyster-club.co.uk/"
       ],
-      "reason": "its source says it has closed"
+      "reason": "closed"
     },
     {
       "id": "venue-bhm-v0l7dk",
@@ -1529,23 +1537,7 @@
       "sources": [
         "http://theloftbrum.co.uk/"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
-      "id": "venue-bhm-1ygxo0w",
-      "name": "Bill’s Bullring",
-      "sources": [
-        "https://bills-website.co.uk/restaurants/bullring"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
-      "id": "venue-bhm-11u02mu",
-      "name": "Mama Roux's",
-      "sources": [
-        "https://www.mamarouxs.co.uk/"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "closed, CAMRA 30 March 2025"
     },
     {
       "id": "venue-bhm-xe1x1j",
@@ -1553,7 +1545,7 @@
       "sources": [
         "https://elbuengusto.co.uk/drinks-list/"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "probably open, but its source cannot be read"
     },
     {
       "id": "venue-bhm-fuqk5p",
@@ -1561,7 +1553,7 @@
       "sources": [
         "https://www.birminghammuseums.org.uk/museum-of-the-jewellery-quarter/cafe"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "probably open, but no permitted page states its name, address and drinks"
     }
   ],
   "permissionRejected": 13,

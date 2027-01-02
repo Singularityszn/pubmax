@@ -51,15 +51,23 @@
       "id": "venue-dur-ftudml"
     },
     {
+      "name": "Remo Lounge",
+      "id": "venue-dur-1uhpfs0"
+    },
+    {
       "name": "Hotel Indigo Rotunda Bar",
       "id": "venue-dur-1yx09tz"
     },
     {
       "name": "Cast Iron Bar",
       "id": "venue-dur-ocx10"
+    },
+    {
+      "name": "Turkish Kitchen Meze & Grill",
+      "id": "venue-dur-v0muyx"
     }
   ],
-  "totalAccepted": 6,
+  "totalAccepted": 8,
   "repeats": 0,
   "duplicates": [
     {
@@ -69,24 +77,7 @@
       "matchedId": "way/433169889"
     }
   ],
-  "withdrawn": [
-    {
-      "id": "venue-dur-n4gbj0",
-      "name": "Cosy Club Durham",
-      "sources": [
-        "https://cosyclub.co.uk/location/durham/"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
-      "id": "venue-dur-v0muyx",
-      "name": "Turkish Kitchen Meze & Grill",
-      "sources": [
-        "https://www.turkishkitchendurham.co.uk/about"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
-    }
-  ],
+  "withdrawn": [],
   "permissionRejected": 0,
   "rejected": [
     {

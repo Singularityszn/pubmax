@@ -142,6 +142,75 @@
       "provider": "parallel"
     },
     {
+      "name": "Remo Lounge",
+      "kind": "bar",
+      "address": "Unit R9, The Riverwalk, Durham, DH1 4SL",
+      "postcode": "DH1 4SL",
+      "locality": "Durham",
+      "website": "https://thelounges.co.uk/remo/",
+      "lat": 54.776808,
+      "lng": -1.578695,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://thelounges.co.uk/remo/"
+      ],
+      "evidence": [
+        {
+          "url": "https://thelounges.co.uk/remo/",
+          "excerpt": "Remo Lounge in Durham | Restaurant-Bar serving food all day"
+        },
+        {
+          "url": "https://thelounges.co.uk/remo/",
+          "excerpt": "REMO LOUNGE BOOKINGS Unit R9 The Riverwalk Durham DH1 4SL"
+        }
+      ],
+      "observedAt": "2027-01-02T14:36:43.209Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/DH1%204SL",
+        "observedAt": "2026-10-04T11:17:41.735Z",
+        "postcode": "DH1 4SL",
+        "quality": 1
+      },
+      "runId": "trun_ce5fd53e0016415fb8242d40cc9c2cb4",
+      "id": "venue-dur-1uhpfs0",
+      "provider": "parallel"
+    },
+    {
+      "name": "Turkish Kitchen Meze & Grill",
+      "kind": "restaurant",
+      "address": "66 Saddler Street, Durham DH1 3NP",
+      "postcode": "DH1 3NP",
+      "locality": "Durham",
+      "website": "https://turkishkitchendurham.co.uk/",
+      "lat": 54.776419,
+      "lng": -1.575233,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://www.turkishkitchendurham.co.uk/",
+        "https://www.turkishkitchendurham.co.uk/drinks"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.turkishkitchendurham.co.uk/",
+          "excerpt": "Turkish Kitchen Meze & Grill 66 Saddler Street Durham DH1 3NP"
+        },
+        {
+          "url": "https://www.turkishkitchendurham.co.uk/drinks",
+          "excerpt": "Bar & Cellar Turkish wines, classic cocktails, spirits, beers and alcohol-free favourites."
+        }
+      ],
+      "observedAt": "2027-01-02T14:32:56.114Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/DH1%203NP",
+        "observedAt": "2026-10-04T11:18:41.307Z",
+        "postcode": "DH1 3NP",
+        "quality": 1
+      },
+      "runId": "trun_ce5fd53e0016415fbedffbe4ceba9ead",
+      "id": "venue-dur-v0muyx",
+      "provider": "parallel"
+    },
+    {
       "name": "Hotel Indigo Rotunda Bar",
       "kind": "bar",
       "address": "Hotel Indigo, 9 Old Elvet, Durham, County Durham, DH1 3HL",

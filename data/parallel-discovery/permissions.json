@@ -1,7 +1,7 @@
 {
   "meaning": "Every published venue retains only evidence URLs with recorded robots permission. Refused and unreachable URLs cannot support identity, address, coordinates or drinking evidence. checkedAt records permission checks, not venue observation dates.",
-  "checkedUrls": 239,
-  "allowedUrls": 220,
+  "checkedUrls": 249,
+  "allowedUrls": 230,
   "rejectedVenues": 17,
   "urls": [
     {
@@ -314,7 +314,7 @@
       "url": "https://camra.org.uk/pubs/place/cheadle-manchester-3560",
       "outcome": "allowed",
       "reason": "allowed",
-      "checkedAt": "2027-01-02T14:12:06.757Z"
+      "checkedAt": "2027-01-02T14:37:58.958Z"
     },
     {
       "url": "https://camra.org.uk/pubs/place/deysbrook-5115",
@@ -852,6 +852,12 @@
       "checkedAt": "2027-01-02T14:11:30.347Z"
     },
     {
+      "url": "https://thelounges.co.uk/remo/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.865Z"
+    },
+    {
       "url": "https://thelounges.co.uk/verdo",
       "outcome": "allowed",
       "reason": "allowed",
@@ -1080,6 +1086,24 @@
         }
       ],
       "checkedAt": "2026-10-05T09:24:21.495Z"
+    },
+    {
+      "url": "https://www.designmynight.com/birmingham/restaurants/birmingham-city-centre/bills-bullring",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.244Z"
+    },
+    {
+      "url": "https://www.designmynight.com/glasgow/blog/cuvee-glasgow-review",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.637Z"
+    },
+    {
+      "url": "https://www.dishcult.com/restaurant/Cuvee1",
+      "outcome": "allowed",
+      "reason": "no-rules-published",
+      "checkedAt": "2027-01-02T14:37:58.739Z"
     },
     {
       "url": "https://www.edgbastongc.co.uk/dining_at_edgbaston",
@@ -1346,6 +1370,12 @@
       "checkedAt": "2027-01-02T14:11:25.580Z"
     },
     {
+      "url": "https://www.squaremeal.co.uk/event-party-venues/sylvan_5468",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.146Z"
+    },
+    {
       "url": "https://www.squaremeal.co.uk/restaurants/la-mesa-dumbarton-road_29703",
       "outcome": "allowed",
       "reason": "allowed",
@@ -1362,6 +1392,12 @@
       "outcome": "allowed",
       "reason": "allowed",
       "checkedAt": "2027-01-02T14:11:28.672Z"
+    },
+    {
+      "url": "https://www.tagvenue.com/venues/birmingham/60738/mama-roux-s-2",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.037Z"
     },
     {
       "url": "https://www.the-oyster-club.co.uk/",
@@ -1466,16 +1502,40 @@
       "checkedAt": "2027-01-02T14:11:25.611Z"
     },
     {
+      "url": "https://www.turkishkitchendurham.co.uk/",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.378Z"
+    },
+    {
       "url": "https://www.turkishkitchendurham.co.uk/about",
       "outcome": "allowed",
       "reason": "allowed",
       "checkedAt": "2027-01-02T14:11:28.440Z"
     },
     {
+      "url": "https://www.turkishkitchendurham.co.uk/drinks",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.378Z"
+    },
+    {
       "url": "https://www.victoriasocial.uk/",
       "outcome": "allowed",
       "reason": "allowed",
       "checkedAt": "2027-01-02T14:11:29.003Z"
+    },
+    {
+      "url": "https://www.victoriasocial.uk/hyde-park",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:58.608Z"
+    },
+    {
+      "url": "https://www.visitbirmingham.com/food-and-drink/bills-restaurant-and-bar-p1360591",
+      "outcome": "allowed",
+      "reason": "allowed",
+      "checkedAt": "2027-01-02T14:37:57.929Z"
     },
     {
       "url": "https://www.visitleeds.co.uk/things-to-do/view-all/the-holbeck",

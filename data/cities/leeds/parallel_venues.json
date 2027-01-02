@@ -396,6 +396,44 @@
       "provider": "parallel"
     },
     {
+      "name": "Victoria Social",
+      "kind": "restaurant",
+      "address": "72A Victoria Road, Hyde Park, Leeds LS6 1DL",
+      "postcode": "LS6 1DL",
+      "locality": "Leeds",
+      "website": "https://www.victoriasocial.uk/",
+      "lat": 53.814645,
+      "lng": -1.573599,
+      "coordinatePrecision": "postcode-centroid",
+      "sourceUrls": [
+        "https://www.victoriasocial.uk/hyde-park"
+      ],
+      "evidence": [
+        {
+          "url": "https://www.victoriasocial.uk/hyde-park",
+          "excerpt": "Welcome to Victoria Social Hyde Park"
+        },
+        {
+          "url": "https://www.victoriasocial.uk/hyde-park",
+          "excerpt": "Find Us 72A Victoria Road, Hyde Park, Leeds. LS6 1DL"
+        },
+        {
+          "url": "https://www.victoriasocial.uk/hyde-park",
+          "excerpt": "2 for 1 Cocktails All Day Everyday"
+        }
+      ],
+      "observedAt": "2027-01-02T14:32:58.997Z",
+      "geocode": {
+        "url": "https://api.postcodes.io/postcodes/LS6%201DL",
+        "observedAt": "2026-10-04T11:28:12.882Z",
+        "postcode": "LS6 1DL",
+        "quality": 1
+      },
+      "runId": "trun_ce5fd53e0016415f95251ea67f68ab1c",
+      "id": "venue-lds-1f22t9c",
+      "provider": "parallel"
+    },
+    {
       "name": "Kesar Restaurant & Bar",
       "kind": "restaurant",
       "address": "142 Cardigan Road, Leeds LS6 1LU",

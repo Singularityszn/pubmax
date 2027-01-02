@@ -748,6 +748,10 @@
       "id": "venue-glw-1v8x3ko"
     },
     {
+      "name": "Sylvan",
+      "id": "venue-glw-81e1xe"
+    },
+    {
       "name": "The Kelvin",
       "id": "venue-glw-1vwfpmg"
     },
@@ -776,7 +780,7 @@
       "id": "venue-glw-mfbz0j"
     }
   ],
-  "totalAccepted": 15,
+  "totalAccepted": 17,
   "repeats": 4,
   "duplicates": [
     {
@@ -906,28 +910,12 @@
       ]
     },
     {
-      "id": "venue-glw-1ig1iaz",
-      "name": "Cuvée West End Bar",
-      "sources": [
-        "https://cuveeglasgow.com/west-end/"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
       "id": "venue-glw-1qot0be",
       "name": "Cask & Clyde",
       "sources": [
         "https://www.hilton.com/en/hotels/glagwdi-doubletree-glasgow-central/dining/cask-and-clyde"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
-    },
-    {
-      "id": "venue-glw-81e1xe",
-      "name": "Sylvan",
-      "sources": [
-        "https://www.sylvanglasgow.com/"
-      ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "probably open, but no permitted page states its name, address and drinks"
     },
     {
       "id": "venue-glw-2eo1ro",
@@ -935,7 +923,7 @@
       "sources": [
         "https://www.hilton.com/en/hotels/glahitw-hilton-glasgow/dining/"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "probably open, but no permitted page states its name, address and drinks"
     },
     {
       "id": "venue-glw-1dsyp0k",
@@ -943,7 +931,7 @@
       "sources": [
         "https://camra.org.uk/pubs/place/parkhead-13448"
       ],
-      "reason": "today's source no longer states its name, address and drinks"
+      "reason": "now the Prince Charlie, which the map already carries"
     }
   ],
   "permissionRejected": 3,
