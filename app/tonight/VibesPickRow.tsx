@@ -32,6 +32,7 @@ export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsO
         <h4 className="vibesRowTitle"><Link<string> href={href} prefetch={false}>{vibesListingDisplayTitle(row.title, row.startsAt ?? row.startsDate)}</Link></h4>
         <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{day ? `${day}, ` : ""}{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time not set yet"}</span></p>
         <div className="vibesMeta vibesMeta--priced"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span>{pint ? <PintPriceBadge priceGbp={pint.priceGbp} label={pint.label} venueId={row.venueId} size="compact" /> : null}</div>{distance ? <p className="vibesMeta">{distance}</p> : null}
+        {row.kind === "sport" && row.confidence === "derived" ? <p className="vibesMeta">Ask the pub if it is showing</p> : null}
       </div>
     </div>
     <div className="vibesCredits"><SourceCredit source={row.source} /><FootballDataCredit rowId={row.id} /></div>
