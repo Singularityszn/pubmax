@@ -112,10 +112,12 @@ export function onlyEuroPubs(rows: readonly UkBasePubListRow[], otherVenues = 0)
   return otherVenues === 0 && rows.length > 0 && rows.every(({ pub }) => pub.currency === "EUR");
 }
 
-export function pintOrderNote<T>(rows: readonly T[] | null | undefined, priced: (row: T) => boolean, euro: (row: T) => boolean) {
+export const NO_PINT_PRICES = "No pint prices in this view.";
+
+export function pintOrderNote<T>(rows: readonly T[] | null | undefined, priced: (row: T) => boolean, euro: (row: T) => boolean, cheapest: boolean) {
   if (!rows?.length) return null;
-  if (!rows.some(priced)) return "No pint prices in this view.";
-  return rows.some(euro) && !rows.every(euro) ? "Only pound prices are ranked." : null;
+  if (!rows.some(priced)) return NO_PINT_PRICES;
+  return cheapest && rows.some(euro) && !rows.every(euro) ? "Only pound prices are ranked." : null;
 }
 
 function comparableBasePint(pub: UkBasePub) {

@@ -21,7 +21,7 @@ import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { onlyEuroPubs, pintOrderNote, SEE_PINT_PRICE, summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
+import { NO_PINT_PRICES, onlyEuroPubs, pintOrderNote, SEE_PINT_PRICE, summarizeListGroups, VENUE_LIST_READ_FAILED } from "@/lib/mapVenueList";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
@@ -414,9 +414,9 @@ export default function MapVenueList({
     mapUnavailable,
     sortMode,
   });
-  const notice = cheapestFirst && loaded && !viewLanding && !venueDataFailed && ukBaseStatus === "ready"
+  const notice = loaded && !viewLanding && !venueDataFailed && ukBaseStatus === "ready"
     ? pintOrderNote(orderedRows, ({ rank, row }) => rank !== null || isStandaloneAmount(row.priceLabel),
-      (entry) => entry.kind === "base" && entry.row.pub.currency === "EUR") : null;
+      (entry) => entry.kind === "base" && entry.row.pub.currency === "EUR", cheapestFirst) : null;
   const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : notice ?? venueStatus;
   const emptyMessage =
     venueDataFailed && onRetryVenueData && total === 0
@@ -449,7 +449,7 @@ export default function MapVenueList({
           {model.drinkList || model.nonPintLens || zoomRequired ? null : (
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
           )}
-          {onSortModeChange && (total > 0 || ((model.drinkList || euro.limit != null) && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
+          {onSortModeChange && notice !== NO_PINT_PRICES && (total > 0 || ((model.drinkList || euro.limit != null) && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
             <div className="mapVenueListSort" role="group" aria-label="Sort the list">
               <Chip
                 aria-pressed={sortMode === "nearest"}

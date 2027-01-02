@@ -1,7 +1,7 @@
 "use client";
 
 import { DealsChip } from "@/components/map/deals/MapDeals";
-import { useMapBudget } from "@/components/map/twentyBuys/BudgetContext";
+import { useMapBudget, useShowBudgetControl } from "@/components/map/twentyBuys/BudgetContext";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useEuroLimit } from "@/components/map/usePintBudgetChoices";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -294,6 +294,7 @@ export default function MobileMapShell({
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
   const budget = useMapBudget();
+  const showBudget = useShowBudgetControl(budgetPence !== null);
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false) && !experienceFilterLabel;
   const drinkLabel = experienceFilterLabel ? "Drinks" : MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label ?? drinkLaneLabel;
 
@@ -332,7 +333,7 @@ export default function MobileMapShell({
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               )}
-              {budgetContent && (!limitedCoverage || euro) ? (
+              {budgetContent && showBudget && (!limitedCoverage || euro) ? (
                 <ExploreFilter label={`Price per drink: ${budgetLabel(budgetPence, currency)}`}
                   expanded={overlay === "budget"} pressed={budgetPence !== null} onClick={() => set("budget")}>
                   <span>{budgetLabel(budgetPence, currency)}</span>
