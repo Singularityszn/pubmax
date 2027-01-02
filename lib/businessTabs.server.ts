@@ -5,14 +5,16 @@ import { currencyForVenueId } from "@/lib/formatGbp";
 import { log } from "@/lib/log";
 import { SPIRIT_MEASURE_ML } from "@/lib/pubCosts";
 import { costsNotReady, pubCostsStore } from "@/lib/pubCostsStore";
-import { changeTab, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type RoundPrice, type Tab, type TabChange } from "@/lib/pubTabs";
+import { stockLineKey } from "@/lib/pubStock";
+import { changeTab, roundPrices, tabTotalPence, tradingNightStart, type BusinessTabs, type NotInStock, type RoundPrice, type Tab, type TabChange, type TabLine } from "@/lib/pubTabs";
 import type { PubWriter } from "@/lib/pubStaffStore";
+import { pubStockStore, stockNotReady } from "@/lib/pubStockStore";
 import { pubTabsStore, tabsNotReady } from "@/lib/pubTabsStore";
 import { tabLineChanges, tabPours, type PubRecipes } from "@/lib/tabSales";
 
 type TabWithTotal = BusinessTabs["open"][number];
 type TabOutcome =
-  | { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal }
+  | { outcome: "saved" | "repeated" | "conflict"; tab: TabWithTotal; /** Absent when nobody could tell, or the caller is not told. */ notInStock?: NotInStock[] }
   | { outcome: "missing" | "refused" }
   /** The round names a price that is not the pub's price now. Nothing was written. */
   | { outcome: "priced"; prices: RoundPrice[] };
@@ -31,6 +33,32 @@ async function pubRecipes(venueId: string): Promise<PubRecipes | null> {
   });
   if (!pours || pours.specs === null) return null;
   return { links: pours.links, specs: pours.specs, spiritMeasureMl: pours.spiritMeasureMl ?? SPIRIT_MEASURE_ML[currencyForVenueId(venueId)] };
+}
+
+/** The pub's stock list. Null when it cannot be read, which is not a pub with no list. Before migration 0333 there is none. */
+async function stockKeys(venueId: string): Promise<Set<string> | null> {
+  const lines = await pubStockStore().read(venueId).catch((error: unknown) => {
+    if (stockNotReady(error)) return [];
+    log("error", "business.tab_stock_read_failed", { error: error instanceof Error ? error.message : String(error) });
+    return null;
+  });
+  return lines && new Set(lines.map((line) => stockLineKey(line.name, line.pack)));
+}
+
+/** The drinks that take nothing off the stock of a pub that keeps a stock list. */
+function takesNoStock(fields: readonly string[], recipes: PubRecipes, stock: ReadonlySet<string>): NotInStock[] {
+  if (stock.size === 0) return [];
+  return [...new Set(fields)].flatMap((field): NotInStock[] => {
+    const pours = tabPours([{ field, unitPence: 0, was: 0, now: 1 }], recipes);
+    if (pours.length === 0) return [{ field, why: "no_cost" }];
+    return pours.some((pour) => stock.has(pour.product)) ? [] : [{ field, why: "no_line" }];
+  });
+}
+
+/** Which of these drinks a round would still take off no stock. Null when it cannot be worked out. */
+export async function drinksNotInStock(venueId: string, fields: readonly string[]): Promise<NotInStock[] | null> {
+  const [recipes, stock] = await Promise.all([pubRecipes(venueId), stockKeys(venueId)]);
+  return recipes && stock && takesNoStock(fields, recipes, stock);
 }
 
 /**
@@ -69,7 +97,10 @@ export async function readBusinessTabs(venueId: string, closedToo: boolean, now:
  */
 export async function changeBusinessTab(venueId: string, accountId: PubWriter, id: string, revision: number, key: string, change: TabChange): Promise<TabOutcome> {
   const round = change.type === "add" ? change.lines : null;
-  const [listed, recipes] = round ? await Promise.all([readBusinessPrices(venueId), pubRecipes(venueId)]) : [null, null];
+  // Only the operator can link a cost or add a stock line, so staff are not told.
+  const [listed, recipes, stock] = round
+    ? await Promise.all([readBusinessPrices(venueId), pubRecipes(venueId), typeof accountId === "string" ? stockKeys(venueId) : null])
+    : [null, null, null];
   const pence = listed && new Map(listed.drinks.map((drink) => [drink.field, Math.round(drink.price * 100)]));
   let prices: RoundPrice[] = [];
   // The price is checked when the tab takes the change, so an attempt that was saved before a price moved still answers `repeated`.
@@ -80,5 +111,8 @@ export async function changeBusinessTab(venueId: string, accountId: PubWriter, i
     return next === tab || !recipes ? next : { ...next, specs: recipes.specs, pours: tabPours(tabLineChanges(tab.lines, next.lines), recipes) };
   });
   if (answer.outcome === "refused" && prices.length > 0) return { outcome: "priced", prices };
-  return "tab" in answer ? { outcome: answer.outcome, tab: withTotal(answer.tab) } : answer;
+  if (!("tab" in answer)) return answer;
+  // A repeat names them too: the first answer may never have reached the phone.
+  const notInStock = round && recipes && stock && answer.outcome !== "conflict" ? takesNoStock(round.map((line) => line.field), recipes, stock) : null;
+  return { outcome: answer.outcome, tab: withTotal(answer.tab), ...(notInStock ? { notInStock } : {}) };
 }

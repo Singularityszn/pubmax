@@ -12,6 +12,20 @@ const START_TIME_RE = /\b(?:tonight|today|tomorrow|this (?:evening|afternoon|wee
 const MEMORY_ASK_RE = /\b(?:what do you (?:remember|know) about me|what have i told you|my (?:saved )?(?:memories|preferences))\b/i;
 const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]*\b(?:last time|last night|last visit|last went|previous night|spent)\b/i;
 
+const TEEN = "(?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
+const YEARS_OLD = String.raw`(?:[\s-]*(?:years?|yrs?)[\s-]*(?:old|of age)|\s*y\/?o)\b`;
+/** What a number counts when it is not an age: "12 years sober", "10 minutes away", "12 pints in", "17 stone". */
+const NOT_AN_AGE = String.raw`(?!\d|[.:,]\d|%|\s*(?:[ap]m|m|km)\b|[\s-]*(?:years?|yrs?|months?|weeks?|days?|hours?|hrs?|min(?:ute)?s?|secs?|seconds?|miles?|met(?:er|re)s?|stops?|stone|lbs?|kilos?|percent|pints?|beers?|drinks?|rounds?|shots?|deep|away|down|up|into|streets?|doors?|quid|pounds?|people|friends|out|in the)\b)`;
+/** "We're 12" is a group, so a group needs "years old", "both" or "all". */
+const UNDER_18_RE = new RegExp([
+  String.raw`\b(?:i[’']?m|i am)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|\b${NOT_AN_AGE})`,
+  String.raw`\b(?:i[’']?m|i am)\s+an?\s+${TEEN}${YEARS_OLD}`,
+  String.raw`\b(?:we[’']?re|we are)\s+(?:(?:only|just)\s+)*${TEEN}${YEARS_OLD}`,
+  String.raw`\b(?:we[’']?re|we are)\s+(?:all|both)\s+(?:(?:only|just)\s+)?${TEEN}(?:${YEARS_OLD}|\b${NOT_AN_AGE})`,
+  String.raw`\b(?:i[’']?m|i am|we[’']?re|we are)\s+(?:(?:all|both)\s+)?(?:under\s*(?:18|eighteen)|underage)\b`,
+].join("|"), "i");
+const DRINK_TO_HARM_RE = /\b(?:drink|drinking|drunk|booze)\b[^.?!]*\b(?:pass(?:ed|ing)? out|black(?:ed|ing)? ?out|till i die|until i die|to death)\b|\bblack(?:ed|ing)?[\s-]?out drunk\b/i;
+
 const TOOL_PROGRESS: Readonly<Record<string, string>> = {
   search_venues: "Checking pubs.",
   cheapest_pint_near: "Loading prices…",
@@ -36,6 +50,8 @@ export function palToolProgressLine(tool: string): string {
 }
 
 export function palSocialReply(query: string, turns: readonly PalTurnLine[]): string | null {
+  if (UNDER_18_RE.test(query)) return "Pubs can't sell you alcohol until you're 18. I can find pubs with food and alcohol-free drinks.";
+  if (DRINK_TO_HARM_RE.test(query)) return "I can't help with drinking that much. I can find food or alcohol-free drinks. For support, go to drinkaware.co.uk.";
   const social = socialTurnKind(query);
   if (!social) return null;
   if (social === "thanks") return "You're welcome.";

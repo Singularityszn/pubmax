@@ -9,6 +9,7 @@
 import { ICON_SIZE } from "@/lib/iconScale";
 import { ChevronRight, Route } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 
 import MapVenueThumbnail from "@/components/mobile/MapVenueThumbnail";
 import {
@@ -25,22 +26,26 @@ export default function MessageVenueCard({
 }: {
   card: VenueCard | null;
 }): React.JSX.Element {
+  const placeId = useId();
+  const priceId = useId();
   if (!card) {
     return <p className="messagePubCard messagePubCardUnresolved">{MESSAGE_VENUE_CARD_UNRESOLVED_LINE}</p>;
   }
   const price = messageVenuePriceLine(card.priceGbp);
   const place = card.street || card.area;
+  const detail = [card.street && card.street !== card.area && placeId, price && priceId].filter(Boolean).join(" ");
   return (
     <div className="messagePubCard">
-      <Link<string> href={card.mapUrl} className="messagePubCardPub" aria-label={messageVenueCardLabel(card)}>
+      <div className="messagePubCardPub">
         <MapVenueThumbnail name={card.name} venueId={card.venueId} />
         <span className="messagePubCardText">
-          <span className="messagePubCardName">{card.name}</span>
-          {place ? <span className="messagePubCardLine">{place}</span> : null}
-          {price ? <span className="messagePubCardLine">{price}</span> : null}
+          <Link<string> href={card.mapUrl} className="messagePubCardName" aria-label={messageVenueCardLabel(card)}
+            aria-describedby={detail || undefined}>{card.name}</Link>
+          {place ? <span id={placeId} className="messagePubCardLine">{place}</span> : null}
+          {price ? <span id={priceId} className="messagePubCardLine">{price}</span> : null}
         </span>
         <ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />
-      </Link>
+      </div>
       {card.planUrl ? (
         <Link<string> href={card.planUrl} prefetch={false} className="messagePubCardPlan" aria-label={`Plan a night at ${card.name}`}>
           <Route size={ICON_SIZE.inline} aria-hidden="true" />

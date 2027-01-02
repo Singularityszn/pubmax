@@ -156,7 +156,7 @@ export const memoryVenueOperatorStore: VenueOperatorStore = {
     if (state === "verified" && reviewerId === hit.accountId) return false;
     hit.verificationState = state;
     hit.reviewedAt = new Date().toISOString();
-    if (note) hit.reviewerNote = note;
+    hit.reviewerNote = note || undefined;
     return true;
   },
 };
@@ -355,7 +355,8 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
           .update({
             verification_state: state,
             reviewed_at: new Date().toISOString(),
-            ...(note ? { reviewer_note: note } : {}),
+            // The note belongs to this decision. An older one must never read as the reason for it.
+            reviewer_note: note || null,
           })
           .eq("id", id)
           .eq("created_at", createdAt)

@@ -8,6 +8,8 @@ import {
 import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
+import { isBusinessPath } from "@/lib/businessRoute";
+import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import {
   deviceAccountOwner,
   emitDeviceIdentityChanged,
@@ -181,9 +183,11 @@ export async function handleClaimRouteAfterSignIn(
     if (planActionDefersHandleClaim(safeSessionStorage(), userId)) return null;
     const section = safePubSectionReturnTo(`${landed.pathname}${landed.search}${landed.hash}`);
     if (landed.hash && !section) return null;
-    if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
+    // A pub owner claims a pub, not a handle.
+    if (landed.pathname === HANDLE_CLAIM_NEXT || isBusinessPath(landed.pathname)) return null;
     const destination = `${landed.pathname}${landed.search}`;
     returnTo = section
+      ?? safeInviteReturnTo(destination)
       ?? safePintDropDoorReturnTo(destination)
       ?? safePriceContributionReturnTo(destination)
       ?? safePriceAlertReturnTo(destination)

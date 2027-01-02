@@ -8,6 +8,7 @@ import { pubPlacePhoto } from "@/components/listing/placePhotoRules";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import PlanInviteCard from "./PlanInviteCard";
 import { inviteDetails } from "@/lib/planInviteDetails";
+import { nightTakesNoReplies } from "@/lib/planNightOver.server";
 
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
@@ -229,12 +230,13 @@ export default async function PlanInvitePage({ params }: PageProps) {
       </>
     );
   }
-  const [stops, rsvp, cover] = await Promise.all([
+  const [stops, rsvp, cover, over] = await Promise.all([
     loadInviteStops(state.stops, state.context),
     loadReplies(lookup.planId),
     readPlanCover(lookup.planId, { inviteToken: token }),
+    nightTakesNoReplies(state),
   ]);
-  const initial = inviteDetails(state, stops, "initial");
+  const initial = { ...inviteDetails(state, stops, "initial"), over: over !== false };
   const meet = stops.find((stop) => stop.position === initial.meetingPosition);
 
   return (

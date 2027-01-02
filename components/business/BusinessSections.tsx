@@ -49,6 +49,7 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
   const [setup, setSetup] = useState(false);
   const [section, setSection] = useState(namedSection);
   const [stockAsk, setStockAsk] = useState<StockAsk>({ id: null, turn: 0 });
+  const [costsAsk, setCostsAsk] = useState(0);
   const inbox = useTableInbox(pub.venueId);
   const offers = useBusinessRead<PubGuestRewards>(`/api/pub-rewards?venueId=${encodeURIComponent(pub.venueId)}`, null);
   // The address keeps the section, so a reload opens the same one. A section is not a step back.
@@ -90,14 +91,18 @@ export default function BusinessSections({ pub, pubs, scanned, onChoose }: {
         {/* A section keeps what was typed in it, and a guest code keeps its attempt, while another is open. */}
         <PubPricesProvider venueId={pub.venueId}>
           <TabsContent value="tonight" keepMounted>
-            <Tonight pub={pub} shown={section === "tonight"} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} onPrices={() => open("prices")}
+            <Tonight pub={pub} shown={section === "tonight"} inbox={inbox} scanned={scanned} takesCodes={Boolean(scanned || offers.data?.rewards.length)} codesAnswered={offers.at > 0} onPrices={() => open("prices")}
+              onCosts={() => {
+                open("prices");
+                setCostsAsk((turn) => turn + 1);
+              }}
               onStock={(id) => {
                 setSetup(false);
                 open("stock");
                 setStockAsk((held) => ({ id, turn: held.turn + 1 }));
               }} />
           </TabsContent>
-          <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} shown={section === "prices"} /></TabsContent>
+          <TabsContent value="prices" keepMounted><Prices venueId={pub.venueId} shown={section === "prices"} costsAsk={costsAsk} /></TabsContent>
         </PubPricesProvider>
         <TabsContent value="stock" keepMounted><Stock venueId={pub.venueId} pubName={pub.name} ask={stockAsk} active={section === "stock"}
           setup={setup && section === "stock" ? { onClose: () => setSetup(false), onCosts: () => open("prices") } : undefined} /></TabsContent>

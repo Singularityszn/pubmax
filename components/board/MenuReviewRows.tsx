@@ -21,7 +21,7 @@ export default function MenuReviewRows({ rows, busy, update }: {
         <details className="boardReaderEdit">
           <summary aria-label={`Edit ${row.name || "drink"}`}>Edit</summary>
         <fieldset className="boardReaderFields" disabled={!row.ticked || busy}>
-          <legend className="srOnly">Edit {row.name || "drink"}</legend>
+          <legend className="sr-only">Edit {row.name || "drink"}</legend>
           <label>Drink
             <input value={row.name} maxLength={80} onChange={(e) => update(row.id, { name: e.target.value })} />
           </label>

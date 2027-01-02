@@ -718,6 +718,8 @@
     min-width: 0;
   }
 
+  .pubVisit:not(:has(> .pubPage__lead)) > .pubPage__rest { grid-column: 1 / -1; }
+
   .pubPage__lead > .pubPage__hero {
     grid-area: auto;
     aspect-ratio: 16 / 9;
