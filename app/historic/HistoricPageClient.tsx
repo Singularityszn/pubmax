@@ -19,6 +19,7 @@
 // the one primary action and a crawl is the quiet way onward.
 
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 
 import DesktopRail from "@/components/desktop/DesktopRail";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -203,7 +204,7 @@ export default function HistoricPageClient({
             <DataCreditsLink className="historicCreditsLink" />
           </>
         }
-        primary={<Link prefetch={false} href="/map">Open the map</Link>}
+        primary={<PendingLink href="/map">Open the map</PendingLink>}
         secondary={<Link href="/crawls">See crawl routes</Link>}
       >
         {totalPubs === 0 ? (

@@ -35,6 +35,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
 }));
 

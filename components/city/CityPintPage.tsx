@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PendingLink from "@/components/nav/PendingLink";
 import { notFound } from "next/navigation";
 
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
@@ -107,7 +108,7 @@ export default async function CityPintPage(props: CityPintParams) {
         }
         title={cityLandingTitle(landing)}
         answer={<AreaPintAnswer landing={landing} />}
-        primary={<Link<string> prefetch={false} href={mapHref}>Open {landing.areaName} on the map</Link>}
+        primary={<PendingLink href={mapHref}>Open {landing.areaName} on the map</PendingLink>}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="city-price-heading">
           <div className="drinkBrandDirectory__sectionHead">

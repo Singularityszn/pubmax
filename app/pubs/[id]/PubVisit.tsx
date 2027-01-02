@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import VenueImage from "@/components/media/VenueImage";
+import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 import PlanDoorLink from "@/components/plan/PlanDoorLink";
 import MeetHereTonight from "@/components/pubs/MeetHereTonight";
 import { Button } from "@/components/ui/button";
@@ -47,10 +48,11 @@ export default function PubVisit({ venue, area = venueAreaLabel(venue), mapHref,
   const map = (
     <div className="pubPage__map" data-primary-action={planHref ? undefined : ""}>
       <Button asChild size="large" variant={planHref ? "secondary" : "primary"}>
-        <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+        <Link<string> className="navPendingLink" data-pub-action="map" href={mapHref} prefetch={false}>
           {planHref ? <Map aria-hidden="true" size={ICON_SIZE.control} /> : null}
           <span className="pubPage__mapDefault">{planHref ? "Open map" : "Open on the map"}</span>
           <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+          <NavPendingIndicator announce={false} />
         </Link>
       </Button>
     </div>
