@@ -26,6 +26,7 @@ import {
   captureAccountAuth,
   type AccountAuthSnapshot,
 } from "@/lib/accountBoundFetch";
+import { deferPasswordPrompt } from "@/lib/passwordPromptVisit";
 import { trackEvent } from "@/lib/analytics";
 import {
   checkAccountHandleAvailability,
@@ -510,6 +511,7 @@ function AccountOnboardingForUser({
         } catch {
           // Account ownership is durable even when browser storage is blocked.
         }
+        deferPasswordPrompt(auth.userId);
         emitIdentityHandleChanged({ ownerId: auth.userId, handle: claimed });
         const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
         const destination = accountClaimReturnToFromUrl(currentUrl) ?? currentUrl;

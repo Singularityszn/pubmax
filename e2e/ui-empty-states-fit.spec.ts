@@ -60,14 +60,14 @@ test.describe("UI empty states and layout fit", () => {
         );
       }, { id: planId, start: planStart, ownerId: host.userId });
       await page.goto("/tonight");
-      await page.getByRole("dialog", { name: "Add a password?", exact: true })
-        .getByRole("button", { name: "No thanks", exact: true }).click();
       // No floating Create rides over the plan (it left with the five-tab dock,
       // 1 Nov 2026), so the body's foot is the tab bar's lane alone, with the
       // panel open or closed.
       await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
       const showPlan = page.getByRole("button", { name: "Show tonight's plan" });
       await expect(showPlan).toBeVisible();
+      // Optional questions keep off the Night card.
+      await expect(page.getByRole("dialog", { name: "Add a password?", exact: true })).toHaveCount(0);
       const padding = () => page.evaluate(() =>
         Number.parseFloat(getComputedStyle(document.body).paddingBottom),
       );

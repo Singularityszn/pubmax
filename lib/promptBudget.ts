@@ -11,6 +11,7 @@
 // single sitting only ever sees one prompt. SSR-safe and private-mode-safe:
 // unavailable storage never blocks an otherwise eligible prompt.
 
+import { isPlanOrInvite } from "@/lib/planPrompt";
 import { MOBILE_MAX_WIDTH } from "@/lib/breakpoints";
 import {
   getMapLocationControlAvailable,
@@ -139,8 +140,8 @@ export function releasePromptBudget(surface: PromptSurface, storage?: Storage | 
 
 /**
  * Whether the page at `pathname` owns the foot of the screen at `viewportWidth`:
- * the map family and the Plan composer at phone width, plus conversations
- * and saved Plans at every width. A repeat uses the same path as its Plan.
+ * the map family at phone width, plus conversations,
+ * invites and Plans at every width. A repeat uses the same path as its Plan.
  * A pathname we cannot read answers false, as does every other route.
  */
 export function routeOwnsScreenFoot(
@@ -149,9 +150,9 @@ export function routeOwnsScreenFoot(
 ): boolean {
   if (typeof pathname !== "string") return false;
   const path = (pathname.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
-  if (path.startsWith("/messages/") || path.startsWith("/plan/")) return true;
+  if (path.startsWith("/messages/") || isPlanOrInvite(path)) return true;
   if (!(viewportWidth <= MOBILE_MAX_WIDTH)) return false;
-  return path === "/map" || path.startsWith("/map/") || path === "/plan";
+  return path === "/map" || path.startsWith("/map/");
 }
 
 /**

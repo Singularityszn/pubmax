@@ -116,8 +116,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
     const join = guest.getByRole("button", { name: "Join", exact: true });
     await expect(join).toBeVisible();
     await expect(guest.locator("main")).not.toContainText(venueName);
-    const decline = guest.getByRole("button", { name: "No thanks", exact: true });
-    if (await decline.isVisible()) await decline.click();
     await expect(guest.getByText(`Joining as @${mate}`, { exact: true })).toBeVisible();
     const openedAt = await guest.evaluate(() => performance.timeOrigin);
     await join.click();

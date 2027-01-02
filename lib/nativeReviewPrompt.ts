@@ -32,6 +32,7 @@
 // 4. IT NEVER GATES THE ACTION. Every path resolves, nothing awaits it before
 //    a receipt prints, and off the shell it sends nothing at all.
 
+import { isPlanOrInvite, nightPanel } from "@/lib/planPrompt";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
@@ -235,6 +236,12 @@ export async function recordKeptAction(
     // nothing is spent and a later kept action may still ask.
     askInFlight = false;
     return "unavailable";
+  }
+
+  // The plan may have opened while the native plugin was loading.
+  if (typeof document !== "undefined" && (isPlanOrInvite(document.location.pathname) || nightPanel())) {
+    askInFlight = false;
+    return "skipped";
   }
 
   // Marked BEFORE the call, not after: the request is what spends the quota,
