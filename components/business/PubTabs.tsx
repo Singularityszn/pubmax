@@ -60,7 +60,7 @@ function useKeptFocus(within: React.RefObject<HTMLElement | null>, fallback: Rea
 }
 
 /** What each table and the bar has ordered. Operators and staff see only open tabs here. */
-export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, handle, onChanged }: {
+export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, handle, onChanged, onAnswered }: {
   venueId: string;
   /** False while another section of the page is open. Nothing is read then. */
   shown: boolean;
@@ -73,11 +73,20 @@ export default function PubTabs({ venueId, shown, onPrices, onCosts, onStock, ha
   handle: React.Ref<TabsHandle>;
   /** A change to a tab was saved. */
   onChanged: () => void;
+  /** The first read of the tabs ended, with the tabs or without. */
+  onAnswered?: () => void;
 }) {
   const board = usePubTabs(venueId, shown, onChanged);
-  // A pub with no tabs table yet has no tabs to show, and neither has a first read that is still out.
-  if (!onPrices && board.failed) return <p role="alert">We couldn&apos;t check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
-  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={onStock} handle={handle} /> : !onPrices ? <p role="status">{board.waiting ? "Opening tabs…" : "Tabs are not ready yet."}</p> : null;
+  const answered = !board.waiting || board.failed;
+  useLayoutEffect(() => { if (answered) onAnswered?.(); }, [answered, onAnswered]);
+  if (board.failed && (!onPrices || board.waiting)) return <p role="alert">We couldn&apos;t check your tabs. <button type="button" className="businessLink" onClick={board.refresh}>Try again</button></p>;
+  return board.tabs ? <TabsBoard board={board} tabs={board.tabs} shown={shown} onPrices={onPrices} onCosts={onCosts} onStock={onStock} handle={handle} /> : board.waiting ? (
+    // The rest of Tonight sits under the tabs, so the wait keeps their place.
+    <section className="businessTabs businessTabsWait" aria-labelledby="business-tabs">
+      <h2 id="business-tabs">Tabs</h2>
+      <p role="status">Opening tabs…</p>
+    </section>
+  ) : !onPrices ? <p role="status">Tabs are not ready yet.</p> : null;
 }
 
 function TabsBoard({ board, tabs, shown, onPrices, onCosts, onStock, handle }: { board: Board; tabs: NonNullable<Board["tabs"]>; shown: boolean; onPrices?: () => void; onCosts?: () => void; onStock?: () => void; handle: React.Ref<TabsHandle> }) {

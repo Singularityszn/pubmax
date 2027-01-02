@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-26T06:56:45.047Z",
+  "readAt": "2026-12-31T17:17:43.432Z",
   "counts": {
-    "pagesRead": 459,
-    "pricedPages": 123,
+    "pagesRead": 460,
+    "pricedPages": 124,
     "droppedUnnamed": 0,
-    "rows": 357
+    "rows": 358
   },
   "rows": [
     {
@@ -3446,6 +3446,15 @@
       "servingSize": "125ml",
       "priceGbp": 5.8,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w219045183",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-raglan--w219045183",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-30"
     }
   ]
 }

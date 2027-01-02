@@ -164,6 +164,60 @@ function keepUrbanRating(row: UkPriceBundleRow) {
   row.pintRatingCopies = [{ id, name }];
 }
 
+// Two passes over the Clifden menu put the serving in different fields.
+// The retired IDs below stay readable only on the same recorded serving.
+const clifdenRatings = new Map<string, readonly [price: number, id: string, name: string]>([
+  ["alcohol-free:pint:Guinness 0.0", [6.5, "drink-1pi8adb", "Guinness 0.0(Pint)"]],
+  ["alcohol-free:half-pint:Guinness 0.0", [4.4, "drink-17wdxnm", "Guinness 0.0(Glass)"]],
+  ["alcohol-free:bottle:Heineken 0.0", [6, "drink-1m9bqtf", "Heineken 0.0(Bottle)"]],
+  ["alcohol-free:bottle:Peroni 0.0", [6.4, "drink-1gwn33d", "Peroni 0.0(Bottle)"]],
+  ["beer:half-pint:Asahi", [4.9, "drink-item-c343829e99fcc47e", "Asahi(Glass)"]],
+  ["beer:half-pint:Carlsberg", [4.5, "drink-item-4906f12b180ec30b", "Carlsberg(Glass)"]],
+  ["beer:half-pint:Galway Hooker", [4.7, "drink-item-6e71d04f08f84faf", "Galway Hooker(Glass)"]],
+  ["beer:half-pint:Guinness", [4.5, "drink-item-2478e4841be701e4", "Guinness(Glass)"]],
+  ["beer:half-pint:Peroni", [5, "drink-item-9867dbd16170ed31", "Peroni(Glass)"]],
+  ["beer:half-pint:Smithwick's", [4.5, "drink-item-2c6ecdd6a1a2e3b6", "Smithwicks(Glass)"]],
+  ["beer:bottle:Birra Moretti", [6.4, "drink-item-c20dc3ea4d7a93ca", "Moretti"]],
+  ["beer:pint:Asahi(Pint)", [8.2, "drink-item-26a60c9b2a798efb", "Asahi"]],
+  ["beer:pint:Carlsberg(Pint)", [6.6, "drink-item-b6be2776e683f5d6", "Carlsberg"]],
+  ["beer:pint:Galway Hooker(Pint)", [7.5, "drink-item-3e0c0a629a5342c2", "Galway Hooker"]],
+  ["beer:pint:Guinness(Pint)", [6.5, "drink-item-460d14318ec41911", "Guinness"]],
+  ["beer:pint:Peroni(Pint)", [7.9, "drink-item-8e4ad264ee43fdc4", "Peroni"]],
+  ["beer:pint:Smithwicks(Pint)", [6.5, "drink-item-efedbc0c848a3e6c", "Smithwick's"]],
+]);
+
+function keepEarlierIrishRatings(row: UkPriceBundleRow) {
+  if (row.lane !== "site-harvest" || row.standing !== "listed" || row.priceColumn !== undefined || row.assumedPint) return;
+  if (row.venueId === "venue-ie-n10601110758" && row.publisher === "cafeenseine.ie" &&
+      row.sourceUrl === "https://www.cafeenseine.ie/menus/" && row.observedAt === "2026-12-25T14:35:20.207Z" &&
+      row.category === "cocktail" && row.drinkLabel === "Biscoff & Barrell" && row.priceGbp === 15 &&
+      row.menuOnly && row.servingSize === "Not stated") {
+    // Lunch and dinner list this dessert cocktail with different spellings.
+    row.pintRatingCopies = [
+      { id: "drink-da3xrn", name: "Biscoff & Barrell" },
+      { id: "drink-tajy34", name: "Biscoff and Barrell" },
+    ];
+    return;
+  }
+  const prior = clifdenOriginal(row);
+  if (prior) row.pintRatingCopies = [{ id: prior[1], name: prior[2] }];
+}
+
+function clifdenOriginal(row: UkPriceBundleRow) {
+  if (row.venueId !== "venue-ie-n1809978651" || row.publisher !== "guysbarclifden.com" ||
+      row.lane !== "site-harvest" || row.standing !== "listed" || row.priceColumn !== undefined || row.assumedPint ||
+      row.sourceUrl !== "https://guysbarclifden.com/drinks-menu" || row.menuOnly) return;
+  const date = row.category === "beer" && row.servingSize === "pint" ? "2026-12-25T14:49:09.096Z" : "2026-12-25";
+  if (row.observedAt !== date) return;
+  const prior = clifdenRatings.get(`${row.category}:${row.servingSize}:${row.drinkLabel}`);
+  return prior && prior[0] === row.priceGbp ? prior : undefined;
+}
+
+// A separate report may use the plain name from the second copy of the same pint.
+export function earlierIrishPintLabel(row: UkPriceBundleRow) {
+  if (row.category === "beer" && row.servingSize === "pint") return clifdenOriginal(row)?.[2];
+}
+
 /** Resolve matching servings for a single printed item. Keep the original receipts on disk. */
 export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPriceBundleRow[]> {
   const byVenue = new Map<string, UkPriceBundleRow[]>();
@@ -177,6 +231,7 @@ export function irishPricesByVenue(entries: Iterable<unknown>): Map<string, UkPr
     byVenue.set(row.venueId, rows);
     keepUrbanRating(row);
     keepFitzgeraldRating(row);
+    keepEarlierIrishRatings(row);
     if (!row.drinkLabel || row.drinkLabel.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX ||
         !isPrintedPintSize(row.servingSize)) continue;
     if (row.venueId === "venue-ie-r14462907" && row.lane === "site-harvest" &&
