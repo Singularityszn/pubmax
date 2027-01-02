@@ -58,6 +58,7 @@ export async function landmarkPubs(landmark: Landmark, merged?: readonly Venue[]
     if (found.length >= ENOUGH_PUBS) break;
   }
   const lead = found[0];
+  const shown = found.toSorted((a, b) => a.distanceMetres - b.distanceMetres).slice(0, SHOWN_PUBS);
   const place = landmarkPlaceName(landmark);
   const km = radius / 1000;
   const cheapest = lead ? cheapestAnswer(`pint within ${km} km of ${place}`, {
@@ -70,9 +71,9 @@ export async function landmarkPubs(landmark: Landmark, merged?: readonly Venue[]
     place,
     km,
     total: found.length,
-    pubs: found.toSorted((a, b) => a.distanceMetres - b.distanceMetres).slice(0, SHOWN_PUBS),
+    pubs: shown,
     lead: lead ? { price: lead.price, venueId: lead.venue.id } : null,
-    newestRead: newestReadDate(found.map(({ evidence }) => evidence?.observedAt), now),
+    newestRead: newestReadDate([...shown, lead].map((pub) => pub?.evidence?.observedAt), now),
     cheapest,
   };
 }
