@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { warnOfLiveSharesLeft } from "@/lib/liveLocationDeparture";
 import { liveShareSnapshot, liveSharesLeftLive, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 const SEAT = { planId: "11111111-1111-4111-8111-111111111111", via: "plan" as const };
@@ -62,6 +63,20 @@ describe("the note of a running share", () => {
       setProviderIdentity("supabase", `tab-${warnings}-b`);
       expect(liveSharesLeftLive()).toHaveLength(warnings);
     }
+  });
+
+  it("writes the warning on a full device once the note has gone", () => {
+    const note = JSON.stringify([{ planId: SEAT.planId, via: "plan", stopAsked: true, held: true, endsAt: new Date(Date.now() + 60_000).toISOString() }]);
+    const stored = new Map([["pubmax_live_share", note]]);
+    warnOfLiveSharesLeft({
+      getItem: (key) => stored.get(key) ?? null,
+      removeItem: (key) => { stored.delete(key); },
+      setItem: (key, value) => {
+        if (stored.has("pubmax_live_share")) throw new DOMException("full", "QuotaExceededError");
+        stored.set(key, value);
+      },
+    });
+    expect(stored.get("pubmax_live_share_left")).toContain(SEAT.planId);
   });
 
   it("keeps a new account's share when the last account's warning runs out", async () => {

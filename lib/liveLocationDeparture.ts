@@ -40,13 +40,20 @@ export async function stopLiveLocationBeforeAccountDeparture(): Promise<void> {
 }
 
 /** The account's notes are about to go. Any left here had no confirmed Stop, so the warning takes its place. */
-export function warnOfLiveSharesLeft(local: Pick<Storage, "getItem" | "setItem"> | null): void {
+export function warnOfLiveSharesLeft(local: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null): void {
   const notes = safeStorageGet(local, LIVE_SHARE_MARK_KEY);
   if (!local || !notes) return;
   try {
     const rows = [LEFT_LIVE_KEY, LIVE_SHARE_MARK_KEY].flatMap((key) => JSON.parse(safeStorageGet(local, key) ?? "[]") as { planId: string; endsAt: string }[]);
     const left = new Map(rows.map(({ planId, endsAt }) => [planId, { planId, endsAt }]));
-    local.setItem(LEFT_LIVE_KEY, JSON.stringify([...left.values()]));
+    const warning = JSON.stringify([...left.values()]);
+    try {
+      local.setItem(LEFT_LIVE_KEY, warning);
+    } catch {
+      // A full device has room for the warning once the longer note is gone.
+      local.removeItem(LIVE_SHARE_MARK_KEY);
+      local.setItem(LEFT_LIVE_KEY, warning);
+    }
   } catch {
     return;
   }
