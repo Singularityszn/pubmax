@@ -244,6 +244,7 @@
   --font-display-held: "Bricolage Grotesque Fallback", var(--font-system);
   --font-body-held: "Plus Jakarta Sans Fallback", var(--font-system);
   --font-display: "Bricolage Grotesque", var(--font-display-held);
+  --font-home-heading: "Bricolage Grotesque Home", var(--font-display-held);
   --font-body: "Plus Jakarta Sans", var(--font-body-held);
   --font-data: var(--font-body);
   --serif: var(--font-display);

@@ -18,10 +18,10 @@ import { homeJsonLd } from "@/lib/siteJsonLd";
 // and so previews this head. The description also appears on the share card.
 const HOME_CARD_URL = "/api/home-card?v=uk-ie-20261230";
 
-// The one page that fetches its heading face early, so a first visit shows it.
-// The query leaves out phones, which public/theme-init.js sends on to the map.
+// Match the coarse-pointer redirect in public/theme-init.js before downloading the home headline.
 const HEADING_FACE = new URL("./_fonts/BricolageGrotesque-latin-wght-200-800.woff2", import.meta.url).toString();
-const HEADING_FACE_SCREENS = "(min-width: 768px) and (min-height: 500px)";
+const HEADING_FACE_SCREENS =
+  "(min-width: 768px) and (min-height: 500px) and ((pointer: fine) or (pointer: none) or (min-height: 768px))";
 
 // The homepage owns its title, description, canonical URL and share card.
 //
