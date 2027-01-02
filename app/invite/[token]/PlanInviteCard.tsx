@@ -130,6 +130,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
             ) : null}
             {canAddToCalendar ? (
               <PlanInviteCalendar
+                token={token}
                 startTime={plan.startTime}
                 durationMinutes={plan.event?.duration}
                 plan={{

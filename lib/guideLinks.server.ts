@@ -4,6 +4,7 @@ import { readBuildPack } from "@/lib/buildPack.server";
 import type { CityId } from "@/lib/cities";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { loadDrinkCategoryLandings } from "@/lib/drinkCategoryLanding.server";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
 import { REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPriceWindow";
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
@@ -27,14 +28,17 @@ type GuideRegion = {
 
 type GuideLinks = {
   drinks: { slug: string; brandLabel: string }[];
+  /** London pages for a drink that is not a pint. */
+  otherDrinks: { slug: string; label: string }[];
   regions: GuideRegion[];
   /** The pubs of `GUIDE_ZERO_DRINKS` whose menu lists the drink. */
   zeroDrinkPubs: string[];
 };
 
 async function readGuideLinks(): Promise<GuideLinks> {
-  const [drinks, regions, cityPages, zeroDrinkPubs] = await Promise.all([
+  const [drinks, otherDrinks, regions, cityPages, zeroDrinkPubs] = await Promise.all([
     loadDrinkBrandLandings(),
+    loadDrinkCategoryLandings(),
     loadRegionalPubPints(),
     loadCityPages().catch(() => null),
     Promise.all(Object.values(GUIDE_ZERO_DRINKS).map(async ({ id, drink, source }) => {
@@ -46,6 +50,7 @@ async function readGuideLinks(): Promise<GuideLinks> {
   ]);
   return {
     drinks: drinks.map(({ slug, brandLabel }) => ({ slug, brandLabel })),
+    otherDrinks: otherDrinks.map(({ page }) => ({ slug: page.slug, label: page.label })),
     regions: (regions ?? []).map(({ city, displayName, pubs }) => ({
       city, displayName, hasPage: cityPages && cityPages.has(city),
       pubs: pubs.map(({ id, name, observedOn }) => ({ id, name, observedOn })),

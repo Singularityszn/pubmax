@@ -12,6 +12,19 @@
   border: 1px solid var(--line);
 }
 
+/* On a phone the first pubs stay in sight under the photo. */
+@media (max-width: 640px) {
+  .landmarkChapterPhoto {
+    height: 220px;
+  }
+}
+
+/* The cheapest pub, linked inside the answer sentence. */
+.landmarkChapterPage p a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 figure.landmarkChapterPhoto {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -92,13 +105,23 @@ figure.landmarkChapterPhoto {
   color: var(--ink-soft);
 }
 
+.landmarkChapterSection {
+  margin-top: 24px;
+}
+
 .landmarkChapterFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
   margin-top: 28px;
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
 .landmarkChapterFoot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink);
   font-weight: 600;
   text-underline-offset: 3px;

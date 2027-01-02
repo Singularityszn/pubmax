@@ -330,6 +330,38 @@ it("ignores an old account's late response and retains only the new account's hi
   } });
 });
 
+async function openAnotherDraft(question: string) {
+  await act(async () => {
+    window.history.pushState({}, "", `/pal/chat#draft=${encodeURIComponent(question)}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+it("keeps a shared question unsent and does not replay it when the account changes", async () => {
+  const question = "The Blackfriar. Live music near Blackfriars?";
+  window.history.replaceState({}, "", `/pal/chat?ask=another#draft=${encodeURIComponent(question)}`);
+  try {
+    await act(async () => { root.unmount(); root = createRoot(container); });
+    vi.mocked(fetch).mockClear();
+    await renderAccount("account-a");
+    const field = container.querySelector<HTMLTextAreaElement>(".palChatInput")!;
+    expect(field.value).toBe(question);
+    expect(field.disabled).toBe(false);
+    expect(container.querySelector(".palChatBubble, .palChatExamples, .palGlance")).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === "/api/pub-pal/chat")).toBe(false);
+    expect(window.location.href).not.toMatch(/draft=|ask=/);
+    await openAnotherDraft("Coffee near King's Cross?");
+    expect(field.value).toBe("Coffee near King's Cross?");
+    expect(window.location.hash).toBe("");
+    await renderAccount("account-b");
+    expect(container.querySelector<HTMLInputElement>(".palChatInput")!.value).toBe("");
+    expect(container.querySelector(".palChatExamples")).not.toBeNull();
+    expect(posts).toEqual([]);
+  } finally {
+    window.history.replaceState({}, "", "/pal/chat");
+  }
+});
+
 it("prefills a search hand-off without sending it", async () => {
   window.history.replaceState({}, "", "/pal/chat?draft=quiet+pub+with+a+fire+near+soho");
   await act(async () => { root.unmount(); root = createRoot(container); });
@@ -340,6 +372,7 @@ it("prefills a search hand-off without sending it", async () => {
 });
 
 it.each([
+  ["a shared question", "/pal/chat#draft=Live+music+near+Soho", "Live music near Soho"],
   ["a search hand-off", "/pal/chat?draft=quiet+pub+near+soho", "quiet pub near soho"],
   ["a linked ask", "/pal/chat?ask=cheap+pint+in+camden", "cheap pint in camden"],
   ["an empty visit", "/pal/chat", null],
@@ -362,13 +395,27 @@ it.each([
   expect(destination.pathname).toBe("/pal/chat");
   expect(destination.searchParams.get("draft")).toBe(draft);
   expect(destination.searchParams.get("ask")).toBeNull();
-  const starter = container.querySelector<HTMLButtonElement>(".palNightChoice")!;
-  await act(async () => { starter.click(); });
-  const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
-  expect(chosen.searchParams.get("draft")).toBe([draft && `${draft}.`, "Plan three pubs with short walks."].filter(Boolean).join(" "));
-  expect(chosen.searchParams.has("ask")).toBe(false);
-  await act(async () => { starter.click(); });
-  expect(starter.getAttribute("aria-pressed")).toBe("false");
+  const starter = container.querySelector<HTMLButtonElement>(".palNightChoice");
+  if (path.includes("#draft=")) {
+    expect(starter).toBeNull();
+    const field = container.querySelector("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, "Edited question");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(field.value).toBe("Edited question");
+    await openAnotherDraft("Coffee near King's Cross?");
+    expect(field.value).toBe("Coffee near King's Cross?");
+    const next = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
+    expect(next.searchParams.get("draft")).toBe("Coffee near King's Cross?");
+  } else {
+    await act(async () => { starter!.click(); });
+    const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
+    expect(chosen.searchParams.get("draft")).toBe([draft && `${draft}.`, "Plan three pubs with short walks."].filter(Boolean).join(" "));
+    expect(chosen.searchParams.has("ask")).toBe(false);
+    await act(async () => { starter!.click(); });
+    expect(starter!.getAttribute("aria-pressed")).toBe("false");
+  }
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });
