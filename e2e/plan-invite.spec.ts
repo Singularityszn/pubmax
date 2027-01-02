@@ -159,6 +159,8 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   expect(calendarText).toContain(`SUMMARY:${PLAN_TITLE}\r\n`);
   expect(calendarText).toContain(`DTSTART:${new Date(startTime).toISOString().slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
   expect(calendarText).toContain("TRIGGER:-PT60M\r\n");
+  // A production build links to the public site, whatever origin serves the page.
+  expect(calendarText.replace(/\r\n /g, "")).toMatch(new RegExp(`Check the latest plan: https?://[^/]+/invite/${token}\\\\n`));
 });
 
 test("a reply link nobody tapped on this device records nothing", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
