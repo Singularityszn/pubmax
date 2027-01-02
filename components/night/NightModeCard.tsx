@@ -42,6 +42,7 @@ import { lateFoodHasClosed, useLateFood, type LateFoodRead } from "@/components/
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { useAccountlessSeat } from "@/components/plan/useGuestPlans";
 import { readPlanMemberResult, useAccountScopedState, usePlanMemberRead, usePlanRefreshOnReturn } from "@/components/plan/usePlanMemberRead";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { formatGbp } from "@/lib/formatGbp";
@@ -597,6 +598,8 @@ function NightModeSheet({
   usePlanMemberRead(id, readPlanState);
   useEffect(() => watchPlanMember(id, receivePlan), [id, receivePlan]);
   const readAgain = usePlanRefreshOnReturn(id, Boolean(plan));
+  // The server takes no check-in from a seat with no account.
+  const accountless = useAccountlessSeat(id);
   const arrivals = useHeldArrivals(id, useCallback((next: PlanState) => setPlan(previous => newerPlan(previous, next)), [setPlan]), readAgain);
   const shownPlan = useMemo(() => plan && withHeldActions(plan, arrivals.held), [plan, arrivals.held]);
 
@@ -1238,7 +1241,7 @@ function NightModeSheet({
       </div>
 
       <NightModeRoute entry={entry} plan={shownPlan} route={route} settled={routeFetchSettled}
-        memberToken={readMemberToken(id)} canCheckIn={mayCheckIn(id)} arrivals={arrivals} onCollapse={onCollapse}>
+        memberToken={readMemberToken(id)} canCheckIn={!accountless && mayCheckIn(id)} arrivals={arrivals} onCollapse={onCollapse}>
         {currentStop && !nextStop ? renderLastStop(currentStop) : null}
       </NightModeRoute>
 
