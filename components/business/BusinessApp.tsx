@@ -11,7 +11,7 @@ import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import BusinessSections, { preloadBusinessSection } from "@/components/business/BusinessSections";
 import BusinessTalk from "@/components/business/BusinessTalk";
 import BusinessWelcome from "@/components/business/BusinessWelcome";
-import ClaimPub from "@/components/business/ClaimPub";
+import ClaimPub, { PubsRefused, PubsWaiting } from "@/components/business/ClaimPub";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
@@ -106,14 +106,23 @@ function MyPubs() {
 function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => void; scanned: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [again, setAgain] = useState<BusinessPub | null>(null);
   const [team, setTeam] = useState<string | null>(null);
   const [onShift, setOnShift] = useState(false);
   const running = data.pubs.filter((pub) => pub.state === "verified");
   const waiting = data.pubs.filter((pub) => pub.state === "pending");
   const refused = data.pubs.filter((pub) => pub.state === "rejected" || pub.state === "revoked");
   const pub = running.find((row) => row.venueId === chosen) ?? running[0];
-  const sent = () => {
+  const leaveClaim = () => {
     setAdding(false);
+    setAgain(null);
+  };
+  const retry = (row: BusinessPub) => {
+    setAgain(row);
+    setAdding(true);
+  };
+  const sent = () => {
+    leaveClaim();
     refresh();
   };
 
@@ -125,7 +134,7 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
   const shifts = data.shifts?.length
     ? <button type="button" className="businessLink" onClick={() => setOnShift(true)}>Your shifts</button> : null;
   if (adding || (!pub && waiting.length === 0)) {
-    return <ClaimPub refused={refused} onSent={sent} onCancel={adding ? () => setAdding(false) : undefined} />;
+    return <ClaimPub refused={refused} again={again} onSent={sent} onCancel={adding ? leaveClaim : undefined} />;
   }
   const waitingLine = waiting.map((row) => row.name).join(" and ");
   const addPub = <button type="button" className="businessLink" onClick={() => setAdding(true)}>Add another pub</button>;
@@ -136,9 +145,12 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
         <Screen
           as="div"
           title={`We’re checking you run ${waitingLine}`}
-          lede="This page opens once we say yes."
           secondary={addPub}
-        />
+          actionsAfterContent
+        >
+          <PubsWaiting pubs={waiting} />
+          <PubsRefused pubs={refused} onRetry={retry} />
+        </Screen>
         {shifts}
       </div>
     );
@@ -147,7 +159,8 @@ function OperatorPubs({ data, refresh, scanned }: { data: Pubs; refresh: () => v
     <>
       <BusinessSections key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
       <footer className="businessFoot">
-        {waiting.length > 0 ? <p>We’re still checking {waitingLine}.</p> : null}
+        <PubsWaiting pubs={waiting} />
+        <PubsRefused pubs={refused} onRetry={retry} />
         <button type="button" className="businessLink" onClick={() => setTeam(pub.venueId)}>Manage staff</button>
         {shifts}
         {addPub}

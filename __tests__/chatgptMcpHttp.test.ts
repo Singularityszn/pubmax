@@ -264,7 +264,15 @@ describe("OpenAI directory", () => {
   }
 
   it("exposes only menu comparison and local history, including for direct tool calls", async () => {
+    const list = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+    const foreign = await directoryPost(request(list, { origin: "https://attacker.example" }, "/api/mcp/openai"));
+    expect(foreign.status).toBe(403);
+    expect(foreign.headers.has("Access-Control-Allow-Origin")).toBe(false);
+
     const { tools } = await rpc("tools/list", {});
+    const direct = await directoryPost(request(list, {}, "/api/mcp/openai"));
+    expect(direct.status).toBe(200);
+    expect((await direct.json()).result.tools).toEqual(tools);
     expect(tools.map((t: { name: string }) => t.name).sort()).toEqual(["compare_refreshments", "venue_history", "venue_refreshments"]);
     for (const [name, args] of [
       ["plan_crawl", { place: "Camden", stops: 3, budgetGbp: 40 }],

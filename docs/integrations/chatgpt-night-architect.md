@@ -86,11 +86,11 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 ## Prepare the ChatGPT submission
 
 1. Run `npm run build:chatgpt-plugin` with Node and `zip` available. The manifests and skill live in `integrations/openai-plugin/`. The build copies `public/brand/icon-512.png`.
-2. Inspect `artifacts/pubmaxx.zip`. It contains the two manifests, review cases, skill and icon.
-3. When OpenAI issues a challenge, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep the token out of Git.
-4. After an authorised release, check the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`. The route returns 404 when unset.
-5. Verify that the public endpoint responds before uploading. The existing unpublished listing can reject a URL change even with the same server key. If this happens, stop and ask OpenAI Support to enable the change. Never point the public ZIP at the full connector.
-6. Upload the ZIP to the existing plugin and stage the dedicated URL when the dashboard permits the change.
+2. Inspect `plugin.json` in `artifacts/pubmaxx.zip`. Check that `name` is `pubmaxx-refreshments`, `displayName` is `PUBMAXX` and the version is `1.0.4`.
+3. After an authorised release, verify that `https://pubmaxxing.com/api/mcp/openai` responds to `tools/list`.
+4. Leave the unpublished `pubmaxx` listing at version 1.0.3. OpenAI locks its MCP URL to the full connector.
+5. In **Plugins**, select **Upload new or existing plugin**. Choose the same verified developer and upload the ZIP. Confirm that OpenAI creates a separate draft for `pubmaxx-refreshments`.
+6. If OpenAI requests domain verification, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep it out of Git. After an authorised release, verify the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`.
 7. Scan the server. Confirm that only `compare_refreshments`, `venue_refreshments` and `venue_history` appear.
 8. Test the five positive cases and three refusals in a new chat. Check that the previous widget, planner and full menu links never appear.
 9. Record the installed plugin on desktop and mobile. Replace the old screenshots and walkthrough before submitting for review.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "pubmaxx",
+  "name": "pubmaxx-refreshments",
   "version": "1.0.4",
   "description": "Find coffee, tea, hot chocolate and soft drinks on UK pub menus. Explore the history of London buildings.",
   "author": {
