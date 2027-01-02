@@ -6,8 +6,8 @@ import { lineColour } from "@/lib/tfl";
 import { basemapLabelFloor, directionsLayers, walkDots } from "./directionsLine";
 import type { SceneCtx } from "./buildScene";
 
-// The way to the next stop the reader chose in Night Mode ("Ways to get
-// there", lib/legRouteOnMap.ts), drawn on the map like a maps app draws
+// The way to the next stop the reader opened from the Night card's Directions
+// (lib/legRouteOnMap.ts), drawn on the map like a maps app draws
 // directions: a ride in its own TfL line colour on a white edge, and a walk as
 // a row of dots. A walk with no street path is not drawn, because a straight
 // line would run through buildings. It sits with the crawl route, under the
