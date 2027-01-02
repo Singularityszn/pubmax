@@ -34,7 +34,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   data:
-    fontFamily: "JetBrains Mono"
+    fontFamily: "Plus Jakarta Sans"
     fontWeight: 700
 rounded:
   sm: "6px"
@@ -79,7 +79,7 @@ This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defau
 - One coral accent owns Plan hierarchy in both themes
 - Map plane is the hero surface; sheets support the Plan
 - Semantic roles over decorative rainbow
-- Bricolage Grotesque display + Plus Jakarta Sans body + JetBrains Mono data
+- Bricolage Grotesque for headings and brand marks, Plus Jakarta Sans for all other text
 - Taste dials: variance ~5, motion ~4–5, density ~6 (product register)
 
 ## 2. Colors
@@ -125,11 +125,10 @@ and TrustPill rendering.
 
 ## 3. Typography
 
-**Display Font:** Bricolage Grotesque (with system sans fallback) — via `--font-display` / legacy alias `--serif`
-**Body Font:** Plus Jakarta Sans (with system sans fallback) — `--font-body`
-**Label/Mono Font:** JetBrains Mono — `--font-data`
-
-**Character:** Warm, slightly irregular display with pub-sign character; clean geometric body that doesn’t compete; mono stamps for prices and route metrics.
+Use Bricolage Grotesque for headings and brand marks (`--font-display`, also called `--serif`).
+Use Plus Jakarta Sans for body copy and controls (`--font-body`).
+For prices and route metrics, `--font-data` uses the body face with tabular figures.
+Each digit has the same width, so a price change keeps the column aligned.
 
 ### Hierarchy
 
@@ -137,11 +136,11 @@ and TrustPill rendering.
 - **Headline** (700, `--text-lg`–`--text-xl`): Section titles.
 - **Title** (600–700, `--text-md`): Card / stop titles.
 - **Body** (400–500, `--text-base` / `--text-sm`): Panel copy, stop meta.
-- **Label / Stamp** (700 mono or caps chip): Price stamps and provenance chips only — uppercase reserved for stamps.
+- **Label / Stamp** uses Plus Jakarta Sans at 700. Reserve uppercase for stamps.
 
 ### Named Rules
 
-**The Jakarta-Is-Body Rule.** Plus Jakarta Sans is never the display face. Bricolage Grotesque (or an intentional display substitute documented here) owns headlines.
+**The Jakarta-Is-Body Rule.** Use Bricolage Grotesque for every heading, including those in a sheet, a card or the footer.
 
 **The Caps-Are-Stamps Rule.** Sentence case everywhere except bordered/filled stamp chips.
 

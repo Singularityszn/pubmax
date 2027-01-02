@@ -51,7 +51,7 @@ and link to it from other documents.
 | `app/globals.css` | `:root` token definitions (light/default values), sheet material, resets, shared press feedback, and the pressed-ink utility |
 | `app/theme.css` | `html[data-theme="dark"]` token overrides, dark-first sheet material, active Plan fill, theme-toggle |
 | `app/brand-faces.css` | The display and body `@font-face` rules and their matched Arial fallbacks. Files and licences are in `app/_fonts/` |
-| `app/layout.tsx` | `next/font` wiring for the data face (JetBrains Mono) |
+| `lib/ogBrand.tsx` | Static fonts for share cards. The font files and licences are in `public/fonts/` |
 | `lib/springMotion.ts` + `lib/useSpringValue.ts` | Interruptible spring integration, reduced-motion jumps, and React animation ownership |
 | `components/map/canvas/` + `lib/mapBasemapTaste.ts` | Scene marks and label ink read live tokens; the map-owned basemap palette and label hierarchy stay in `lib/mapBasemapTaste.ts` |
 
@@ -73,7 +73,7 @@ rather than minting a second gate.
 | One painted primary per screen, a quiet row of at most two ways onward, and a form screen paints no head primary | `docs/design/LAUNCH_SCREENS.md` | `__tests__/launchPrimitives.test.tsx` |
 | The accent as a WORD takes `--brass-ink`; opacity is never a muted token | Colour, below | None |
 | A pint price on a row or a card goes through `PriceBadge` / `PintPriceBadge` with its band; never a bare coloured number | Launch tokens > Status and price | None |
-| Monospace is for figures alone, never a label, nav or prose | Launch tokens > Monospace is for figures | No automated visual check |
+| Prices and counts use tabular figures in the body face | Launch tokens > Tabular figures | No automated visual check |
 | A tab row is one tab stop: a roving `tabIndex`, the arrows, Home and End, and the selected tab in `--state-selected-*` ink | Spacing, radius, shadow > Tabs | None |
 | A hue is never text on a tint of itself: the tint inks | Colour > A hue on a tint of itself | None |
 | An icon draws at one of four sizes and at Lucide's own stroke | Spacing, radius, shadow > Icons; `lib/iconScale.ts` | None |
@@ -164,9 +164,9 @@ underline (`--color-text`), never coral; `--brass-ink` stays only for the
 rare coral word a primary's own label needs. `--state-active-*` stays the
 "you are here" place marker, which is not a selection.
 
-**Monospace is for figures.** `--font-data` sets prices, dates and times,
-counts and codes, and nothing else. A label, a kicker, a footer heading or
-link, the legal line, a nav row, a loader caption and a word chip such as
+**Tabular figures.** `--font-data` sets prices, dates, times, counts and codes
+in Plus Jakarta Sans. Use `--font-display` for headings, including footer
+headings. Labels, links, controls, loader captions and word chips such as
 "Prices listed" are set in `--font-body`.
 
 **Status and price.** `--pint` (`--color-positive`), `--amber`
@@ -190,7 +190,7 @@ is `--state-active-surface`, `--state-active-border`, `--state-active-ink`.
 "This one is chosen" is `--state-selected-surface`, `--state-selected-border`,
 `--state-selected-ink`.
 
-**Type.** Three faces: `--font-display`, `--font-body`, `--font-data`. Nine
+**Type.** Two faces cover three roles (`--font-display`, `--font-body`, `--font-data`). Nine
 sizes: `--text-2xs`, `--text-xs`, `--text-sm`, `--text-base`, `--text-md`,
 `--text-lg`, `--text-xl`, `--text-2xl`, `--text-3xl`. Leading `--leading-tight`
 (display), `--leading-snug` (cards), `--leading-normal` (body). Tracking
@@ -393,32 +393,31 @@ Both pairs must give label contrast of at least 4.5:1 at rest and on hover in bo
 
 ## Type
 
-### The trio
+### Two typefaces
 
 | Role | Typeface | Variable | Why |
 |---|---|---|---|
 | Display | **Bricolage Grotesque** (weight axis only, 200-800) | `--font-display` (aliased by `--serif`) | A grotesque with uneven, hand-cut detail that reads like a painted pub sign at headline size and stays calm in a card title. Open licence, self-hosted from `app/_fonts/`. |
 | Body | **Plus Jakarta Sans** (weight axis only, 200-800) | `--font-body` | Clean and open at small sizes (panel copy, chip labels), so it carries the display face without competing with it. Open licence, self-hosted from `app/_fonts/`. |
-| Data | **JetBrains Mono** | `--font-data` | Figures only: prices, dates and times, counts, codes. Never a label, nav or prose (Launch tokens > Monospace is for figures). A monospace gives numerals a "stamped ticket / till receipt" character that the body face's tabular figures don't — it's a deliberate second texture, not just a bolder body font. Paired with `font-variant-numeric: tabular-nums` so columns of numbers align. |
+| Data | **Plus Jakarta Sans** with tabular figures | `--font-data` | Prices and counts stay aligned when the digits change. |
 
-The stacks are tokens in `app/globals.css`. `app/brand-faces.css` declares the
-display and body faces. `app/layout.tsx` loads JetBrains Mono through
-`next/font/local`. Every face is `font-display: optional`, so text never changes
-face while it is read. A face that is late waits for the next page.
-Only the home page preloads a face, its heading one, and not for phones, which
-open on the map. Do not preload a face in the root layout: that puts a request on
-every budgeted route.
+`app/globals.css` owns the stacks. `--serif` remains an alias for `--font-display`.
+Headings use 0.1em of word spacing. The body and controls use 0.06em.
+Both variable fonts support weights from 200 to 800.
 
-Each face has a matched fallback, Arial scaled to its width and line height, with
-a separate row for bold. To change a face, measure both rows again. Turn on
-`tabular-nums` for any column of figures, because both faces default to
-proportional digits.
+`app/brand-faces.css` declares both fonts and their Latin extensions. Each
+has a matched Arial fallback, with separate metrics for regular and bold.
+Measure both sets of metrics again if the font changes.
 
-`--serif` is kept as a permanent alias for `--font-display`: every existing
-`h1`/`h2`/`h3`/`.eyebrow`/card-title that already reads `var(--serif)` now
-renders in Bricolage Grotesque with zero changes to those components. The variable
-name is historical (it's a sans now, not a serif) — it's kept only so the swap
-touches one place, not ~40 call-sites.
+Only the desktop home headline uses `font-display: swap`. It shares the
+preloaded file with other headings. The preload skips phones that open on
+the map. Other text uses `font-display: optional` so it stays in its first
+face while the reader is on the page. A cold map visit waits until the
+pins appear before it fetches either face.
+
+The static share cards use Bricolage Grotesque Bold for headings and
+Plus Jakarta Sans Medium and Bold for other text. The offline pages and
+the standalone ChatGPT widget use system fonts. Map labels use Noto Sans Bold.
 
 ### Caps policy — stamps only
 
@@ -774,8 +773,8 @@ paint near-black in both, so a light page sat under a black strip.
 
 - Reach for a semantic token (`--color-accent`, `--color-positive`, …) before
   a raw palette token, and a raw palette token before a literal hex.
-- Use `--font-display`/`--serif` for headlines and brand marks,
-  `--font-body` for everything else, `--font-data` for prices/stats.
+- Use `--font-display` for headings and brand marks. Use `--font-body` for other text
+  and its alias `--font-data` for prices and counts.
    the `--ink-stamp-*` tokens for the pressed-ink utility.
 - Route new CSS and JavaScript animation through the reduced-motion owners
   described above.
