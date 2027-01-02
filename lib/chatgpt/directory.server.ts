@@ -12,28 +12,41 @@ import { locate, londonMenus, nearbyFrom } from "./places.server";
 
 const selection = z.enum(["any", "coffee", "flat white", "espresso", "latte", "cappuccino", "americano", "tea", "hot chocolate", "soft drinks", "lemonade", "juice", "water", "cola"]);
 type Selection = z.infer<typeof selection>;
-// Check the source before the shared price projection removes strength and alcohol type.
-const readPrices = createMenuReader(d => d.alcoholType !== "alcoholic" && (d.abv === undefined || d.abv === 0));
-type Listing = Awaited<ReturnType<typeof readPrices>>[number];
-
 const coffee = /^(?:coffee|flat white|(?:single |double )?espresso|(?:iced )?(?:latte|cappuccino|mocha)|(?:black |white )?americano(?: black| white)?|macchiato)$/;
 const tea = /^(?:pot of )?(?:(?:english breakfast|green|black|peppermint|mint|chamomile|camomile|earl grey|lemon & ginger|cardamom|berry|herbal) )?tea$/;
 const soft = /^(?:(?:still |sparkling |soda |tonic )?water|(?:apple|orange|cranberry|pineapple|tomato) juice|(?:cloudy |raspberry |victorian )?lemonade|(?:diet )?(?:coca[ -]?cola|coke|cola|pepsi)(?: zero| max)?|sprite|fanta|lime cordial|sparkling elderflower)$/;
 const serving = /^(?:cup(?: - free refills)?|mug|pot|regular|large|small|single drink|glass|bottle|can|bottle\/can|\d{2,4}\s*ml(?: (?:glass|bottle|can))?)$/i;
 
-// Menu categories alone can include mixed drinks. Only accept complete, recognised labels and measures.
+function label(value: string) {
+  return value.trim().toLowerCase().replace(/ \(v\)$/, "");
+}
+
+function refreshmentGroup(category: string, name: string) {
+  if (category === "coffee" && coffee.test(name)) return "coffee";
+  if (category === "soft-drink" && soft.test(name)) return "soft drinks";
+  if (!["soft-drink", "other", "coffee"].includes(category)) return null;
+  if (tea.test(name)) return "tea";
+  if (name === "hot chocolate") return "hot chocolate";
+  return null;
+}
+
+// Filter the source record before the directory cache loses strength and alcohol type.
+const readPrices = createMenuReader(item => {
+  if (item.alcoholType === "alcoholic" || (item.abv !== undefined && item.abv !== 0)) return false;
+  if (!item.servingSize || !serving.test(item.servingSize)) return false;
+  return refreshmentGroup(item.category, label(item.name)) !== null;
+});
+type Listing = Awaited<ReturnType<typeof readPrices>>[number];
+
 function matches(row: Listing, drink: Selection) {
-  if (!row.measure || !serving.test(row.measure)) return false;
-  const name = row.drink.trim().toLowerCase().replace(/ \(v\)$/, "");
-  if (row.category === "coffee" && coffee.test(name)) {
-    return drink === "any" || drink === "coffee" || name.split(" ").includes(drink) || name === drink;
-  }
-  if (!["soft-drink", "other", "coffee"].includes(row.category)) return false;
-  if (tea.test(name)) return drink === "any" || drink === "tea";
-  if (name === "hot chocolate") return drink === "any" || drink === name;
-  if (row.category !== "soft-drink" || !soft.test(name)) return false;
+  const name = label(row.drink);
+  const group = refreshmentGroup(row.category, name);
+  if (!group) return false;
+  if (drink === "any" || drink === group) return true;
+  if (group === "coffee") return name === drink || name.split(" ").includes(drink);
+  if (group !== "soft drinks") return false;
   if (drink === "cola") return /cola|coke|pepsi/.test(name);
-  return drink === "any" || drink === "soft drinks" || name.endsWith(drink);
+  return name.endsWith(drink);
 }
 
 function listing({ drink, measure, priceGbp, observedAt }: Listing) {
@@ -67,7 +80,7 @@ async function menu(input: { name: string; place: string }) {
   if (venues.length !== 1) return { results, message: venues.length ? "Choose a more specific area." : "No matching venue here." };
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
   const rows = await readPrices(venues[0]!);
-  return { results, menu: rows.filter(row => recent(row.observedAt) && matches(row, "any")).map(listing) };
+  return { results, menu: rows.filter(row => recent(row.observedAt)).map(listing) };
 }
 
 async function history(input: { borough: string; name?: string }) {
