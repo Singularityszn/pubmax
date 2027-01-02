@@ -117,7 +117,7 @@ export default function MeasureChips({
             disabled={disabled}
             onClick={() => setShowAll((open) => !open)}
           >
-            {showAll ? "Fewer measures" : "More measures"}
+            {showAll ? "Fewer sizes" : "Wine, spirits, other"}
           </button>
         )}
       </div>
