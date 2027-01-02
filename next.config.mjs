@@ -311,11 +311,15 @@ const nextConfig = {
   // start first (lib/maplibreEngine.ts). The server keeps the package.
   turbopack: {
     root: projectRoot,
-    resolveAlias: { "maplibre-gl": { browser: "./lib/maplibreEngine.ts" } },
+    resolveAlias: {
+      "maplibre-gl": { browser: "./lib/maplibreEngine.ts" },
+      "@/lib/bundledVenueAliases": { browser: "./lib/bundledVenueAliases.browser.ts" },
+    },
   },
   webpack(config, { isServer }) {
     if (!isServer) {
       config.resolve.alias["maplibre-gl$"] = path.join(projectRoot, "lib/maplibreEngine.ts");
+      config.resolve.alias["@/lib/bundledVenueAliases$"] = path.join(projectRoot, "lib/bundledVenueAliases.browser.ts");
       // Every browser that can import the engine module has async functions.
       (config.ignoreWarnings ??= []).push({ module: /lib\/maplibreEngine\.ts$/, message: /topLevelAwait/ });
     }
@@ -359,6 +363,8 @@ const nextConfig = {
   env: {
     // See swVersion above — SW cache-busting build id.
     NEXT_PUBLIC_SW_VERSION: swVersion,
+    // The browser needs the same redirects as the server, without the retirement records.
+    NEXT_PUBLIC_VENUE_ALIASES: JSON.stringify(venueAliases),
     // Names the MapLibre worker directory (lib/maplibreWorkerAssets.ts).
     NEXT_PUBLIC_MAPLIBRE_VERSION: MAPLIBRE_VERSION,
     NEXT_PUBLIC_MAPLIBRE_BUNDLE: existsSync(mapLibreBuild) ? readFileSync(mapLibreBuild, "utf8") : "",

@@ -130,7 +130,7 @@
       "jsDecodedKB": 1050,
       "requests": 45,
       "lcpMs": 700,
-      "weighedKB": 2102
+      "weighedKB": 2048
     },
     {
       "path": "/map",
@@ -152,7 +152,7 @@
         },
         "note": "Cold first visit on phone; pinReadyMs from e2e/mobile-map-chrome-fit.spec.ts on a production build with one Chromium worker and the pin SLA enforced. The target comes DOWN from 4000 to 2500 here. The measured figure is 2713, the median of five runs on the map lane's own box after #1378, so 2500 is a baseline to beat rather than a ceiling that has been met: the gap is 213 ms and it is debt, not a licence to raise the number back. (A single run on this box measured 1822 ms before #1378 landed; five runs after it is the figure to trust.) Local pub pins reveal from their painted source without waiting for remote basemap tiles; the basemap retains its independent recovery lane. The SPEC reads targetMs from here, so there is one owner of the number, and scripts/check-budget-ratchet.mjs refuses a commit that takes it back up. It is enforced only where a real renderer is available (PUBMAX_PIN_SLA_ENFORCE=1): a GPU-less runner measures SwiftShader rather than the map."
       },
-      "weighedKB": 3926
+      "weighedKB": 3890
     },
     {
       "path": "/map/london",
@@ -163,7 +163,7 @@
       "jsDecodedKB": 3400,
       "requests": 160,
       "lcpMs": 900,
-      "weighedKB": 3742
+      "weighedKB": 3705
     },
     {
       "path": "/today",
@@ -292,7 +292,7 @@
       "jsDecodedKB": 1170,
       "requests": 48,
       "lcpMs": 400,
-      "weighedKB": 1896
+      "weighedKB": 1843
     },
     {
       "path": "/pal/chat",
@@ -302,7 +302,7 @@
       "jsDecodedKB": 1040,
       "requests": 46,
       "lcpMs": 400,
-      "weighedKB": 2345
+      "weighedKB": 2296
     },
     {
       "path": "/social",
@@ -400,7 +400,7 @@
       "jsDecodedKB": 1290,
       "requests": 66,
       "lcpMs": 900,
-      "weighedKB": 1686
+      "weighedKB": 1646
     },
     {
       "path": "/onboarding",
