@@ -27,6 +27,8 @@ import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { endGuestPlanAskOutsideItsLogin, guestPlanAsked } from "@/lib/guestPlanAsk";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
+import { safeLocalStorage, safeStorageGet } from "@/lib/safeStorage";
+import { ACTIVE_PLAN_CHANGE_EVENT, ACTIVE_PLAN_KEY } from "@/lib/savedPlanKeys";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
 import { liveSharesLeftOwed, subscribeLiveShareNoted } from "@/lib/liveLocationDeparture";
@@ -64,6 +66,7 @@ const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveL
 
 export default function DeferredShellExtras() {
   const [ready, setReady] = useState(false);
+  const [planHeld, setPlanHeld] = useState(false);
   const [onlineReady, setOnlineReady] = useState(false);
   const { user, identityResolved } = useAuth();
   const pathname = usePathname();
@@ -77,17 +80,28 @@ export default function DeferredShellExtras() {
       const nativeRelease = window.setTimeout(release, 0);
       return () => window.clearTimeout(nativeRelease);
     }
-    try {
-      if (window.localStorage.getItem(E2E_DEFER_SHELL_RELEASE_KEY) === "now") {
-        release();
-        return;
-      }
-    } catch (storageError) {
-      void storageError;
+    if (safeStorageGet(safeLocalStorage(), E2E_DEFER_SHELL_RELEASE_KEY) === "now") {
+      release();
+      return;
     }
 
     const fallback = window.setTimeout(release, DEFERRED_SHELL_FALLBACK_MS);
     return () => window.clearTimeout(fallback);
+  }, []);
+
+  // A person with a Plan on this device gets the way back to it once the page has loaded,
+  // or as soon as this tab or another one saves the Plan.
+  useEffect(() => {
+    const show = () => {
+      if (document.readyState === "complete" && safeStorageGet(safeLocalStorage(), ACTIVE_PLAN_KEY)) setPlanHeld(true);
+    };
+    const timer = window.setTimeout(show, 0);
+    const events = ["load", ACTIVE_PLAN_CHANGE_EVENT, "storage"];
+    events.forEach((name) => window.addEventListener(name, show));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, show));
+    };
   }, []);
 
   useEffect(() => {
@@ -125,7 +139,7 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
-      {ready || endingRequested ? <NightCards showMorning={ready} /> : null}
+      {ready || endingRequested || planHeld ? <NightCards showMorning={ready || planHeld} showPrompts={ready} /> : null}
       {ready ? <PubPalSummon /> : null}
       {ready || tourRequested ? <FirstRunTour /> : null}
       {ready || leftLive ? <LiveLocationLeftNotice /> : null}
