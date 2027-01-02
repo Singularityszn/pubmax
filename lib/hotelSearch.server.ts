@@ -27,6 +27,8 @@ const MAX_WORDS = 16;
 type Row = {
   hotel: Hotel;
   name: ReadonlySet<string>;
+  /** Every word of the name but "the" and "hotel", so "A to Z" is not Z. */
+  full: readonly string[];
   /** Street, town, and the areas and stations close by. */
   place: ReadonlySet<string>;
   rank: number;
@@ -47,7 +49,7 @@ function readIndex(): HotelIndex {
     if (typeof lat !== "number" || typeof lng !== "number" || !inPubMapBounds(lat, lng)) return [];
     const rank = typeof kind === "number" && kind in KIND_LABELS ? kind : 0;
     const area = [KIND_LABELS[rank], where].filter(Boolean).join(" · ");
-    return [{ hotel: { id, name, area, lat, lng }, name: ownWords(name), place: new Set(hotelWords(`${where} ${also}`)), rank }];
+    return [{ hotel: { id, name, area, lat, lng }, name: ownWords(name), full: hotelWords(name).filter((word) => word !== "the" && !STAY_WORDS.has(word)), place: new Set(hotelWords(`${where} ${also}`)), rank }];
   });
   if (!rows.length) throw new Error(`${UK_HOTELS_FILE} has no usable hotels`);
   const texts = (value: unknown) => Array.isArray(value) ? value.filter((text): text is string => typeof text === "string") : [];
@@ -81,17 +83,18 @@ export function searchHotels(query: string, limit: number): HotelMatches {
   const asked = saysHotel(typed) || brands.some((brand) => ` ${typed} `.includes(` ${brand} `));
   const has = (held: ReadonlySet<string>, word: string) =>
     held.has(word) || (word === last && word.length >= MIN_WORD && [...held].some((own) => own.startsWith(word)));
+  const said = new Set(typed.split(" "));
   // "bromley" and "bromley hotel" want one in Bromley before The Bromley in Blackpool.
-  const placeTyped = places.has(words.join(" "));
+  // "The Langham" names a hotel, though Langham is a village.
+  const placeTyped = places.has(words.join(" ")) && !typed.startsWith("the ");
   const found = rows.flatMap((row) => {
     const inName = words.filter((word) => has(row.name, word));
     if (!inName.length || !words.every((word) => inName.includes(word) || has(row.place, word))) return [];
     // "The Ritz" is the whole name of The Ritz London, because London only says where it is.
-    const extra = [...row.name].filter((word) => !words.includes(word) && !row.place.has(word)).length;
-    const whole = extra === 0 && words.every((word) => row.name.has(word) || row.place.has(word));
-    return [{ row, there: placeTyped && words.every((word) => row.place.has(word)), whole, extra, misses: words.length - inName.length }];
+    const whole = [...row.name].every((word) => words.includes(word) || row.place.has(word)) && words.every((word) => row.name.has(word) || row.place.has(word));
+    return [{ row, there: placeTyped && words.every((word) => row.place.has(word)), whole, spare: row.full.filter((word) => !said.has(word)).length, misses: words.length - inName.length }];
   });
-  found.sort((a, b) => Number(b.there) - Number(a.there) || a.misses - b.misses || Number(b.whole) - Number(a.whole) || a.row.rank - b.row.rank || a.extra - b.extra
+  found.sort((a, b) => Number(b.there) - Number(a.there) || a.misses - b.misses || Number(b.whole) - Number(a.whole) || a.spare - b.spare || a.row.rank - b.row.rank
     || Number(b.row.place.has("london")) - Number(a.row.place.has("london"))
     || a.row.hotel.name.localeCompare(b.row.hotel.name, "en-GB") || a.row.hotel.area.localeCompare(b.row.hotel.area, "en-GB"));
   // "Soho" is the whole name of The Soho Hotel, but it asks about the area. So does "Balmoral", whose hotels still show.

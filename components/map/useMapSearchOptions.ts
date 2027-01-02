@@ -245,18 +245,19 @@ export function useMapSearchOptions({
   // The Dell. Keep an exact local pub, area or station ahead of a menu or a hotel.
   const exact = (row: FlatItem) => exactSearchOption(row, trimmed, venues);
   const localMatch = Boolean(menuFirst || hotelQuery || national.hotels.asked || national.hotels.named) && (newSuggestions.exactArea ||
-    (!saysHotel(trimmed) && newSuggestions.places.some((item) => exact({ type: "place", item }))) ||
     [...national.rows, ...newSuggestions.ukBasePubs].some((item) => exact({ type: "ukBase", item })) ||
     newCurrentCityVenueItems.some(exact) ||
     newCrossCityIndexedVenues.some((item) => exact({ type: "indexedVenue", item })));
+  // A town keeps its place above The Dorchester, but the hotel still shows.
+  const placeMatch = !saysHotel(trimmed) && newSuggestions.places.some((item) => exact({ type: "place", item }));
   // A search the phone can answer in full never leaves it. A miss already asked the server for pubs and hotels together.
   const { matches: besidePubs, loading: hotelsLoading } = useHotelMatches(localMatch ? "" : hotelQuery);
   // Enter waits for hotels only when the words ask for one, so a pub still opens at once.
   const searchIndexLoading = pubsLoading || (hotelsLoading && saysHotel(trimmed));
   const newHotelMatches = national.hotels.hotels.length ? national.hotels : besidePubs;
   const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
-    menuFirst: menuFirst && !localMatch,
-    hotelsFirst: (newHotelMatches.asked || newHotelMatches.named) && !localMatch, hotelMatches: newHotelMatches,
+    menuFirst: menuFirst && !localMatch && !placeMatch,
+    hotelsFirst: (newHotelMatches.asked || newHotelMatches.named) && !localMatch && !placeMatch, hotelMatches: newHotelMatches,
     menuPlaces: newMenuPlaces, indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
     pubGroupLabel: newMergedUkBasePubs.some((row) => reviewedBaseClub(row.id))

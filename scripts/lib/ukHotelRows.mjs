@@ -22,8 +22,8 @@ const NOT_FOR_VISITORS = new RegExp(["homeless", "salvation ?army", "church army
   "asylum", "women'?s (?:refuge|hostel)", "\\bfoyer\\b", "care (?:home|centre)", "nursing", "\\brehab", "hospice", "hscni", "m(?:a)?cdonald house charit", "ronald mcdonald", "missionaries of",
   "residential (?:home|care|hotel)", "under construction", "off campus",
   "boarding kennels", "cattery", "\\bstudent (?:accommodation|castle|residence|court|lets)", "destiny student", "staff (?:hostel|only)", "only for staff"].join("|"), "iu");
-/** Rows read by hand on 2 Jan 2027. They do not take visitors, and nothing in their map record says so. */
-const READ_BY_HAND = new Set(["r6357790", "n307734788", "n6697372862", "n9821948317", "n1331068542", "w149278104", "n5271175070", "w93720577", "w542374703", "n5213931266"]);
+/** Rows read by hand on 2 Jan 2027. None is a visitor's hotel, and nothing in their map record says so. */
+const READ_BY_HAND = new Set(["r6357790", "n307734788", "n6697372862", "n9821948317", "n1331068542", "w149278104", "n5271175070", "w93720577", "w542374703", "n5213931266", "n11401780470"]);
 const CLOSED_NOTE = /^\s*(?:now )?closed\b|\b(?:closed down|permanently closed)\b/i;
 const DIRECTION = /^(?:north|south|east|west|upper|lower) /;
 const CLOSED = /\b(?:closed|former|demolished|derelict)\b/i;
@@ -114,8 +114,8 @@ export function ukHotelRows(elements, places) {
     .filter(([brand, hotels]) => hotels.length >= BRAND_MIN_HOTELS && !NOT_ONLY_HOTELS.has(brand)).map(([brand]) => brand).sort();
   return {
     brands,
-    // A hotel never leads on a place name. People say Norwood for South, Upper and West Norwood.
-    places: [...new Set(places.filter(({ kind }) => kind !== "station").map(({ name }) => hotelWords(name).join(" "))
+    // A hotel never leads on the name of a place or station. People say Norwood for South, Upper and West Norwood.
+    places: [...new Set(places.map(({ name }) => hotelWords(name).join(" "))
       .flatMap((name) => [name, name.replace(DIRECTION, "")]))].filter(Boolean).sort(),
     hotels: rows.sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.lat - b.lat || a.lng - b.lng)
       .map(({ ref, name, where, lat, lng, kind, also }) => [ref, name, where, lat, lng, kind, also]),

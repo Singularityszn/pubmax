@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { enabledCityContainingPoint, listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { comparablePint } from "@/lib/comparablePint.mjs";
@@ -153,9 +154,14 @@ function townRows(query: string): OpeningSearchRow[] {
     .map((place) => ({ name: place.name, area: [place.kind === "city" || place.kind === "town" ? "Town" : place.kind === "place" ? "Map" : "Village or suburb", place.context].filter(Boolean).join(" · "), href: ukPlaceMapUrl(place) }));
 }
 
-type HotelRows = { rows: OpeningSearchRow[]; lead: boolean; chainOnly: boolean };
+const londonPlace = (text: string) => LONDON_BOROUGHS.some((borough) => normalizeSearchText(borough) === text)
+  || ukPlacesNamed(text).some((place) => enabledCityContainingPoint(place.lat, place.lng)?.id === "london");
+
+type HotelRows = { rows: OpeningSearchRow[]; lead: boolean; chainOnly: boolean; inLondonPlace: boolean };
 /** Hotels shown above other answers, so "the savoy" still offers The Savoy Tap. */
 const HOTELS_ABOVE = 4;
+/** "dorchester" asks for the town first, but The Dorchester keeps a place in the list. */
+const HOTELS_KEPT = 2;
 
 /** "castle hotel manchester" is the whole name and place of the Castle Hotel, a Manchester pub. */
 function namesRow(text: string, { name, area }: OpeningSearchRow): boolean {
@@ -166,13 +172,20 @@ function namesRow(text: string, { name, area }: OpeningSearchRow): boolean {
   return own.every((word) => typed.includes(word)) && typed.every((word) => held.has(word));
 }
 
+/** "turnberry" is all there is to say of the Turnberry Hotel. */
+const namesHotel = (text: string, row: OpeningSearchRow) => namesRow(`${text} hotel`, { ...row, area: "Hotel" });
+
 /** A hotel can lead, but never ahead of a row they typed in full. */
 function withHotels(text: string, rows: OpeningSearchRow[], hotels: HotelRows): OpeningSearchRow[] {
   const exact = hotels.chainOnly ? [] : rows.filter((row) => namesRow(text, row));
-  const first = hotels.lead ? exact : rows;
-  const rest = rows.filter((row) => !first.includes(row));
+  if (!hotels.lead) {
+    // "Bromley" never makes room for The Bromley in Blackpool.
+    const kept = hotels.inLondonPlace ? [] : hotels.rows.filter((row) => namesHotel(text, row)).slice(0, HOTELS_KEPT);
+    return [...new Set([...rows.slice(0, LIMIT - kept.length), ...kept, ...hotels.rows])].slice(0, LIMIT);
+  }
+  const rest = rows.filter((row) => !exact.includes(row));
   const above = rest.length ? hotels.rows.slice(0, HOTELS_ABOVE) : hotels.rows;
-  return [...first, ...above, ...rest].slice(0, LIMIT);
+  return [...exact, ...above, ...rest].slice(0, LIMIT);
 }
 
 function orderSearchRows(text: string, places: OpeningSearchRow[], towns: OpeningSearchRow[], pubs: OpeningSearchRow[]) {
@@ -259,6 +272,7 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     // Waterloo is a station before it is a hotel in Newport.
     lead: stays.asked || (stays.named && places.length + towns.length + station.exact.length === 0),
     chainOnly: stays.chainOnly,
+    inLondonPlace: places.length + station.exact.length > 0 || londonPlace(text),
   };
   const heading = stays.chainOnly ? { heading: CHAIN_ONLY_COPY } : {};
   if (matchesHere.length > 0) return { ...suggestions(withHotels(text, matchesHere, hotels)), ...heading, ...partial };
@@ -268,8 +282,9 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     if (drinks.length || hotels.rows.length) return { ...suggestions(hotels.rows), partial: true };
     throw new Error("opening search: the UK pub index could not be read");
   }
-  // A hotel that only shares the words needs a choice, so Enter does not open it.
-  if (!national.hits.length && hotels.rows.length && !hotels.lead) return { ...suggestions(hotels.rows), defaultIndex: -1 };
+  // Hotels that only share the words need a choice, so Enter opens none of them.
+  const only = hotels.rows.length === 1 && namesHotel(text, hotels.rows[0]!);
+  if (!national.hits.length && hotels.rows.length && !hotels.lead && !only) return { ...suggestions(hotels.rows), defaultIndex: -1 };
   const ukPubs = national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) }));
   return { ...suggestions(withHotels(text, ukPubs, hotels)), ...heading };
 }

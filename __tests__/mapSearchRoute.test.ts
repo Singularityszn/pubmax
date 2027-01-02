@@ -60,6 +60,9 @@ describe("GET /api/map-search", () => {
     expect((await ask("Mayflower")).results[0].name).toBe("The Mayflower");
     expect((await ask("Waterloo")).results[0].name).toBe("Waterloo station");
     for (const q of ["Bromley", "Haringey", "Heston"]) expect((await ask(q)).results.every((row: { area: string }) => !/Blackpool|Thurles/.test(row.area))).toBe(true);
+    const dorchester = (await ask("dorchester")).results;
+    expect(dorchester[0].area).toMatch(/^Town/);
+    expect(dorchester.some((row: { area: string }) => row.area === "Hotel · Park Lane, London")).toBe(true);
     expect((await ask("Soho")).results.some((row: { href: string }) => row.href.startsWith("/near"))).toBe(false);
   });
 
