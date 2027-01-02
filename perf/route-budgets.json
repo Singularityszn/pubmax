@@ -457,7 +457,7 @@
         "measuredSpreadPct": 51,
         "why": "Measured 304 ms and then 612 ms inside one run of one commit, and 320 ms against a 300 ms ceiling on PR #1604, whose branch an interleaved A/B proved equal to or faster than main on this route."
       },
-      "weighedKB": 1555
+      "weighedKB": 1535
     },
     {
       "path": "/borough",
