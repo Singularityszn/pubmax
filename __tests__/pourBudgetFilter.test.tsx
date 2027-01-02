@@ -3,12 +3,17 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
-import { filterVenuesByDrinkMax, parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
+import { filterVenuesByDrinkMax, parseDrinkMaxPence, pourLaneFor, usesPintLimit } from "@/lib/pourBudgetFilter";
 import { eligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { usePourBudgetMap, mergeListedDrinkLensPrices } from "@/components/map/usePourBudgetMap";
+import { useCiderLens } from "@/components/map/pubmap/useNamedBeerLens";
+import { pintBudgetPence } from "@/lib/mapSearchView";
+import { POUR_LANES } from "@/lib/landingPourData";
+import { buildPourMapHref } from "@/lib/landingPourLinks";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
+import type { Venue } from "@/lib/venues";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 let root: Root | null = null;
@@ -28,12 +33,14 @@ afterEach(() => {
 
 describe("pour budget links and filtering", () => {
   it("only applies a named beer limit to a list of that beer", async () => {
+    let filterVenues!: ReturnType<typeof usePourBudgetMap>["filterVenues"];
     function Budget({ query, named }: { query: string; named: boolean }) {
-      const { activeBudgetPence } = usePourBudgetMap(null, new Map(), null, {
+      const { activeBudgetPence, filterVenues: filter } = usePourBudgetMap(null, new Map(), null, {
         cityId: named ? "london" : "sheffield", activeLane: "beer", drinkSubtype: "", query,
         namedBeer: named ? { id: "guinness", label: "Guinness", prices: new Map(), status: "ready", retry: vi.fn() } : null,
         maxPrice: Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn(),
       });
+      filterVenues = filter;
       return createElement("output", {}, String(activeBudgetPence));
     }
     host = document.createElement("div");
@@ -45,6 +52,52 @@ describe("pour budget links and filtering", () => {
     expect(await show("cheapest pint under £5")).toBe("499");
     expect(await show("Guinness under £5")).toBe("null");
     expect(await show("Guinness under £5", true)).toBe("499");
+    const poursGuinness = { id: "unpriced", name: "Unpriced Arms", amenities: {}, filterHints: { curation: {}, drinkCategories: ["beer"], drinkBrands: ["guinness"], searchText: "", drinkText: "" } } as unknown as Venue;
+    expect(filterVenues([poursGuinness])).toEqual([]);
+    await show("", true);
+    expect(filterVenues([poursGuinness])).toEqual([poursGuinness]);
+  });
+
+  it.each(["cider", "prosecco", "gin", "soft"] as const)("opens the home page's %s link on the pubs it counted", async (lane) => {
+    const row = (pricePence: number) => ({ pricePence, drink: "Drink", servingSize: "Single", sourceUrl: "https://example.com/menu", observedAt: "2026-12-01" });
+    const first = { wine: { wine: row(300) }, cocktail: {}, af: {}, coffee: {} };
+    let prices: Record<string, unknown> = first;
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ version: 2, prices }) })));
+    const { filters, drinkMaxPence } = seedCrawlState(new URL(buildPourMapHref(lane, 500), "https://pubmaxxing.com").search);
+    const category = filters.drinkCategory === "beer" ? null : filters.drinkCategory as "wine" | "gin" | "soft-drink";
+    let read!: ReturnType<typeof usePourBudgetMap> & { lens: ReturnType<typeof useCiderLens> };
+    function Probe() {
+      const lens = useCiderLens(lane === "cider");
+      read = { lens, ...usePourBudgetMap(category, new Map(), drinkMaxPence ?? null, {
+        cityId: "london", activeLane: category ?? "beer", drinkSubtype: filters.drinkSubtype, namedBeer: lens,
+        maxPrice: filters.maxPrice ?? Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn(),
+      }) };
+      return null;
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    await act(async () => root?.render(createElement(Probe)));
+    // An index from before this drink says nothing about its prices.
+    expect(read.lens?.status ?? read.listedStatus).toBe("degraded");
+    expect(read.drinkLensPrices?.size).toBe(0);
+    prices = { ...first, [lane]: { cheap: row(499), limit: row(500), over: row(501), bar: row(499) } };
+    await act(async () => (read.lens?.retry ?? read.retry)());
+    expect([read.budgetLane, read.activeBudgetPence]).toEqual([lane, 500]);
+    const pubs = read.filterVenues([...["cheap", "limit", "over", "unpriced"].map((id) => ({ id, name: id })), { id: "bar", name: "Bar", kind: "bar" as const }]);
+    expect(pubs.map(({ id }) => id)).toEqual(["cheap", "limit"]);
+  });
+
+  it("carries every ten-pence limit to the map unchanged", () => {
+    const changed: string[] = [];
+    for (const { id } of POUR_LANES) {
+      for (let pence = 200; pence <= (usesPintLimit(id) ? 990 : 2000); pence += 10) {
+        const { filters, drinkMaxPence } = seedCrawlState(new URL(buildPourMapHref(id, pence), "https://pubmaxxing.com").search);
+        const limit = usesPintLimit(id) ? pintBudgetPence("", filters.maxPrice ?? Infinity, "base") : drinkMaxPence;
+        const lane = pourLaneFor(filters.drinkCategory || "beer", filters.drinkSubtype, filters.drinkBrand);
+        if (limit !== pence || lane !== id) changed.push(`${id} ${pence} -> ${lane} ${limit}`);
+      }
+    }
+    expect(changed).toEqual([]);
   });
 
   it("parses exact ten-pence values and keeps pubs without recorded prices", () => {
@@ -101,7 +154,7 @@ describe("pour budget links and filtering", () => {
       cola: [{ ...water, pricePence: 250, drink: "Pepsi Max" }],
       tied: [{ ...water, drink: "Diet Coke" }, { ...water, drink: "Coke Zero" }],
     };
-    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 2, prices: { wine: {}, cocktail: {}, af: {}, coffee: {}, softDrinks } }) }));
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 2, prices: { wine: {}, cocktail: {}, af: {}, coffee: {}, soft: {}, softDrinks } }) }));
     vi.stubGlobal("fetch", fetcher);
     const rows = new Map([[venueId, [{ venueId, drinkCategory: "soft-drink" as const, priceGbp: 4.2,
       submittedAt: Date.now(), corroborations: 3, source: "community" as const }]]]);
@@ -117,8 +170,9 @@ describe("pour budget links and filtering", () => {
     host = document.createElement("div");
     root = createRoot(host);
     const show = async (sub: string, city = "london") => act(async () => root?.render(createElement(Probe, { sub, city })));
-    await show("");
+    await show("", "manchester");
     expect(fetcher).not.toHaveBeenCalled();
+    await show("");
     expect(controls.drinkLensPrices?.get(venueId)).toMatchObject({ source: "community", priceGbp: 4.2 });
     await show("soft-drink-still-water");
     expect(controls.drinkLensPrices?.get(venueId)).toMatchObject({

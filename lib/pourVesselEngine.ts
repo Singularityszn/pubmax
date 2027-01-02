@@ -24,14 +24,26 @@ type VesselSpec = {
   ba: number;
   bc: Rgb;
   st: Rgb;
+  /** What sits in or on this glass, 0 to 1. */
+  lumps?: number;
+  ice?: number;
+  lime?: number;
+  straw?: number;
+  pick?: number;
+  cup?: number;
 };
-/* Fable 5.2's exact sculpted half-silhouettes around CX=750, mirrored cleanly during morph */
+/* Sculpted half-silhouettes around CX=750, mirrored cleanly during morph */
 export const VESSEL_SPECS: readonly VesselSpec[] = [
-  { id: "beer", o: "M122,292 C128,326 133,348 131,368 C129,388 121,398 117,418 L92,794 Q90,812 74,812 L0,812", i: "M115,292 C121,326 126,348 124,368 C122,388 114,398 110,418 L86,780 Q85,790 76,790 L0,790", top: 332, bot: 790, bw: 92, c0: EM, c1: BOT, ht: 26, hc: WH, sc: CREAM, ba: 0.55, bc: WH, st: EM, },
+  { id: "beer", o: "M122,292 C128,326 133,348 131,368 C129,388 121,398 117,418 L92,794 Q90,812 74,812 L0,812", i: "M115,292 C121,326 126,348 124,368 C122,388 114,398 110,418 L86,780 Q85,790 76,790 L0,790", top: 332, bot: 790, bw: 92, c0: EM, c1: BOT, ht: 26, hc: WH, sc: CREAM, ba: 0.55, bc: WH, st: EM, lumps: 1, },
+  { id: "guinness", o: "M104,292 C132,350 136,410 116,490 C100,560 88,690 84,796 Q82,812 68,812 L0,812", i: "M97,292 C125,352 129,410 109,488 C93,558 82,680 78,780 Q77,790 66,790 L0,790", top: 332, bot: 790, bw: 84, c0: [58, 34, 28], c1: [20, 12, 11], ht: 44, hc: [248, 236, 217], sc: CREAM, ba: 0.25, bc: WH, st: [58, 34, 28], lumps: 1, },
+  { id: "cider", o: "M112,292 C118,420 100,640 88,796 Q86,812 70,812 L0,812", i: "M105,292 C111,420 93,640 82,780 Q81,790 70,790 L0,790", top: 332, bot: 790, bw: 78, c0: [240, 178, 72], c1: [205, 122, 34], ht: 0, hc: WH, sc: CREAM, ba: 0.9, bc: WH, st: [222, 150, 53], },
   { id: "wine", o: "M94,336 C120,404 126,474 102,542 C86,586 40,606 12,614 L9,782 C10,795 62,799 98,804 L98,812 L0,812", i: "M87,336 C113,404 119,472 96,538 C80,580 40,598 0,602", top: 394, bot: 602, bw: 80, c0: PINK, c1: [164, 34, 68], ht: 0, hc: WH, sc: WH, ba: 0, bc: WH, st: PINK, },
-  { id: "cocktail", o: "M134,384 L15,566 Q9,574 9,586 L9,782 C10,795 64,799 104,804 L104,812 L0,812", i: "M124,384 L6,560 L0,561", top: 400, bot: 560, bw: 36, c0: [248, 178, 196], c1: PINK, ht: 0, hc: CREAM, sc: BOT, ba: 0.28, bc: WH, st: PINK, },
-  { id: "af", o: "M94,300 L88,796 Q87,812 72,812 L0,812", i: "M87,300 L82,770 Q81,780 72,780 L0,780", top: 340, bot: 780, bw: 64, c0: [195, 240, 232], c1: EM, ht: 0, hc: WH, sc: BOT, ba: 0.85, bc: WH, st: EM, },
-  { id: "coffee", o: "M128,522 C130,650 110,772 60,798 L58,812 L0,812", i: "M120,522 C122,640 104,752 56,778 L0,780", top: 550, bot: 780, bw: 84, c0: [107, 74, 51], c1: BOT, ht: 14, hc: CREAM, sc: CREAM, ba: 0, bc: WH, st: [107, 74, 51], },
+  { id: "prosecco", o: "M56,270 C70,390 66,540 36,606 C24,630 14,636 10,644 L8,782 C10,795 54,799 88,804 L88,812 L0,812", i: "M50,270 C63,390 59,536 30,600 C20,620 8,626 0,626", top: 320, bot: 626, bw: 40, c0: [250, 222, 150], c1: [226, 172, 84], ht: 0, hc: WH, sc: WH, ba: 0.9, bc: WH, st: [238, 197, 117], },
+  { id: "cocktail", o: "M134,384 L15,566 Q9,574 9,586 L9,782 C10,795 64,799 104,804 L104,812 L0,812", i: "M124,384 L6,560 L0,561", top: 400, bot: 560, bw: 36, c0: [248, 178, 196], c1: PINK, ht: 0, hc: CREAM, sc: BOT, ba: 0.28, bc: WH, st: PINK, ice: 0.55, pick: 1, },
+  { id: "gin", o: "M100,330 C150,400 152,520 98,584 C72,612 30,622 12,630 L9,782 C10,795 62,799 98,804 L98,812 L0,812", i: "M93,330 C142,402 144,516 92,578 C68,604 30,616 0,618", top: 390, bot: 618, bw: 96, c0: [214, 240, 233], c1: [140, 205, 192], ht: 0, hc: WH, sc: BOT, ba: 0.85, bc: WH, st: [177, 222, 212], ice: 1, lime: 1, },
+  { id: "af", o: "M94,300 L88,796 Q87,812 72,812 L0,812", i: "M87,300 L82,770 Q81,780 72,780 L0,780", top: 340, bot: 780, bw: 64, c0: [195, 240, 232], c1: EM, ht: 0, hc: WH, sc: BOT, ba: 0.85, bc: WH, st: EM, ice: 1, lime: 1, straw: 1, },
+  { id: "soft", o: "M112,300 L88,796 Q87,812 72,812 L0,812", i: "M105,300 L82,770 Q81,780 72,780 L0,780", top: 340, bot: 780, bw: 78, c0: [132, 62, 44], c1: [58, 24, 20], ht: 0, hc: WH, sc: BOT, ba: 0.85, bc: WH, st: [132, 62, 44], ice: 1, lime: 1, straw: 1, },
+  { id: "coffee", o: "M128,522 C130,650 110,772 60,798 L58,812 L0,812", i: "M120,522 C122,640 104,752 56,778 L0,780", top: 550, bot: 780, bw: 84, c0: [107, 74, 51], c1: BOT, ht: 14, hc: CREAM, sc: CREAM, ba: 0, bc: WH, st: [107, 74, 51], cup: 1, },
 ];
 export const CX = 750;
 const M_PTS = 96;
@@ -96,9 +108,9 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
     sampled: false,
     samplesO: [] as Float32Array[],
     samplesI: [] as Float32Array[],
-    W: [1, 0, 0, 0, 0],
-    Wf: [1, 0, 0, 0, 0],
-    Wt: [1, 0, 0, 0, 0],
+    W: VESSEL_SPECS.map((_, i): number => (i === 0 ? 1 : 0)),
+    Wf: VESSEL_SPECS.map((_, i): number => (i === 0 ? 1 : 0)),
+    Wt: VESSEL_SPECS.map((_, i): number => (i === 0 ? 1 : 0)),
     mo: { x: 1, v: 0 },
     curO: new Float32Array(M_PTS * 2),
     curI: new Float32Array(K_PTS * 2),
@@ -385,7 +397,7 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
         }
       }
       const lumpNodes = lumpsGroupRef.current?.children;
-      const wPint = clamp(E.W[0] ?? 0, 0, 1);
+      const lumps = clamp(mixNum((s) => s.lumps ?? 0), 0, 1);
       if (lumpNodes) {
         for (let i = 0; i < LUMP_INDICES.length; i += 1) {
           const el = lumpNodes[i] as SVGCircleElement | undefined;
@@ -395,17 +407,15 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
           const ly = (E.ys[idx] ?? ySurface) + 3;
           el.setAttribute("cx", lx.toFixed(1));
           el.setAttribute("cy", ly.toFixed(1));
-          el.setAttribute("opacity", wPint.toFixed(2));
+          el.setAttribute("opacity", lumps.toFixed(2));
         }
       }
     };
 
     const drawIceAndGarnishes = (ySurface: number) => {
-      const wAf = clamp(E.W[3] ?? 0, 0, 1);
-      const wCock = clamp(E.W[2] ?? 0, 0, 1);
-      const iceOp = clamp(wAf + wCock * 0.55, 0, 1);
+      const shown = (getter: (sp: VesselSpec) => number | undefined) => clamp(mixNum((s) => getter(s) ?? 0), 0, 1).toFixed(2);
       if (iceGroupRef.current) {
-        iceGroupRef.current.setAttribute("opacity", iceOp.toFixed(2));
+        iceGroupRef.current.setAttribute("opacity", shown((s) => s.ice));
         const children = iceGroupRef.current.children;
         for (let i = 0; i < ICE_SPECS.length; i += 1) {
           const spec = ICE_SPECS[i]!;
@@ -419,13 +429,13 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
           );
         }
       }
-      const wCoffee = clamp(E.W[4] ?? 0, 0, 1);
-      if (pickRef.current) pickRef.current.setAttribute("opacity", wCock.toFixed(2));
-      if (strawRef.current) strawRef.current.setAttribute("opacity", wAf.toFixed(2));
-      if (limeRef.current) limeRef.current.setAttribute("opacity", wAf.toFixed(2));
-      if (coffeeUnderRef.current) coffeeUnderRef.current.setAttribute("opacity", wCoffee.toFixed(2));
+      const cup = shown((s) => s.cup);
+      if (pickRef.current) pickRef.current.setAttribute("opacity", shown((s) => s.pick));
+      if (strawRef.current) strawRef.current.setAttribute("opacity", shown((s) => s.straw));
+      if (limeRef.current) limeRef.current.setAttribute("opacity", shown((s) => s.lime));
+      if (coffeeUnderRef.current) coffeeUnderRef.current.setAttribute("opacity", cup);
       if (steamRef.current) {
-        steamRef.current.setAttribute("opacity", wCoffee.toFixed(2));
+        steamRef.current.setAttribute("opacity", cup);
         const paths = steamRef.current.children;
         for (let i = 0; i < paths.length; i += 1) {
           const p = paths[i] as SVGPathElement | undefined;

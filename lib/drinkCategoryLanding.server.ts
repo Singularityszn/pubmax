@@ -11,7 +11,7 @@ import {
   type DrinkCategoryPage,
 } from "@/lib/drinkCategoryLanding";
 import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
-import type { ListedPourObservation } from "@/lib/landingNonBeerEligibility";
+import type { ListedPourObservation } from "@/lib/listedPourObservation";
 import type { MapListedIndex } from "@/lib/nonBeerListedRead";
 import { namedDrinkOffer } from "@/lib/namedDrink";
 import { pricedLandingAddress } from "@/lib/pricedLanding";

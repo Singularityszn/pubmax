@@ -9,7 +9,7 @@ import "@/components/ui/primitives.css";
 import "./fairPint.css";
 
 export const FAIR_PINT_LOADING_LINE = "Loading prices…";
-const MIN_PENCE = 300;
+const MIN_PENCE = 200;
 const MAX_PENCE = 800;
 
 export default function FairPintFrame({
@@ -35,8 +35,8 @@ export default function FairPintFrame({
   onTips,
 }: {
   prelude?: boolean;
-  /** A recovery notice on the map owns the surface, so the card steps aside until it clears. */
-  standDown?: boolean;
+  /** A recovery notice keeps the card's place until it clears. A picked beer gives the place back to the map. */
+  standDown?: boolean | "beer";
   area: string;
   pence: number;
   priceStatus?: string;
@@ -62,8 +62,8 @@ export default function FairPintFrame({
     <aside
       className="fairPintCard fairPintAsk"
       aria-label="Your pint budget"
-      hidden={prelude}
-      data-stand-down={standDown || undefined}
+      hidden={prelude || standDown === "beer"}
+      data-stand-down={standDown === true || undefined}
       data-fair-prelude={prelude || undefined}
       suppressHydrationWarning={prelude}
     >

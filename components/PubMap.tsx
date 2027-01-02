@@ -1137,9 +1137,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectedVenueId,
   });
   const drawnLondonRestaurants = useStableRestaurantList(filteredLondonRestaurants);
-  const activeLensLabel = activeLensLabelFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
+  const activeLensLabel = budgetLane === "prosecco" ? "Prosecco" : activeLensLabelFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
   const activeDrinkPick = mapDrinkPickOption(activeMapDrinkPick(filters));
-  const drinkControlLabel = namedBeer?.label ?? activeDrinkPick.label;
+  const drinkControlLabel = namedBeer?.label ?? (budgetLane === "prosecco" ? "Prosecco" : activeDrinkPick.label);
   const activeBand = useMemo(
     () => cityStoryBands.find((band) => band.id === activeBandId),
     [cityStoryBands, activeBandId],
@@ -3758,7 +3758,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={namedBeer ? "beer" : mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
         <MapArrivalCard placeName={mapPlaceName} placeChosen={placeChosen} readerHere={readerInView} onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}

@@ -1,4 +1,4 @@
-import type { ListedPourObservation } from "@/lib/landingNonBeerEligibility";
+import type { ListedPourObservation } from "@/lib/listedPourObservation";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isAuthoritativeBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 

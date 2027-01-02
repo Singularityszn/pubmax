@@ -39,7 +39,7 @@ async function openLanding(page: Page, viewport: { width: number; height: number
   } else {
     await expect(
       page.getByRole("heading", {
-        name: "Find the cheapest drink in the UK and Ireland",
+        name: "Find the cheapest drinks near you",
         exact: true,
       }),
     ).toBeVisible();
@@ -70,10 +70,33 @@ test("Plan entry works signed out", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?home=1");
 
-  const planCta = page.locator(".dpCtas a.dpCtaSecondary");
+  const planCta = page.locator("a.dpPlan");
   await expect(planCta).toHaveAttribute("href", "/plan");
   await planCta.click();
   await expect(page).toHaveURL(new URL("/plan", page.url()).href);
+});
+
+test("a drink and a budget on the glass open the map with both", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?home=1");
+
+  const drinks = page.getByRole("group", { name: "Choose a drink" });
+  const prosecco = drinks.getByRole("button", { name: "Prosecco" });
+  await expect(async () => {
+    await prosecco.click();
+    await expect(prosecco).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass();
+  await page.getByRole("slider", { name: "Drink budget for Prosecco" }).press("End");
+
+  // A budget from a dearer drink must not open the map with no limit at all.
+  await drinks.getByRole("button", { name: "Cider" }).click();
+  const slider = page.getByRole("slider", { name: "Drink budget for Cider" });
+  await expect(slider).toHaveAttribute("aria-valuenow", "8");
+  const show = page.locator(".dpShowPubs");
+  await expect(show).toHaveText(/^Show [\d,]+ London pubs$/);
+  await show.click();
+  await expect(page).toHaveURL((url) => url.pathname === "/map"
+    && url.searchParams.get("sub") === "beer-cider" && url.searchParams.get("max") === "8.00");
 });
 
 test.describe("landing hierarchy", () => {
