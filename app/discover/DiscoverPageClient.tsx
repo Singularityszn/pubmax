@@ -27,6 +27,7 @@ import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import GardenTonightCard from "@/components/discovery/GardenTonightCard";
 import ThenVsNowCard from "@/components/discovery/ThenVsNowCard";
 import { CategoryShowcase } from "@/components/drinks/CategoryShowcase";
+import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
 import { brandsForCategory } from "@/lib/drinkBrands";
 import type { DrinkCategory } from "@/lib/drinks";
 import { KNOWN_CUISINE_TAGS } from "@/lib/cuisineTags";
@@ -214,15 +215,8 @@ export function DiscoverBody({
   );
   const [entries, setEntries] = useState<DiscoverBoardRow[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  // "Then vs Now" is best-effort and independent of the leaderboard: it needs
-  // BOTH the dataset (for baseline prices + names) and the community drops. If
-  // either fetch fails we just leave this empty and show a friendly note — the
-  // rest of the page is unaffected.
+  // Both live boards need community prices. The main ranking works without them.
   const [thenVsNow, setThenVsNow] = useState<ThenVsNowItem[]>([]);
-  // "Cheapest pints logged tonight" (PRD §5.1): the live hook. Computed from the
-  // SAME community drops as Then vs Now (one fetch, two computes) — the cheapest
-  // priced drops in the trailing 24h. Empty until the drops land; if the drops
-  // fetch fails it simply stays empty and the board shows its friendly note.
   const [tonight, setTonight] = useState<TonightEntry[]>([]);
   const analysisRef = useRef<HTMLElement | null>(null);
   const revealRootRef = useRef<HTMLElement | null>(null);
@@ -281,9 +275,6 @@ export function DiscoverBody({
           setTonight(cheapestTonight(drops, { limit: 10 }));
           setThenVsNow(computeThenVsNow(board.baselines, drops, 8));
         },
-        // Community "now" prices are best-effort: a non-abort failure still
-        // leaves the rest of the page ready, with empty sections and friendly copy.
-        onDropsError: () => {},
       });
     };
 
@@ -402,39 +393,31 @@ export function DiscoverBody({
       data-embed-load={status}
       ref={setRevealRoot}
     >
-      <NightAreaCoverage />
+      <NightAreaCoverage preferredCity={preferredCity} />
 
       <section className="discoverSection" aria-labelledby="explore-title">
         <h2 id="explore-title" className="discoverSectionTitle">
-          Choose your drink
+          Find drinks on the map
         </h2>
         <CategoryShowcase
           title=""
           hrefFor={(category) => exploreHref(category, preferredCity)}
-          cardHint="Open on map"
           className="discoverExplore"
           extraItemsPosition="start"
           extraItems={
             <li
-              className="catShowcase__item discoverLowNoItem"
+              className="catShowcase__item"
               style={{ ["--cat" as string]: "var(--pint)" } as React.CSSProperties}
             >
               <Link<string>
                 prefetch={false}
-                className="catShowcase__link discoverLowNoLink"
+                className="catShowcase__link pressable"
                 href={lowNoMapHref}
               >
-                <span
-                  className="catShowcase__swatch discoverLowNoBadge"
-                  style={{ color: "var(--pint)" }}
-                  aria-hidden="true"
-                >
-                  Free
+                <span className="catShowcase__swatch" style={{ color: "var(--pint)" }}>
+                  <DrinkGlyph category="alcohol-free" size={34} inheritColor />
                 </span>
-                <span className="catShowcase__labelWrap">
-                  <span className="catShowcase__label">Low or no alcohol</span>
-                  <span className="catShowcase__hint">Open on map</span>
-                </span>
+                <span className="catShowcase__label">Low or no alcohol</span>
               </Link>
             </li>
           }
@@ -494,41 +477,30 @@ export function DiscoverBody({
       {/* The board read waits for this anchor (lib/discoverLazy.ts). */}
       <div ref={(node) => { analysisRef.current = node; }} className="discoverAnalysisAnchor" aria-hidden="true" />
 
-      {/* Fail-soft: after load with zero drops, omit the whole section (heading
-          included). Never leave a labeled empty board shell. Loading/error keep
-          a short status so the layout does not jump while data is on the way.
-          Lazy-load target is the city table above, or its anchor. */}
-      {status === "error" || status === "loading" || tonight.length > 0 ? (
-        <section
-          className="discoverSection"
-          aria-labelledby="tonight-title"
-        >
-          <h2 id="tonight-title" className="discoverSectionTitle">
-            Cheap pints
-          </h2>
-          {status === "loading" ? (
-            <>
-              <span className="srOnly" role="status">
-                Loading prices…
-              </span>
-              <div className="discoverSkelList" aria-hidden="true">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="discoverSkelRow">
-                    <span className="discoverSkelRank" />
-                    <span className="discoverSkelLine" />
-                    <span className="discoverSkelPrice" />
-                  </div>
-                ))}
+      {status === "loading" ? (
+        <div className="discoverSection">
+          <span className="srOnly" role="status">Loading prices…</span>
+          <div className="discoverSkelList" aria-hidden="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="discoverSkelRow">
+                <span className="discoverSkelRank" />
+                <span className="discoverSkelLine" />
+                <span className="discoverSkelPrice" />
               </div>
-            </>
-          ) : status === "error" ? (
-            <p className="discoverEmpty" role="status">
-              Couldn&rsquo;t load prices.{" "}
-              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
-            </p>
-          ) : (
-            <TonightBoard entries={tonight} />
-          )}
+            ))}
+          </div>
+        </div>
+      ) : status === "error" ? (
+        <p className="discoverEmpty" role="status">
+          Couldn&rsquo;t load prices.{" "}
+          <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
+        </p>
+      ) : tonight.length > 0 ? (
+        <section className="discoverSection" aria-labelledby="tonight-title">
+          <h2 id="tonight-title" className="discoverSectionTitle">
+            Cheap pints in the last 24 hours
+          </h2>
+          <TonightBoard entries={tonight} />
         </section>
       ) : null}
 
@@ -540,53 +512,25 @@ export function DiscoverBody({
 
       <GardenTonightCard />
 
-      {/* Fail-soft (journey audit P1): after load, empty data → omit the whole
-          section (no permanent "Counting…" / empty shell). Loading still shows
-          a short status so the layout does not jump when data is on the way. */}
-      {status === "error" || status === "loading" || entries.length > 0 ? (
+      {status === "ready" && entries.length > 0 ? (
         <section className="discoverSection" aria-labelledby="cheap-title">
           <h2 id="cheap-title" className="discoverSectionTitle">
             Pubs with the cheapest pints
           </h2>
-          {status === "loading" ? (
-            <p className="discoverEmpty" role="status">
-              Loading prices…
-            </p>
-          ) : status === "error" ? (
-            <p className="discoverEmpty" role="status">
-              Couldn&rsquo;t load prices.{" "}
-              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
-            </p>
-          ) : (
-            <LeaderboardTable entries={entries} />
-          )}
+          <LeaderboardTable entries={entries} />
         </section>
       ) : null}
 
-      {status === "error" || status === "loading" || thenVsNow.length > 0 ? (
+      {status === "ready" && thenVsNow.length > 0 ? (
         <section className="discoverSection" aria-labelledby="thenVsNow-title">
           <h2 id="thenVsNow-title" className="discoverSectionTitle">
             How pint prices have changed
           </h2>
-          <p className="discoverSectionDek">
-            Biggest changes first.
-          </p>
-          {status === "loading" ? (
-            <p className="discoverEmpty" role="status">
-              Loading prices…
-            </p>
-          ) : status === "error" ? (
-            <p className="discoverEmpty" role="status">
-              Couldn&rsquo;t load prices.{" "}
-              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>
-            </p>
-          ) : (
-            <div className="tvnGrid">
-              {thenVsNow.map((item) => (
-                <ThenVsNowCard key={item.venueId} item={item} />
-              ))}
-            </div>
-          )}
+          <div className="tvnGrid">
+            {thenVsNow.map((item) => (
+              <ThenVsNowCard key={item.venueId} item={item} />
+            ))}
+          </div>
         </section>
       ) : null}
 
