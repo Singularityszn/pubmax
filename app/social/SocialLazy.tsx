@@ -23,7 +23,7 @@ function SocialToolFocus({ children, label, transfer }: { children: ReactNode; l
       transfer.current = document.activeElement === anchor || nodes.some((node) => node.contains(document.activeElement));
     };
   }, [transfer]);
-  return <><span ref={start} className="srOnly" tabIndex={-1}>{label}</span>{children}<span ref={end} hidden /></>;
+  return <><span ref={start} className="sr-only" tabIndex={-1}>{label}</span>{children}<span ref={end} hidden /></>;
 }
 
 /**

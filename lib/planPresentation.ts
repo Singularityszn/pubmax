@@ -1,4 +1,4 @@
-import type { PlanState } from "@/lib/plan";
+import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import { londonDayKey } from "@/lib/londonHour";
 
 export function planNewYearHoursNote(startTime: string | null): string | null {
@@ -80,4 +80,10 @@ export function planVisitedRevealPositions(state: PlanState): number[] {
     && (action.type === "arrived" || action.type === "skipped")
     && state.stops.some((stop) => stop.position === action.stopPosition && stop.venueId === action.venueId))
     .flatMap((action) => action.stopPosition === null ? [] : [action.stopPosition]);
+}
+
+/** Where the group goes next: the first stop in route order with no check-in or skip. Vibes and the plan page both read this. */
+export function planNextStop<Stop extends Pick<PlanStopDTO, "position">>(state: PlanState, orderedStops: readonly Stop[]): Stop | null {
+  const visited = planVisitedRevealPositions(state);
+  return orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
 }

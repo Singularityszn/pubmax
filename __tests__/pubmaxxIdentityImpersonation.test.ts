@@ -11,6 +11,9 @@ describe("owner impersonation handle policy", () => {
     "karan_father",
     "karanmom",
     "karanfucker",
+    "xx_cunt_99",
+    "therapist_rapist",
+    "the_rapist",
     "xkarandad",
     "karan_sdad",
     "karansdadd",
@@ -40,7 +43,7 @@ describe("owner impersonation handle policy", () => {
     },
   );
 
-  it.each(["person", "reason", "samson", "skaran"])(
+  it.each(["person", "reason", "samson", "skaran", "scunthorpe_lad", "the_therapist"])(
     "does not reject unrelated handle %s for substring family terms",
     (handle) => {
       expect(assessPubmaxxHandle(handle)).toEqual({ ok: true, handle });

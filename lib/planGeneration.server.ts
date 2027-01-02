@@ -39,6 +39,8 @@ import {
 } from "@/lib/nightSignalClaims";
 import { hasMealPriceConstraint, planPriceAmounts, planPriceLimits } from "@/lib/planPriceLimits";
 import { isLimited } from "@/lib/pintDrops";
+import { londonDateTimeInputFromIso, londonDateTimeInputToIso, londonNightsAhead } from "@/lib/planIntake";
+import { planStartFromWords } from "@/lib/planWhen";
 import { discardForeignInferredArea, nightAreaCityMismatchMessage, reconcilePlanContext } from "@/lib/planGenerationContext";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { venueRequirementsInText } from "@/lib/concierge/requirements";
@@ -341,15 +343,24 @@ function planCandidateGeography(context: NightContext, area: NightArea) {
 	return { focus, origin: focus ? nightAreaFocusCentre(focus) : area.centre };
 }
 
-async function loadPlanWeather(
-	area: NightArea, now: number, route: ParsedPlanGenerationIntake["routeWindow"] | undefined, start?: string,
-) {
+type RouteWindow = ParsedPlanGenerationIntake["routeWindow"];
+
+/** A start without a preset uses the same open-ended window as the intake. */
+function startWindow(start: string | undefined): RouteWindow {
+	const endsAt = start ? planRouteWindowEndIso(null, start) : null;
+	return start && endsAt ? { startsAt: start, endsAt } : null;
+}
+
+/** True when the start belongs to a later night, so what is on tonight says nothing about it. */
+function startsLaterNight(start: string | undefined, now: number): boolean {
+	const local = start ? londonDateTimeInputFromIso(start) : null;
+	return local !== null && (londonNightsAhead(local, new Date(now))?.nights ?? 0) > 0;
+}
+
+async function loadPlanWeather(area: NightArea, now: number, window: RouteWindow) {
 	if (area.cityId !== "london") return { weatherSnapshot: null };
-	if (!route && !start) return { weatherSnapshot: await cachedWeatherRecommendationSnapshot(now) };
-	// A start without a preset uses the same open-ended window as the intake.
-	const endsAt = !route && start ? planRouteWindowEndIso(null, start) : null;
-	const window = route ?? (start && endsAt ? { startsAt: start, endsAt } : null);
-	return { weatherSnapshot: null, scheduledWeather: window ? await forecastForPlan(area.slug, now, window) : null };
+	if (!window) return { weatherSnapshot: await cachedWeatherRecommendationSnapshot(now) };
+	return { weatherSnapshot: null, scheduledWeather: await forecastForPlan(area.slug, now, window) };
 }
 
 export async function preparePlanGeneration(
@@ -383,7 +394,10 @@ export async function preparePlanGeneration(
 			400,
 		) };
 	}
-	const reconciled = reconcilePlanContext(query, contextPatch, intake, new Date(requestNow), parsedRequest.value.planStartIso);
+	// The map planner and AI apps send the words alone, so the night they name is read here.
+	const wordsStart = parsedRequest.value.planStartIso || intake?.routeWindow ? null : planStartFromWords(query, new Date(requestNow));
+	const planStartIso = parsedRequest.value.planStartIso ?? (wordsStart ? londonDateTimeInputToIso(wordsStart) ?? undefined : undefined);
+	const reconciled = reconcilePlanContext(query, contextPatch, intake, new Date(requestNow), planStartIso);
 	const context = reconciled.context;
 	// A dry round's night is alcohol-free, and below, only a pub that lists an
 	// alcohol-free price may be one of its stops.
@@ -429,9 +443,10 @@ export async function preparePlanGeneration(
 	}
 	const routeReady = isNightAreaRouteReady(area, new Date(requestNow));
 	const coverage = publicNightAreaCoverage(area);
+	const plannedWindow = intake?.routeWindow ?? startWindow(planStartIso);
 	const [whatsOnRows, weather] = await Promise.all([
 		loadPlanGenerationBaselineWhatsOn(requestNow),
-		loadPlanWeather(area, requestNow, intake?.routeWindow, parsedRequest.value.planStartIso),
+		loadPlanWeather(area, requestNow, plannedWindow),
 	]);
 	const temporalEvidence = planTemporalEvidence({
 		...weather,
@@ -439,7 +454,7 @@ export async function preparePlanGeneration(
 		whatsOnRows,
 		nightArea: area.slug,
 		requestNow,
-		routeWindow: intake?.routeWindow,
+		routeWindow: intake?.routeWindow ?? (startsLaterNight(planStartIso, requestNow) ? plannedWindow : null),
 	});
 	const { weather: planningWeather, whatsOn: tonightRows, signalClaims: reviewedSignalClaims } = temporalEvidence;
 	if (claimsForEntity(reviewedSignalClaims, "night_area", area.slug)
