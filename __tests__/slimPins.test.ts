@@ -1,3 +1,4 @@
+import { readableVenueAddress } from "@/lib/venueDisplay";
 import { describe, it, expect } from "vitest";
 
 import { pinsToSlimVenues, slimVenueToPin, slimVenuesToPins } from "@/lib/slimPins";
@@ -43,6 +44,7 @@ describe("slimVenueToPin", () => {
       filterHints: { ...slim.filterHints, searchText: "coopers 13, cases street, liverpool, l1 1hw liverpool" },
     } as SlimVenue);
     expect(pin.address).toBe("13, Cases Street, Liverpool, L1 1HW");
+    expect(readableVenueAddress("37 high street sutton sm1 1dj england")).toBe("37 High Street Sutton SM1 1DJ England");
   });
 });
 

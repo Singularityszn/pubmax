@@ -209,7 +209,7 @@ export function nearestListedPub(
 }
 
 function toBranchNamed(point: PricedPoint): BranchNamed {
-  const address = point.address?.trim() || readableVenueAddress(addressFromSlimSearchText(point));
+  const address = readableVenueAddress(point.address?.trim() || addressFromSlimSearchText(point));
   return {
     id: point.id,
     name: point.name,

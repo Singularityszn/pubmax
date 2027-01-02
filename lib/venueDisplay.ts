@@ -63,6 +63,8 @@ export function displayVenueAddress(address: string): string {
 }
 
 const TRAILING_UK_POSTCODE = /(?:^|\s)([a-z]{1,2}\d[a-z\d]?)\s*(\d[a-z]{2})$/i;
+// Some records go on after the postcode ("sutton sm1 1dj england"). "b1 2nd floor" holds no postcode.
+const INNER_UK_POSTCODE = /\b[a-z]{1,2}\d[a-z\d]? \d(?!(?:st|nd|rd|th)\b)[a-z]{2}\b/gi;
 const LOWER_JOINING_WORDS = new Set(["on", "upon", "le", "in", "the", "of", "and", "by"]);
 
 function capitalised(word: string, first: boolean): string {
@@ -89,7 +91,8 @@ export function readableVenueAddress(address: string): string {
         .split(" ")
         .filter(Boolean)
         .map((word, index) => word.split("-").map((piece, at) => capitalised(piece, index === 0 && at === 0)).join("-"))
-        .join(" ");
+        .join(" ")
+        .replace(INNER_UK_POSTCODE, (code) => code.toUpperCase());
       return postcode ? [place, `${postcode[1]} ${postcode[2]}`.toUpperCase()].filter(Boolean).join(" ") : place;
     })
     .join(", ");

@@ -12,7 +12,7 @@
 import type { Venue } from "@/lib/venues";
 import { isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
-import { readableVenueAddress, slimVenueNameFields } from "@/lib/venueDisplay";
+import { displayVenueAddress, readableVenueAddress, slimVenueNameFields } from "@/lib/venueDisplay";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 
@@ -70,10 +70,15 @@ function beforeBorough(rest: string, borough: string): string {
 // from the compact fields the pin paint and fast filters need; every other field carries a
 // safe, inert default so nothing downstream throws before hydration.
 export function slimVenueToPin(slim: SlimVenue): Venue {
+  const pin = recordedPin(slim);
+  return { ...pin, address: readableVenueAddress(pin.address) };
+}
+
+function recordedPin(slim: SlimVenue): Venue {
   return {
     id: slim.id,
     ...slimVenueNameFields(slim),
-    address: readableVenueAddress(addressFromSlimSearchText(slim)),
+    address: displayVenueAddress(addressFromSlimSearchText(slim)),
     latitude: slim.lat,
     longitude: slim.lng,
     primaryBorough: slim.borough,
@@ -142,8 +147,9 @@ export function slimVenueToPin(slim: SlimVenue): Venue {
   };
 }
 
+/** Every pin on the map keeps its recorded address: writing thousands out would delay the first pin, and a sheet writes its own. */
 export function slimVenuesToPins(slim: SlimVenue[]): Venue[] {
-  return omitVerifiedClosedPubs(omitClosedCuratedVenues(slim)).map(slimVenueToPin);
+  return omitVerifiedClosedPubs(omitClosedCuratedVenues(slim)).map(recordedPin);
 }
 
 /** Re-compact resident pins for the optional last-view resume snapshot. */
