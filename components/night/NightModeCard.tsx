@@ -20,8 +20,8 @@
 
 import Link from "next/link";
 import { lateFoodNearMapUrl } from "@/lib/lateFoodMap";
-import { watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
-import { newerPlan, withHeldActions } from "@/lib/nightProgress";
+import { rereadPlanMember, watchPlanMember, type PlanMemberResult } from "@/lib/planMemberRead";
+import { mayEndAt, newerPlan, withHeldActions } from "@/lib/nightProgress";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -131,7 +131,7 @@ import {
 import NightModeRoute from "./NightModeRoute";
 import { NightDirectionsPanel } from "./NightDirections";
 import { useHeldArrivals } from "./useNightArrival";
-import { answerInTime, sendHeldTaps } from "@/lib/planMutationOutbox";
+import { answerInTime, keepArrivals, sendHeldTaps } from "@/lib/planMutationOutbox";
 import { useFallThroughTap } from "@/lib/useFallThroughTap";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
@@ -142,6 +142,7 @@ import { visitedPubs } from "@/lib/recapNight";
 import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
+const ENDING_ROUTE_CHANGED = "The route changed. Refresh and try again.";
 const ENDING_WAITS = "Your last check-in hasn’t sent yet, so the night isn’t saved. Try again when you have signal.";
 /** The server can have saved the ending before the answer went missing. It gives the same ending to a second try. */
 const ENDING_UNCONFIRMED = "No answer yet, so we can’t tell if the night is saved. Try again.";
@@ -492,8 +493,6 @@ function NightModeSheet({
   const [endingSaving, setEndingSaving] = useState(false);
   const endingSavingRef = useRef(false);
   const [endingError, setEndingError] = useState("");
-  // A guest has no ending to choose. The last pub shows them the way home, and it stays when the check-in there does not.
-  const [guestLeaves, setGuestLeaves] = useState(false);
   const [recap, setRecap] = useState<PendingPlanRecap | null>(() =>
     readPendingPlanRecap(id),
   );
@@ -729,6 +728,8 @@ function NightModeSheet({
   }, []);
 
   const canCheckIn = !accountless && mayCheckIn(id);
+  const isHost = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).role === "host";
+  const savedStart = entry.leavingFrom;
   const route = useMemo(
     () =>
       deriveNightModeSheetRouteModel({
@@ -736,20 +737,21 @@ function NightModeSheet({
         report,
         stopIndex,
         canCheckIn,
+        leaving: { isHost, getHome: chosenEnding === "get_home", saved: savedStart },
         coords,
         lastTrain,
       }),
-    [canCheckIn, coords, lastTrain, shownPlan, report, stopIndex],
+    [canCheckIn, chosenEnding, coords, isHost, lastTrain, savedStart, shownPlan, report, stopIndex],
   );
 
-  const isHost = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(id)).role === "host";
-  const { stops, cursor, currentStop, nextStop, placeCoord, keepGoingExtensions, currentTrain, arrived } = route;
+  const { stops, cursor, currentStop, nextStop, leavingFrom, placeCoord, keepGoingExtensions, currentTrain, arrived } = route;
   const atLastStop = Boolean(currentStop && !nextStop);
-  if (atLastStop && !isHost && !guestLeaves) setGuestLeaves(true);
-  const stayOut = () => {
-    setGuestLeaves(false);
-    if (chosenEnding) setActivePlanEndingPreview(id, null);
-  };
+  // A guest has no ending to choose, so the last pub is saved as it shows.
+  const guestStart = !isHost && leavingFrom && leavingFrom.venueId !== savedStart?.venueId ? leavingFrom : null;
+  useEffect(() => {
+    if (guestStart) setActivePlanEndingPreview(id, chosenEnding, guestStart);
+  }, [chosenEnding, guestStart, id]);
+  const stayOut = () => setActivePlanEndingPreview(id, null);
   const shownEndingError = endingError === ENDING_WAITS && !arrivals.held.length ? "" : endingError;
   // Discard the previous stop's answer even when we return before the next read settles.
   if (lastTrain && !currentTrain) setLastTrain(null);
@@ -800,6 +802,7 @@ function NightModeSheet({
     ) => {
       if (!plan || endingSavingRef.current) return;
       endingSavingRef.current = true;
+      keepArrivals(id);
       setEndingSaving(true);
       setEndingError("");
       try {
@@ -820,9 +823,20 @@ function NightModeSheet({
           return;
         }
         // A finished plan refuses a later check-in, so what this phone holds goes first. The way home does not wait.
-        if (!await sendHeldTaps(id)) {
+        const sent = await sendHeldTaps(id);
+        if (!sent) {
           setEndingError(ENDING_WAITS);
           return;
+        }
+        // The night ends only at a pub the server has somebody at. Another tab can have changed that.
+        if (!mayEndAt(sent.plan ?? plan, terminalVenueId)) {
+          const read = await answerInTime(`/api/plans/${id}`, { cache: "no-store" }).catch(() => null);
+          const now = read?.response.ok ? canonicalPlanFromCompleteBody(read.body) : null;
+          if (now) setPlan(now);
+          if (!now || !mayEndAt(now, terminalVenueId)) {
+            setEndingError(now ? ENDING_ROUTE_CHANGED : "Couldn't save. Try again.");
+            return;
+          }
         }
         const answer = await answerInTime(`/api/plans/${id}/complete`, {
           method: "POST",
@@ -846,7 +860,7 @@ function NightModeSheet({
         if (!response.ok) {
           throw new Error(
             response.status === 409 || response.status === 412
-              ? "The route changed. Refresh and try again."
+              ? ENDING_ROUTE_CHANGED
               : errorMessageFrom(body, "Couldn't save. Try again."),
           );
         }
@@ -907,6 +921,8 @@ function NightModeSheet({
           );
         }
         setActivePlanEndingPreview(id, null);
+        // Closed meanwhile: a card opened since then has not seen the ending.
+        if (!closeRef.current) void rereadPlanMember(id);
       } catch (caught) {
         setEndingError(
           `${caughtErrorMessage(caught, "Couldn't save.")} Nothing changed.`,
@@ -975,11 +991,11 @@ function NightModeSheet({
   const chooseEnding = useCallback(
     (ending: RouteEndingId) => {
       if (!plan || endingSaving) return;
-      setActivePlanEndingPreview(id, ending);
+      setActivePlanEndingPreview(id, ending, currentStop ?? undefined);
       setEndingError("");
       trackEvent("planned_night_action", { type: `${ending}_preview` });
     },
-    [endingSaving, id, plan],
+    [currentStop, endingSaving, id, plan],
   );
 
   // Lightweight swipe-down-to-dismiss on the grabber (Apple sheet idiom) — kept
@@ -1178,19 +1194,18 @@ function NightModeSheet({
 
   /** Outside the last stop on purpose: a refused check-in or a changed route moves the card, and these links stay. */
   function renderWayHome() {
-    const place = currentStop ?? nextStop;
-    if (!place || activeEnding || !(chosenEnding === "get_home" || (!isHost && (guestLeaves || atLastStop)))) return null;
+    if (!leavingFrom) return null;
     return (
       <div className="nightCard__ending">
         <GetHomeEndingConfirmation
           saving={endingSaving}
           train={currentTrain}
-          venueName={place.venueName}
+          venueName={leavingFrom.venueName}
           venueLatitude={placeCoord?.lat ?? null}
           venueLongitude={placeCoord?.lng ?? null}
           onConfirm={isHost && atLastStop ? onConfirmGetHomeEnding : undefined}
         />
-        {!isHost && atLastStop ? <Link<string> className="nightCard__endingLink" href={lateFoodNearMapUrl(place.venueId)} prefetch={false}>See late food on the map</Link> : null}
+        {!isHost && atLastStop ? <Link<string> className="nightCard__endingLink" href={lateFoodNearMapUrl(leavingFrom.venueId)} prefetch={false}>See late food on the map</Link> : null}
       </div>
     );
   }
@@ -1267,14 +1282,14 @@ function NightModeSheet({
       </div>
 
       <NightModeRoute entry={entry} plan={shownPlan} route={route} settled={routeFetchSettled}
-        memberToken={readMemberToken(id)} canCheckIn={canCheckIn} arrivals={arrivals} finishing={endingSaving} onUndo={stayOut} onCollapse={onCollapse}>
+        memberToken={readMemberToken(id)} canCheckIn={canCheckIn} arrivals={arrivals} onUndo={stayOut} onCollapse={onCollapse}>
         {currentStop && !nextStop ? renderLastStop(currentStop) : null}
       </NightModeRoute>
       {renderWayHome()}
 
       <SafeNightStrip planId={id} />
       {visited ? <RankAfterVisitCard visits={stops.filter((stop) => visited.has(stop.venueId))} /> : null}
-      <CrawlBingoCard planId={id} plan={plan} stopIndex={cursor} lastTrainVenueId={lastTrainLeaveBy ? (currentStop?.venueId ?? null) : null} />
+      <CrawlBingoCard planId={id} plan={plan} stopIndex={cursor} lastTrainVenueId={lastTrainLeaveBy ? ((leavingFrom ?? currentStop)?.venueId ?? null) : null} />
 
       {renderAwakeControls()}
 

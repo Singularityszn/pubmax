@@ -52,6 +52,8 @@ export type ActivePlanRef = {
   role?: PlanMemberRole | null;
   /** A preview selection, not a completed ending. Server confirmation remains required. */
   endingPreview?: CrawlEnding | null;
+  /** The pub where this person set off for home. It stays when the check-in there is refused or the host removes the pub. */
+  leavingFrom?: { venueId: string; venueName: string };
   /** Companion identity only. No conversation, memory, voice, or location data. */
   palContext?: { id: string; name: string } | null;
 };
@@ -118,7 +120,7 @@ export function parseActivePlan(raw: string | null | undefined): ActivePlanRef |
   const palContext = rawPal && typeof rawPal.id === "string" && rawPal.id.length <= 120 && typeof rawPal.name === "string" && rawPal.name.length <= 80
     ? { id: rawPal.id, name: rawPal.name }
     : null;
-  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), ...arrivedFromOf(row.arrivedFrom), ...checkedInAtOf(row.checkedInAt), role, endingPreview, palContext };
+  return { version: ACTIVE_PLAN_VERSION, ownerId: typeof row.ownerId === "string" && row.ownerId ? row.ownerId : null, id: row.id, startTime: row.startTime, stopIndex: cleanStopIndex(row.stopIndex), ...arrivedFromOf(row.arrivedFrom), ...checkedInAtOf(row.checkedInAt), role, endingPreview, ...leavingFromOf(row.leavingFrom), palContext };
 }
 
 function arrivedFromOf(value: unknown): Pick<ActivePlanRef, "arrivedFrom"> {
@@ -127,6 +129,12 @@ function arrivedFromOf(value: unknown): Pick<ActivePlanRef, "arrivedFrom"> {
 
 function checkedInAtOf(value: unknown): Pick<ActivePlanRef, "checkedInAt"> {
   return typeof value === "string" && value && value.length <= 120 ? { checkedInAt: value } : {};
+}
+
+function leavingFromOf(value: unknown): Pick<ActivePlanRef, "leavingFrom"> {
+  const { venueId, venueName } = (value ?? {}) as Record<string, unknown>;
+  return typeof venueId === "string" && venueId && venueId.length <= 120 && typeof venueName === "string" && venueName.length <= 200
+    ? { leavingFrom: { venueId, venueName } } : {};
 }
 
 export function serializeActivePlan(ref: ActivePlanRef): string {
@@ -140,6 +148,7 @@ export function serializeActivePlan(ref: ActivePlanRef): string {
     ...checkedInAtOf(ref.checkedInAt),
     role: ref.role === "host" || ref.role === "guest" ? ref.role : null,
     endingPreview: ref.endingPreview === "food" || ref.endingPreview === "get_home" || ref.endingPreview === "keep_going" ? ref.endingPreview : null,
+    ...leavingFromOf(ref.leavingFrom),
     palContext: ref.palContext && ref.palContext.id.length <= 120 && ref.palContext.name.length <= 80 ? ref.palContext : null,
   });
 }
@@ -234,7 +243,7 @@ export function markActivePlan(id: string, startTime: string, now: number = Date
     return;
   }
   const continuity = current && current.id === id
-    ? { stopIndex: current.stopIndex, ...arrivedFromOf(current.arrivedFrom), ...checkedInAtOf(current.checkedInAt), role: current.role ?? null, endingPreview: current.endingPreview ?? null, palContext: current.palContext ?? null }
+    ? { stopIndex: current.stopIndex, ...arrivedFromOf(current.arrivedFrom), ...checkedInAtOf(current.checkedInAt), role: current.role ?? null, endingPreview: current.endingPreview ?? null, ...leavingFromOf(current.leavingFrom), palContext: current.palContext ?? null }
     : { stopIndex: 0, role: null, endingPreview: null, palContext: null };
   writeActivePlan({ version: ACTIVE_PLAN_VERSION, ownerId, id, startTime, ...continuity });
 }
@@ -252,6 +261,12 @@ export function undoActivePlanArrival(planId: string): boolean {
   if (!current || current.id !== planId || current.arrivedFrom === undefined) return false;
   writeActivePlan({ ...current, stopIndex: current.arrivedFrom, arrivedFrom: undefined });
   return true;
+}
+
+export function endActivePlanUndo(planId: string): void {
+  const current = readActivePlan();
+  if (!current || current.id !== planId || current.arrivedFrom === undefined) return;
+  writeActivePlan({ ...current, arrivedFrom: undefined });
 }
 
 /** Persist a new stop cursor for the active plan. */
@@ -273,10 +288,18 @@ export function setActivePlanRole(planId: string, role: PlanMemberRole | null): 
   writeActivePlan({ ...current, role });
 }
 
-export function setActivePlanEndingPreview(planId: string, endingPreview: CrawlEnding | null): void {
+/** The choice, and the pub it was made at. Null takes both away. */
+export function setActivePlanEndingPreview(planId: string, endingPreview: CrawlEnding | null, leavingFrom?: ActivePlanRef["leavingFrom"]): void {
   const current = readActivePlan();
   if (!current || current.id !== planId) return;
-  writeActivePlan({ ...current, endingPreview });
+  writeActivePlan({ ...current, endingPreview, leavingFrom });
+}
+
+/** A check-in at another pub: this person is out again. */
+export function leaveActivePlanEnding(planId: string, venueId: string): void {
+  const current = readActivePlan();
+  if (!current?.leavingFrom || current.id !== planId || current.leavingFrom.venueId === venueId) return;
+  setActivePlanEndingPreview(planId, null);
 }
 
 export function setActivePlanPalContext(palContext: ActivePlanRef["palContext"], accountId: string | null = null): void {

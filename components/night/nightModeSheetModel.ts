@@ -42,7 +42,9 @@ export type NightModeSheetRouteModel = {
   skippedAll: boolean;
   currentStop: PlanStopDTO | null;
   nextStop: PlanStopDTO | null;
-  /** Where the train and the crowd are read: the current pub, or the next one while nobody has reached any. */
+  /** Where the way home starts. Null while nobody is leaving. */
+  leavingFrom: PlanPlace | null;
+  /** Where the train is read: where the way home starts, or the current pub, or the next one while nobody has reached any. */
   placeCoord: VenueCoord | null;
   currentSignal: PlanGetInStopDTO | null;
   currentCoord: VenueCoord | null;
@@ -89,11 +91,29 @@ function cardStops(plan: PlanState | null, progress: ReturnType<typeof nightProg
   return { stops, cursor, currentStop, nextStop: plan?.ending ? null : (marked ? stops[cursor + 1] : next) ?? null };
 }
 
+type PlanPlace = Pick<PlanStopDTO, "venueId" | "venueName">;
+
+/**
+ * The host leaves from the pub where they tapped Get home. A guest has nothing to tap, so the last pub is theirs, and
+ * it changes only when the group goes on to another last pub while this one is still in the route.
+ */
+function wayHomeStart({ plan, stops, currentStop, nextStop }: { plan: PlanState | null } & ReturnType<typeof cardStops>, leaving?: Leaving): PlanPlace | null {
+  if (!plan || plan.ending || !leaving) return null;
+  const { isHost, getHome, saved } = leaving;
+  const atLastStop = currentStop !== null && !nextStop;
+  if (!isHost && atLastStop && (!saved || stops.some((stop) => stop.venueId === saved.venueId))) return currentStop;
+  if (isHost && !getHome) return null;
+  return saved ?? (getHome ? currentStop ?? nextStop : null);
+}
+
+type Leaving = { isHost: boolean; getHome: boolean; saved?: PlanPlace };
+
 export function deriveNightModeSheetRouteModel({
   plan,
   report,
   stopIndex,
   canCheckIn = false,
+  leaving,
   coords,
   lastTrain,
 }: {
@@ -101,23 +121,25 @@ export function deriveNightModeSheetRouteModel({
   report: PlanGetInReportDTO | null;
   stopIndex: number;
   canCheckIn?: boolean;
+  leaving?: Leaving;
   coords: readonly VenueCoord[] | null;
   lastTrain: TaggedLastTrain | null;
 }): NightModeSheetRouteModel {
   const progress = plan ? nightProgress(plan) : null;
-  const { stops, cursor, currentStop, nextStop } = cardStops(plan, progress, stopIndex, canCheckIn);
+  const shown = cardStops(plan, progress, stopIndex, canCheckIn);
+  const { stops, cursor, currentStop, nextStop } = shown;
+  const leavingFrom = wayHomeStart({ plan, ...shown }, leaving);
+  const coordOf = (stop: PlanPlace | null) => stop
+    ? (coords?.find((venue) => canonicalBundledVenueId(venue.id) === canonicalBundledVenueId(stop.venueId)) ?? null)
+    : null;
   const signals = new Map(
     (report?.stops ?? []).map((signal) => [canonicalBundledVenueId(signal.venueId), signal]),
   );
   const place = currentStop ?? nextStop;
   const currentSignal = place ? (signals.get(canonicalBundledVenueId(place.venueId)) ?? null) : null;
-  const currentCoord = currentStop
-    ? (coords?.find((venue) => canonicalBundledVenueId(venue.id) === canonicalBundledVenueId(currentStop.venueId)) ?? null)
-    : null;
-  const nextCoord = nextStop
-    ? (coords?.find((venue) => canonicalBundledVenueId(venue.id) === canonicalBundledVenueId(nextStop.venueId)) ?? null)
-    : null;
-  const placeCoord = currentStop ? currentCoord : nextCoord;
+  const currentCoord = coordOf(currentStop);
+  const nextCoord = coordOf(nextStop);
+  const placeCoord = coordOf(leavingFrom ?? place);
   const nextStopWalkMinutes =
     currentCoord && nextCoord
       ? legMinutes(
@@ -153,6 +175,7 @@ export function deriveNightModeSheetRouteModel({
     skippedAll: progress?.skippedAll ?? false,
     currentStop,
     nextStop,
+    leavingFrom,
     placeCoord,
     currentSignal,
     currentCoord,

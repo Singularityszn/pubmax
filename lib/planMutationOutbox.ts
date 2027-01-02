@@ -6,13 +6,13 @@
 // Never stores raw member tokens - body uses PLAN_HTTP_ONLY_SESSION only.
 // Never throws on storage failure (degrade like analytics outbox).
 
-import { readActivePlan, setActivePlanCheckedInAt, setActivePlanStopIndex } from "@/lib/activePlan";
+import { endActivePlanUndo, leaveActivePlanEnding, readActivePlan, setActivePlanCheckedInAt, setActivePlanStopIndex } from "@/lib/activePlan";
 import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { providerOwnsSession, readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import {
-  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, lostCheckIn, readHeldCheckIns, writeHeldCheckIns, type PlanMutationOutboxEntry,
+  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, lostCheckIn, readHeldCheckIns, samePub, sameTap, writeHeldCheckIns, type PlanMutationOutboxEntry,
 } from "@/lib/planHeldCheckIns";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import type { NightCrawlActionType } from "@/lib/nightCrawl";
@@ -152,9 +152,9 @@ export function listPlanMutationOutbox(planId?: string): PlanMutationOutboxEntry
   return readAll().filter((row) => isMine(row) && (!planId || row.planId === planId));
 }
 
-export function hasPendingPlanMutation(planId: string, scope?: string): boolean {
+export function hasPendingPlanMutation(planId: string, entryId?: string): boolean {
   return listPlanMutationOutbox(planId).some(
-    (row) => row.status === "pending" && (!scope || row.scope === scope),
+    (row) => row.status === "pending" && (!entryId || row.id === entryId),
   );
 }
 
@@ -199,12 +199,6 @@ async function enqueuePlanMutation(input: {
   fingerprint: string;
   undoable?: boolean;
 }): Promise<PlanMutationOutboxEntry> {
-  const existing = listPlanMutationOutbox().find(
-    (row) => row.scope === input.scope && row.status === "pending",
-  );
-  if (existing && existing.fingerprint === input.fingerprint) {
-    return existing;
-  }
   const entry: PlanMutationOutboxEntry = {
     version: 1,
     owner: planCopyOwner(),
@@ -231,9 +225,11 @@ async function enqueuePlanMutation(input: {
     status: "pending",
     ...(input.undoable ? { undoable: true as const, retryAt: Date.now() + ARRIVAL_UNDO_MS } : {}),
   };
-  const others = readAll().filter((row) => row.scope !== entry.scope);
-  // A new tap on the same stop is this person's, whoever made the one before it.
-  unsaved = unsaved.filter((held) => held.row.scope !== entry.scope);
+  const existing = listPlanMutationOutbox().find((row) => sameTap(row, entry) && row.status === "pending");
+  if (existing && existing.fingerprint === entry.fingerprint) return existing;
+  const others = readAll().filter((row) => !sameTap(row, entry));
+  // A new tap at the same pub is this person's, whoever made the one before it.
+  unsaved = unsaved.filter((held) => !sameTap(held.row, entry));
   // The next tap ends the wait of the arrival before it, so the two leave in order.
   writeAll([...others.map((row) => row.planId === entry.planId ? released(row) : row), entry]);
   return entry;
@@ -251,10 +247,10 @@ export async function enqueueNightCrawlAction(input: {
   /** Hold the tap for a moment first, so the person can undo it. */
   undoable?: boolean;
 }): Promise<PlanMutationOutboxEntry> {
-  const scope = nightCrawlIdempotencyScope(input.planId, input.type, input.stop.position);
+  if (input.type === "arrived") leaveActivePlanEnding(input.planId, input.stop.venueId);
   return enqueuePlanMutation({
     planId: input.planId,
-    scope,
+    scope: nightCrawlIdempotencyScope(input.planId, input.type, input.stop.position),
     idempotencyKey: input.idempotencyKey,
     path: `/api/plans/${input.planId}/actions`,
     body: { type: input.type, stopPosition: input.stop.position, expectedRouteRevision: input.expectedRouteRevision, venueId: input.stop.venueId },
@@ -267,7 +263,7 @@ export async function enqueueNightCrawlAction(input: {
 }
 
 export function canUndoArrival(row: PlanMutationOutboxEntry): boolean {
-  return row.undoable === true && row.status === "pending" && row.attempts === 0;
+  return row.undoable === true && !row.kept && row.status === "pending" && row.attempts === 0;
 }
 
 /** Take back an arrival that has not been sent. Null when it has, because the server keeps it. */
@@ -289,24 +285,33 @@ export function releaseUndoableArrivals(): void {
   writeAll(rows.map(released));
 }
 
-/** True once the server has every check-in and skip that this device held for the Plan. An empty flush proves nothing: another send can hold the row. */
-export async function sendHeldTaps(planId: string): Promise<boolean> {
+/** The night ends from here, so the chance to undo ends too. Stored, so a reload or another tab cannot bring it back. */
+export function keepArrivals(planId: string): void {
+  endActivePlanUndo(planId);
+  const rows = readAll();
+  const ends = (row: PlanMutationOutboxEntry) => row.planId === planId && isMine(row) && canUndoArrival(row);
+  if (rows.some(ends)) writeAll(rows.map((row) => ends(row) ? { ...released(row), kept: true as const } : row));
+}
+
+/**
+ * Null until the server has every check-in and skip that this device held for the Plan. Then the server's newest
+ * Plan, when one of them brought it. An empty flush proves nothing: another send can hold the row.
+ */
+export async function sendHeldTaps(planId: string): Promise<{ plan: PlanState | null } | null> {
   releaseUndoableArrivals();
+  let plan: PlanState | null = null;
   // The first run can be one that started before the release.
   for (let run = 0; run < 2; run++) {
     const results = await flushPlanMutationOutbox({ planId });
-    if (planCopyOwner() === undefined || results.some((result) => result.outcome !== "confirmed")) return false;
-    if (!hasPendingPlanMutation(planId)) return true;
+    if (planCopyOwner() === undefined || results.some((result) => result.outcome !== "confirmed")) return null;
+    plan = results.findLast((result) => result.plan)?.plan ?? plan;
+    if (!hasPendingPlanMutation(planId)) return { plan };
   }
-  return false;
+  return null;
 }
 
 function isDue(row: PlanMutationOutboxEntry): boolean {
   return !row.retryAt || row.retryAt <= Date.now();
-}
-
-function samePub(left: PlanMutationOutboxEntry, right: PlanMutationOutboxEntry): boolean {
-  return left.planId === right.planId && left.body.stopPosition === right.body.stopPosition;
 }
 
 class NoAnswerError extends Error {}
@@ -364,7 +369,6 @@ async function followRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal): 
     const stop = plan.stops!.find((candidate) => candidate.venueId === held.body.venueId);
     return stop && held.planId === row.planId && held.status === "pending" && isMine(held) ? {
       ...held,
-      scope: nightCrawlIdempotencyScope(held.planId, held.body.type, stop.position),
       body: { ...held.body, stopPosition: stop.position, expectedRouteRevision: revision },
     } : held;
   };
@@ -377,7 +381,7 @@ async function followRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal): 
 /** Null when the tap waits for the next try: nobody can read the new route yet, or it changed again. */
 async function sendOnRoute(row: PlanMutationOutboxEntry, signal?: AbortSignal) {
   const answer = await sendTap(row, signal);
-  // A new tap at the same stop can have taken the row's place meanwhile.
+  // A new tap at the same pub can have taken the row's place meanwhile.
   if (!isRouteChange(answer) || !row.body.venueId || !listPlanMutationOutbox().some((held) => held.id === row.id)) return answer;
   const moved = await followRoute(row, signal);
   if (!moved || moved === "refused") return moved && answer;

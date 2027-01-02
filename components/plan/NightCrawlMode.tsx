@@ -25,7 +25,7 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { crewPresence, type CrewMemberDTO, type CrewPresenceChip } from "@/lib/crew";
-import type { PlanState } from "@/lib/plan";
+import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import {
   clampStopIndex,
@@ -483,7 +483,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   /** The same records as the Night card: what the server has, and what this device holds. */
   const mine = tap ? [...held, tap] : held;
   /** A tap is done only once the server has it. */
-  const waitsToSend = (position: number) => mine.some((row) => row.body.stopPosition === position) && !visitedPositions.includes(position);
+  const waitsToSend = (stop: PlanStopDTO) => mine.some((row) => row.body.venueId === stop.venueId) && !visitedPositions.includes(stop.position);
   const stops = plan.stops;
   usePlanScheduledEnd(plan.plan.startTime);
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.shut]));
@@ -598,7 +598,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     }
 
     // Offline or still pending in the outbox.
-    const stillQueued = queued !== null && hasPendingPlanMutation(planId, scope);
+    const stillQueued = queued !== null && hasPendingPlanMutation(planId, queued);
     reconcile("offline", stillQueued);
     setTap(null);
   };
@@ -655,7 +655,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                   <span
                     key={`pip-${view.stop.venueId}-${view.index}`}
                     className="nightCrawl__pip"
-                    data-state={view.slot === "done" ? waitsToSend(view.stop.position) ? "todo" : "done" : view.slot === "current" ? "now" : "todo"}
+                    data-state={view.slot === "done" ? waitsToSend(view.stop) ? "todo" : "done" : view.slot === "current" ? "now" : "todo"}
                   />
                 ))}
               </div>
@@ -667,7 +667,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         </div>
         {[...stack.slice(heroPosition), ...stack.slice(0, heroPosition)].map((view) => {
           if (view.slot === "done") {
-            return <PastStop key={`done-${view.index}`} view={view} waiting={waitsToSend(view.stop.position)} visitedPositions={visitedPositions} />;
+            return <PastStop key={`done-${view.index}`} view={view} waiting={waitsToSend(view.stop)} visitedPositions={visitedPositions} />;
           }
 
           const closure = closures.get(view.stop.position);

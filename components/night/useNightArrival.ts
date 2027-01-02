@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { useHeldTaps } from "@/components/night/useHeldTaps";
-import { arriveAtActivePlanStop, readActivePlan, setActivePlanStopIndex, undoActivePlanArrival, type ActivePlanRef } from "@/lib/activePlan";
+import { arriveAtActivePlanStop, leaveActivePlanEnding, readActivePlan, setActivePlanStopIndex, undoActivePlanArrival, type ActivePlanRef } from "@/lib/activePlan";
 import { trackEvent } from "@/lib/analytics";
 import {
   NIGHT_CRAWL_ROUTE_CHANGED_NOTE, nightCrawlActionNote, nightCrawlActionPayload, nightCrawlIdempotencyScope,
@@ -45,18 +45,17 @@ export function useHeldArrivals(planId: string, onPlan: (plan: PlanState) => voi
  * moment, and Undo takes it back before it is sent. Without a seat the place is
  * only a cursor on this device, and Undo puts it back.
  */
-export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held, setRefused, finishing }: {
+export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held, setRefused }: {
   plan: PlanState;
   entry: ActivePlanRef;
   cursor: number;
   shared: boolean;
   canCheckIn: boolean;
-  finishing: boolean;
 } & Pick<ReturnType<typeof useHeldArrivals>, "held" | "setRefused">) {
   const planId = entry.id;
   const tappedAt = useRef(-SECOND_TAP_MS);
-  const row = finishing ? null : held.findLast((item) => item.body.type === "arrived" && canUndoArrival(item)) ?? null;
-  const undoable = row !== null || (!finishing && !shared && !canCheckIn && entry.arrivedFrom !== undefined);
+  const row = held.findLast((item) => item.body.type === "arrived" && canUndoArrival(item)) ?? null;
+  const undoable = row !== null || (!shared && !canCheckIn && entry.arrivedFrom !== undefined);
 
   const arrive = useCallback(async (stop: PlanStopDTO, index: number): Promise<boolean> => {
     const now = performance.now();
@@ -64,6 +63,7 @@ export function useNightArrival({ plan, entry, cursor, shared, canCheckIn, held,
     tappedAt.current = now;
     setRefused("");
     if (!canCheckIn) {
+      leaveActivePlanEnding(planId, stop.venueId);
       arriveAtActivePlanStop(planId, cursor, index);
       return true;
     }

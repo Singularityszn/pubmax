@@ -200,6 +200,10 @@ describe("a food read that has not answered, or that failed", () => {
     expect(container.querySelector(".nightCard__undo")).not.toBeNull();
     await tap("Head home");
     expect(container.querySelector(".nightCard__undo")).toBeNull();
+    await show(null);
+    await show(<NightModeCard />);
+    await shows("Head home");
+    expect(container.querySelector(".nightCard__undo")).toBeNull();
     signal.resolve();
     await vi.waitFor(() => expect(posts).toEqual(["actions", "actions", "complete"]));
   });

@@ -167,6 +167,19 @@ describe("deriveNightModeSheetRouteModel", () => {
     }
   });
 
+  it.each([true, false])("starts the way home at the pub where it was asked for, after the host removes that pub (host: %s)", (isHost) => {
+    const removed: PlanState = {
+      ...plan, stops: stops.slice(0, 2),
+      actions: [{ id: "b", type: "arrived", stopPosition: 1, venueId: "venue-b", routeRevision: 1, createdAt: NOW, ending: null }],
+    };
+    const saved = { venueId: "venue-c", venueName: "The Last" };
+    const model = deriveNightModeSheetRouteModel({
+      plan: removed, stopIndex: 1, report, coords, leaving: { isHost, getHome: isHost, saved },
+      lastTrain: { venueId: "venue-c", data: { station: { name: "Bank" } } },
+    });
+    expect(model).toMatchObject({ currentStop: { venueId: "venue-b" }, leavingFrom: saved, placeCoord: { id: "venue-c" }, currentTrain: { station: { name: "Bank" } } });
+  });
+
   it.each(["venue-aihlwx", "venue-7qifhm"])("resolves historical stops and a %s train tag without changing stop IDs", (trainVenueId) => {
     const historical = {
       ...plan,

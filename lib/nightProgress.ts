@@ -35,6 +35,13 @@ export function withHeldActions(plan: PlanState, held: readonly Pick<PlanMutatio
   }))] };
 }
 
+/** False when the check-ins and skips put nobody at this pub. A Plan with none at all has no answer here, and the server decides. */
+export function mayEndAt(plan: PlanState, venueId: string): boolean {
+  const actions = planVisitedActions(plan);
+  const stop = plan.stops.find((candidate) => candidate.venueId === venueId);
+  return stop !== undefined && (!actions.length || stopDisposition(actions, stop.position) === "arrived");
+}
+
 /**
  * Keep the newer of two reads of one plan. A read can start before a check-in
  * and answer after it. Route changes raise the revision and check-ins only

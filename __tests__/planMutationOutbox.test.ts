@@ -123,24 +123,27 @@ describe("planMutationOutbox", () => {
     });
   });
 
-  it("keeps a check-in at a replacement pub when the answer about the pub before it comes late", async () => {
-    const answers: Array<(response: Response) => void> = [];
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { answers.push(resolve); })));
-    const arrive = (venueId: string, key: string) => enqueueNightCrawlAction({
-      expectedRouteRevision: 1, planId: "plan-1", type: "arrived", stop: { ...stop, venueId },
-      idempotencyKey: key, fingerprint: key, previousCursor: 0, optimisticCursor: 1,
+  it.each([
+    ["moved it, and it follows its pub", [stop, { ...stop, venueId: "venue-c", position: 1 }, { ...stop, venueId: "venue-b", position: 2 }], ["venue-b at 1", "venue-b at 2", "venue-c at 1"], []],
+    ["took it away, and the person reads that", [stop, { ...stop, venueId: "venue-c", position: 1 }], ["venue-b at 1", "venue-c at 1"], ["venue-b conflict"]],
+  ])("never gives the place of a waiting check-in to another pub, when the host %s", async (_case, route, saved, left) => {
+    const revisions: Record<string, number> = { "venue-b": 1, "venue-c": 2 };
+    const arrive = (venueId: string) => enqueueNightCrawlAction({
+      expectedRouteRevision: revisions[venueId]!, planId: "plan-1", type: "arrived", stop: { ...stop, venueId, position: 1 },
+      idempotencyKey: venueId, fingerprint: venueId, previousCursor: 0, optimisticCursor: 1,
     });
-    await arrive("replaced", "key-old");
-    const first = flushPlanMutationOutbox();
-    await vi.waitFor(() => expect(answers).toHaveLength(1));
-    await arrive("replacement", "key-new");
-    answers[0]!(Response.json({ code: "PLAN_ROUTE_CHANGED" }, { status: 409 }));
-    await first;
-    expect(listPlanMutationOutbox("plan-1")).toMatchObject([{ status: "pending", body: { venueId: "replacement" } }]);
-    await vi.waitFor(() => expect(answers).toHaveLength(2));
-    answers[1]!(Response.json({ stops: [stop] }));
-    await vi.waitFor(() => expect(listPlanMutationOutbox("plan-1")).toEqual([]));
-    expect(new Headers(vi.mocked(fetch).mock.calls[1]?.[1]?.headers).get("idempotency-key")).toBe("key-new");
+    await arrive("venue-b");
+    await arrive("venue-c");
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (!url.endsWith("/actions")) return Response.json({ plan: { id: "plan-1", routeRevision: 2 }, stops: route });
+      const tap = JSON.parse(String(init?.body));
+      sent.push(`${tap.venueId} at ${tap.stopPosition}`);
+      return tap.expectedRouteRevision === 2 ? Response.json({ stops: route }) : Response.json({ code: "PLAN_ROUTE_CHANGED" }, { status: 409 });
+    }));
+    await flushPlanMutationOutbox();
+    expect(sent).toEqual(saved);
+    expect(listPlanMutationOutbox("plan-1").map((row) => `${row.body.venueId} ${row.status}`)).toEqual(left);
   });
 
   it("sends a skip only after the check-in at the same pub has its answer", async () => {
