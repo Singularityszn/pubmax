@@ -5,6 +5,7 @@ import {
   buildDrinkBrandAreaLanding,
   listDrinkBrandAreaLandings,
 } from "@/lib/drinkBrandAreaLanding";
+import { buildDrinkBrandPlaceLanding, drinkBrandPlaceTitle } from "@/lib/drinkBrandPlaceLanding";
 import { oldestPintRead } from "@/lib/drinks";
 import { DRINK_BRANDS } from "@/lib/drinkBrands";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
@@ -171,6 +172,19 @@ function londonOnlyVenues(
 }
 
 describe("governed drink brand by Night Area landings", () => {
+
+  it("names the wider borough when the neighbourhood has a different cheapest pint", () => {
+    const area = getNightArea("camden");
+    const venues = [
+      ...enoughVenues(area, DRINK_BRAND_LANDING_PUBLICATION_FLOOR),
+      venueAt("bloomsbury", 51.519, -0.125, [priceRow({ price_gbp: 4 })]),
+    ];
+    const neighbourhood = buildDrinkBrandAreaLanding("camden", "guinness", venues, [area])!;
+    const borough = buildDrinkBrandPlaceLanding("borough", "camden", "guinness", venues)!;
+    expect(neighbourhood.rows[0].venueId).not.toBe(borough.rows[0].venueId);
+    expect(drinkBrandPlaceTitle(borough)).toBe("Cheapest Guinness pints in the borough of Camden");
+    expect(borough.placePhrase).toBe("in the borough of Camden");
+  });
 
   // Prices move by area, not pub by pub, so a pair no longer waits for an
   // area review: the floor and the parent brand page decide it.

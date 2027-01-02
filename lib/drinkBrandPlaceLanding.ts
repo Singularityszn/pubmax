@@ -21,7 +21,7 @@ export type DrinkBrandPlaceLanding = {
   placeSlug: string;
   /** The place as a reader names it: "Camden", "Victoria station". */
   areaName: string;
-  /** How the answer sentence places the pint: "in Camden", "within 1 km of Victoria station". */
+  /** A borough and a neighbourhood can share a name but rank different pubs. */
   placePhrase: string;
   brandSlug: string;
   brandLabel: string;
@@ -39,7 +39,8 @@ function boroughPlaces(venues: readonly Venue[]): Place[] {
     const name = canonicalBorough(venue);
     if (!name) continue;
     const slug = slugifyBorough(name);
-    const place = byslug.get(slug) ?? { kind: "borough", slug, name, phrase: `in ${name}`, venues: [] };
+    const phrase = name === "City of London" ? "in the City of London" : `in the borough of ${name}`;
+    const place = byslug.get(slug) ?? { kind: "borough", slug, name, phrase, venues: [] };
     place.venues.push(venue);
     byslug.set(slug, place);
   }
@@ -121,6 +122,7 @@ export function drinkBrandPlaceRoute(landing: Pick<DrinkBrandPlaceLanding, "kind
   return `/${root}/${encodeURIComponent(landing.placeSlug)}/drink/${encodeURIComponent(landing.brandSlug)}`;
 }
 
-export function drinkBrandPlaceTitle(landing: Pick<DrinkBrandPlaceLanding, "kind" | "brandLabel" | "areaName">): string {
-  return `Cheapest ${landing.brandLabel} pints ${landing.kind === "station" ? "near" : "in"} ${landing.areaName}`;
+export function drinkBrandPlaceTitle(landing: Pick<DrinkBrandPlaceLanding, "kind" | "brandLabel" | "areaName" | "placePhrase">): string {
+  const place = landing.kind === "station" ? `near ${landing.areaName}` : landing.placePhrase;
+  return `Cheapest ${landing.brandLabel} pints ${place}`;
 }
