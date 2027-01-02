@@ -9,7 +9,7 @@ import "./connect.css";
 const title = "Use PUBMAXX in Claude and ChatGPT";
 const endpoint = "https://pubmaxxing.com/api/mcp";
 const claudeListing = "https://claude.ai/directory/pubmaxx";
-export const metadata = infoPageMetadata("/connect", title, "Set up PUBMAXX in ChatGPT or Claude. Each assistant has its own connector.");
+export const metadata = infoPageMetadata("/connect", "Connect Claude or ChatGPT", "Set up PUBMAXX in ChatGPT or Claude. Each assistant has its own connector.");
 
 export default function ConnectPage() {
   return (
@@ -27,7 +27,7 @@ export default function ConnectPage() {
             <a className="aboutLink" href={claudeListing} rel="noreferrer">Add PUBMAXX from Claude&rsquo;s directory</a>
           </p>
           <p className="aboutBody">To connect manually, copy this URL for Claude.</p>
-          <code className="connectCode">{endpoint}</code>
+          <p className="aboutBody"><code className="connectCode">{endpoint}</code></p>
           <p className="aboutBody"><CopyConnector url={endpoint} assistant="Claude" /></p>
           <ol className="connectSteps">
             <li>Open <strong>Customise</strong>, then <strong>Connectors</strong>.</li>

@@ -10,16 +10,15 @@ import "../connect.css";
 
 const endpoint = connection.mcpServers.pubmaxx.url;
 const listing = plugin.extensions["com.openai"].interface;
-const title = "PUBMAXX for ChatGPT";
 const icon = "/brand/icon-512.png";
-const page = infoPageMetadata("/connect/chatgpt", title, plugin.description, [icon]);
+const page = infoPageMetadata("/connect/chatgpt", "ChatGPT setup and support", plugin.description, [icon]);
 export const metadata = { ...page, twitter: { ...page.twitter, card: "summary" as const, images: [icon] } };
 
 export default function ChatGPTPage() {
   return (
     <main id="main" className="aboutPage">
       <Screen
-        title={title}
+        title="PUBMAXX for ChatGPT"
         lede={listing.longDescription}
         answer={<><strong>ChatGPT connector URL</strong><code className="connectCode">{endpoint}</code></>}
         primary={<CopyConnector url={endpoint} assistant="ChatGPT" />}
