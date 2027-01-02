@@ -31,13 +31,14 @@ html[data-theme="dark"] .lpNightPicture { background-image: url("/landing/night/
 .lpNightPubs { margin: 0; padding: 0; list-style: none; }
 .lpNightPubs li { position: absolute; }
 
+/* A link is as wide as its pin. The name hangs out on both sides, so two pubs close together keep their own taps. */
 .lpNightPubs a {
   position: absolute;
   bottom: -14px;
   display: grid;
   justify-items: center;
   gap: 2px;
-  min-width: 44px;
+  grid-template-columns: 44px;
   color: var(--ink);
   text-decoration: none;
   transform: translateX(-50%);
